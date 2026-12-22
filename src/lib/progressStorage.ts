@@ -1,6 +1,6 @@
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 2
+export const VERSION = 3
 
 export interface UnitRecord {
   stars: number
@@ -16,7 +16,8 @@ export interface PetState {
   name: string
   /** 穿戴中的商品 id */
   hat: string | null
-  outfit: string | null
+  /** 穿著的衣服（每個位置最多一件，位置寫在清單檔） */
+  outfits: string[]
   background: string | null
   /** 擺出來的家具 id */
   furniture: string[]
@@ -71,7 +72,10 @@ function migratePet(raw: unknown): PetState | null {
     kind: raw.kind,
     name,
     hat: idOrNull(raw.hat),
-    outfit: idOrNull(raw.outfit),
+    // v2 只有一件 outfit；v3 起是 outfits
+    outfits: Array.isArray(raw.outfits)
+      ? strings(raw.outfits)
+      : [idOrNull(raw.outfit)].filter((x): x is string => !!x),
     background: idOrNull(raw.background),
     furniture: strings(raw.furniture),
   }

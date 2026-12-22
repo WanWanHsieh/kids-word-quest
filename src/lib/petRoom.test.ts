@@ -10,7 +10,7 @@ import {
   previewLook,
   shortBy,
 } from './petRoom'
-import { CATEGORIES, GIFT_ITEM_ID, getItem, PETS, SHOP } from '@/data/petRoom'
+import { CATEGORIES, GIFT_ITEM_ID, getItem, getOutfits, PETS, SHOP } from '@/data/petRoom'
 import { countHan } from './zhuyin'
 import type { ShopItem } from '@/types/pet'
 
@@ -87,6 +87,55 @@ describe('孵蛋與打扮', () => {
     expect(d.pet?.hat).toBeNull()
   })
 
+  it('不同位置的衣服可以一起穿', () => {
+    const d = emptyProgress()
+    addStars(d, 50)
+    hatchPet(d, 'cat', '咪咪')
+    for (const id of ['outfit-scarf', 'outfit-tutu', 'outfit-cape', 'outfit-shirt']) {
+      buyItem(d, item(id))
+      equip(d, item(id))
+    }
+    expect(d.pet?.outfits).toEqual(['outfit-scarf', 'outfit-tutu', 'outfit-cape', 'outfit-shirt'])
+  })
+
+  it('同一個位置只能穿一件：穿領結會換掉圍巾，再點一次是脫下', () => {
+    const d = emptyProgress()
+    addStars(d, 50)
+    hatchPet(d, 'cat', '咪咪')
+    for (const id of ['outfit-scarf', 'outfit-bowtie', 'outfit-tutu']) buyItem(d, item(id))
+    equip(d, item('outfit-scarf'))
+    equip(d, item('outfit-tutu'))
+    equip(d, item('outfit-bowtie'))
+    expect(d.pet?.outfits).toEqual(['outfit-tutu', 'outfit-bowtie'])
+    expect(equip(d, item('outfit-bowtie'))).toBe(false)
+    expect(d.pet?.outfits).toEqual(['outfit-tutu'])
+  })
+
+  it('清單找不到的衣服 id 穿別的衣服時會留著；畫的時候同位置只畫一件', () => {
+    const d = emptyProgress()
+    addStars(d, 50)
+    hatchPet(d, 'cat', '咪咪')
+    if (d.pet) d.pet.outfits = ['gone', 'outfit-scarf', 'outfit-bowtie']
+    buyItem(d, item('outfit-tutu'))
+    equip(d, item('outfit-tutu'))
+    expect(d.pet?.outfits).toContain('gone')
+    expect(getOutfits(d.pet?.outfits ?? []).map((o) => o.id)).toEqual([
+      'outfit-bowtie',
+      'outfit-tutu',
+    ])
+  })
+
+  it('試穿衣服也照位置換，不改存檔', () => {
+    const d = emptyProgress()
+    addStars(d, 50)
+    const pet = hatchPet(d, 'cat', '咪咪')
+    buyItem(d, item('outfit-scarf'))
+    equip(d, item('outfit-scarf'))
+    expect(previewLook(pet, item('outfit-bowtie')).outfits).toEqual(['outfit-bowtie'])
+    expect(previewLook(pet, item('outfit-cape')).outfits).toEqual(['outfit-scarf', 'outfit-cape'])
+    expect(pet.outfits).toEqual(['outfit-scarf'])
+  })
+
   it('家具可以擺很多件，也可以收起來', () => {
     const d = emptyProgress()
     addStars(d, 30)
@@ -139,14 +188,44 @@ describe('進度 v1 → v2', () => {
     expect(starsFromRecords(d.books)).toBe(8)
   })
 
-  it('v2 存的錢包照存的數字，不重算', () => {
+  it('沒穿衣服的舊存檔轉成空的衣服清單', () => {
+    const pet = { kind: 'cat', name: '咪咪', hat: null, furniture: [] }
+    expect(
+      migrate({ ...v1, version: 2, wallet: 0, pet: { ...pet, outfit: null } }).pet?.outfits,
+    ).toEqual([])
+    expect(migrate({ ...v1, version: 2, wallet: 0, pet }).pet?.outfits).toEqual([])
+  })
+
+  it('v3 的衣服清單照存的讀，壞掉的 id 丟掉', () => {
+    const d = migrate({
+      ...v1,
+      version: 3,
+      wallet: 0,
+      earned: 8,
+      pet: {
+        kind: 'cat',
+        name: '咪咪',
+        outfits: ['outfit-scarf', 7, 'outfit-tutu'],
+        furniture: [],
+      },
+    })
+    expect(d.pet?.outfits).toEqual(['outfit-scarf', 'outfit-tutu'])
+  })
+
+  it('v2 存的錢包照存的數字，不重算；身上那件衣服搬進衣服清單', () => {
     const d = migrate({
       ...v1,
       version: 2,
       wallet: 1,
       earned: 8,
       owned: ['hat-top', 'hat-top', 5],
-      pet: { kind: 'cat', name: '咪咪', hat: 'hat-top', outfit: null, furniture: ['x', 1] },
+      pet: {
+        kind: 'cat',
+        name: '咪咪',
+        hat: 'hat-top',
+        outfit: 'outfit-cape',
+        furniture: ['x', 1],
+      },
     })
     expect(d.wallet).toBe(1)
     expect(d.earned).toBe(8)
@@ -155,7 +234,7 @@ describe('進度 v1 → v2', () => {
       kind: 'cat',
       name: '咪咪',
       hat: 'hat-top',
-      outfit: null,
+      outfits: ['outfit-cape'],
       background: null,
       furniture: ['x'],
     })

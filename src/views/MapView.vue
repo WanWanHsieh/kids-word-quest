@@ -14,7 +14,7 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
 import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
-import { getItem, getPet } from '@/data/petRoom'
+import { getItem, getOutfits, getPet } from '@/data/petRoom'
 
 const props = defineProps<{ bookId: string }>()
 const route = useRoute()
@@ -39,10 +39,7 @@ const myHat = computed(() => {
   const it = getItem(progress.data.pet?.hat)
   return it?.category === 'hat' ? it : undefined
 })
-const myOutfit = computed(() => {
-  const it = getItem(progress.data.pet?.outfit)
-  return it?.category === 'outfit' ? it : undefined
-})
+const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
 function goPetRoom(): void {
   sfx.pop()
   void router.push({ name: 'pet' })
@@ -263,7 +260,7 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       @click="goPetRoom"
     >
       <span class="door-pic" aria-hidden="true">
-        <PetAvatar v-if="myPet" :pet="myPet" :hat="myHat" :outfit="myOutfit" />
+        <PetAvatar v-if="myPet" :pet="myPet" :hat="myHat" :outfits="myOutfits" />
         <template v-else>🥚</template>
       </span>
       <span class="door-lbl" aria-hidden="true"

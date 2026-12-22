@@ -1,5 +1,6 @@
 import type { PetState, ProgressData } from './progressStorage'
 import type { ShopItem } from '@/types/pet'
+import { getItem } from '@/data/petRoom'
 
 /** 過關拿幾顆星：第一次 3 顆，重玩已經過關的單元 1 顆 */
 export function clearReward(prevStars: number | undefined): number {
@@ -39,7 +40,7 @@ export function hatchPet(
     kind,
     name: name.trim(),
     hat: null,
-    outfit: null,
+    outfits: [],
     background: null,
     furniture: [],
   }
@@ -57,7 +58,7 @@ export function isEquipped(pet: PetState | null, item: ShopItem): boolean {
     case 'hat':
       return pet.hat === item.id
     case 'outfit':
-      return pet.outfit === item.id
+      return pet.outfits.includes(item.id)
     case 'background':
       return pet.background === item.id
     case 'furniture':
@@ -75,7 +76,7 @@ export function equip(data: ProgressData, item: ShopItem): boolean {
       pet.hat = on ? item.id : null
       break
     case 'outfit':
-      pet.outfit = on ? item.id : null
+      pet.outfits = wearOutfit(pet.outfits, item, on)
       break
     case 'background':
       pet.background = on ? item.id : null
@@ -89,12 +90,23 @@ export function equip(data: ProgressData, item: ShopItem): boolean {
   return on
 }
 
+/** 穿上（同位置的那件會被換掉）或脫下一件衣服，回傳新的清單 */
+function wearOutfit(outfits: readonly string[], item: ShopItem, on: boolean): string[] {
+  if (item.category !== 'outfit') return [...outfits]
+  if (!on) return outfits.filter((id) => id !== item.id)
+  const kept = outfits.filter((id) => {
+    const other = getItem(id)
+    return other?.category !== 'outfit' || other.slot !== item.slot
+  })
+  return [...kept, item.id]
+}
+
 /** 試穿：把選中的商品疊在目前的樣子上（不存檔） */
 export function previewLook(pet: PetState, item: ShopItem | undefined): PetState {
   if (!item || isEquipped(pet, item)) return pet
   const look = { ...pet, furniture: [...pet.furniture] }
   if (item.category === 'hat') look.hat = item.id
-  else if (item.category === 'outfit') look.outfit = item.id
+  else if (item.category === 'outfit') look.outfits = wearOutfit(pet.outfits, item, true)
   else if (item.category === 'background') look.background = item.id
   else look.furniture.push(item.id)
   return look

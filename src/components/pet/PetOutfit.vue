@@ -97,10 +97,10 @@ export type OutfitLayer = 'back' | 'body' | 'front'
     </template>
 
     <template v-else-if="shape === 'tutu'">
-      <ellipse cx="80" cy="140" rx="58" ry="12" :fill="color" />
-      <circle v-for="k in 8" :key="k" :cx="28 + (k - 1) * 14.9" cy="146" r="9" :fill="color" />
-      <ellipse cx="80" cy="140" rx="58" ry="12" :fill="`url(#${gloss})`" />
-      <ellipse cx="80" cy="136" rx="48" ry="5" fill="#fff" opacity=".5" />
+      <ellipse cx="80" cy="145" rx="56" ry="10" :fill="color" />
+      <circle v-for="k in 8" :key="k" :cx="29 + (k - 1) * 14.6" cy="150" r="8" :fill="color" />
+      <ellipse cx="80" cy="145" rx="56" ry="10" :fill="`url(#${gloss})`" />
+      <ellipse cx="80" cy="142" rx="46" ry="4" fill="#fff" opacity=".5" />
     </template>
   </g>
 </template>

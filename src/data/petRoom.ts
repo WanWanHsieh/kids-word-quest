@@ -1,5 +1,5 @@
 import type { DialogLine } from '@/components/BoboDialog.vue'
-import type { BackgroundItem, ItemCategory, PetKind, ShopItem } from '@/types/pet'
+import type { BackgroundItem, ItemCategory, OutfitItem, PetKind, ShopItem } from '@/types/pet'
 
 /**
  * 寵物小屋的清單：寵物、商品、預設名字、寵物會說的話。
@@ -102,6 +102,7 @@ export const SHOP: readonly ShopItem[] = [
     name: '領結',
     zy: 'ㄌㄧㄥˇ ㄐㄧㄝˊ',
     price: 4,
+    slot: 'neck',
     shape: 'bowtie',
     color: '#d06050',
   },
@@ -111,6 +112,7 @@ export const SHOP: readonly ShopItem[] = [
     name: '圍巾',
     zy: 'ㄨㄟˊ ㄐㄧㄣ',
     price: 5,
+    slot: 'neck',
     shape: 'scarf',
     color: '#88c8f0',
   },
@@ -120,6 +122,7 @@ export const SHOP: readonly ShopItem[] = [
     name: '條紋衣',
     zy: 'ㄊㄧㄠˊ ㄨㄣˊ ㄧ',
     price: 7,
+    slot: 'top',
     shape: 'shirt',
     color: '#f8e028',
   },
@@ -129,6 +132,7 @@ export const SHOP: readonly ShopItem[] = [
     name: '蓬蓬裙',
     zy: 'ㄆㄥˊ ㄆㄥˊ ㄑㄩㄣˊ',
     price: 9,
+    slot: 'skirt',
     shape: 'tutu',
     color: '#f8b8d8',
   },
@@ -138,6 +142,7 @@ export const SHOP: readonly ShopItem[] = [
     name: '披風',
     zy: 'ㄆㄧ ㄈㄥ',
     price: 11,
+    slot: 'back',
     shape: 'cape',
     color: '#a080f8',
   },
@@ -253,4 +258,14 @@ export function getPet(id: string | undefined): PetKind | undefined {
 
 export function getItem(id: string | null | undefined): ShopItem | undefined {
   return id ? SHOP.find((i) => i.id === id) : undefined
+}
+
+/** 穿著的衣服 id → 衣服清單（找不到的略過；存檔壞掉時同一個位置只留最後一件） */
+export function getOutfits(ids: readonly string[]): OutfitItem[] {
+  const bySlot = new Map<string, OutfitItem>()
+  for (const id of ids) {
+    const it = getItem(id)
+    if (it?.category === 'outfit') bySlot.set(it.slot, it)
+  }
+  return [...bySlot.values()]
 }

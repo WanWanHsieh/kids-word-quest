@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
-import { DEFAULT_ROOM, getItem } from '@/data/petRoom'
+import { DEFAULT_ROOM, getItem, getOutfits } from '@/data/petRoom'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetAvatar from './PetAvatar.vue'
@@ -24,10 +24,7 @@ const hat = computed(() => {
   const it = getItem(props.look.hat)
   return it?.category === 'hat' ? it : undefined
 })
-const outfit = computed(() => {
-  const it = getItem(props.look.outfit)
-  return it?.category === 'outfit' ? it : undefined
-})
+const outfits = computed(() => getOutfits(props.look.outfits))
 const furniture = computed(() =>
   props.look.furniture
     .map((id) => getItem(id))
@@ -53,7 +50,7 @@ const furniture = computed(() =>
       :aria-label="`${look.name}，點一下`"
       @click="$emit('tapPet')"
     >
-      <PetAvatar :pet="kind" :hat="hat" :outfit="outfit" :mood="hop ? 'hop' : 'idle'" />
+      <PetAvatar :pet="kind" :hat="hat" :outfits="outfits" :mood="hop ? 'hop' : 'idle'" />
     </button>
     <div v-if="saying" :key="saying.text" class="bubble" aria-live="polite">
       <ZhuyinText :text="saying.text" :zy="saying.zy" />

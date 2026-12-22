@@ -17,6 +17,9 @@ export interface PetKind {
   ears: PetEars
 }
 
+/** 衣服穿在哪裡：同一個位置只能穿一件，不同位置可以一起穿 */
+export type OutfitSlot = 'neck' | 'top' | 'skirt' | 'back'
+
 /** 衣服的畫法（PetAvatar 依這個畫） */
 export type OutfitShape = 'bowtie' | 'scarf' | 'cape' | 'shirt' | 'tutu'
 
@@ -37,6 +40,7 @@ export interface HatItem extends ItemBase {
 }
 export interface OutfitItem extends ItemBase {
   category: 'outfit'
+  slot: OutfitSlot
   shape: OutfitShape
   color: string
 }

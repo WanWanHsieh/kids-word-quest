@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-import type { HatItem, OutfitItem, PetKind } from '@/types/pet'
+import { computed, useId } from 'vue'
+import type { HatItem, OutfitItem, OutfitSlot, PetKind } from '@/types/pet'
 import PetOutfit from './PetOutfit.vue'
 
 // 寵物（原創手寫 SVG）：跟啵啵同一系列的圓麻糬身形，耳朵依種類不同；
 // 用亮面＋暗面兩層漸層做出立體感。可以戴帽子、穿衣服
-withDefaults(
+const props = withDefaults(
   defineProps<{
     pet: PetKind
     hat?: HatItem
-    outfit?: OutfitItem
+    /** 穿著的衣服，可以好幾件（每個位置一件） */
+    outfits?: readonly OutfitItem[]
     /** hop：跳一下；idle：慢慢呼吸 */
     mood?: 'idle' | 'hop'
   }>(),
-  { hat: undefined, outfit: undefined, mood: 'idle' },
+  { hat: undefined, outfits: () => [], mood: 'idle' },
+)
+
+/** 由裡到外：條紋衣在蓬蓬裙下面 */
+const SLOT_ORDER: Record<OutfitSlot, number> = { back: 0, top: 1, skirt: 2, neck: 3 }
+const worn = computed(() =>
+  [...props.outfits].sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot]),
 )
 
 const uid = useId()
@@ -67,7 +74,7 @@ const BODY =
       <path d="M118 140Q156 146 152 110Q144 132 116 124Z" :fill="`url(#${shade})`" />
     </g>
 
-    <PetOutfit v-if="outfit" :shape="outfit.shape" :color="outfit.color" layer="back" />
+    <PetOutfit v-for="o in worn" :key="o.id" :shape="o.shape" :color="o.color" layer="back" />
 
     <!-- 耳朵／頭頂 -->
     <g v-if="pet.ears === 'cat'" stroke-linejoin="round">
@@ -105,7 +112,7 @@ const BODY =
     <!-- 身體（頭身一體）＋肚子＋光影 -->
     <path :d="BODY" :fill="pet.body" />
     <ellipse cx="80" cy="124" rx="32" ry="22" :fill="pet.belly" />
-    <PetOutfit v-if="outfit" :shape="outfit.shape" :color="outfit.color" layer="body" />
+    <PetOutfit v-for="o in worn" :key="o.id" :shape="o.shape" :color="o.color" layer="body" />
     <path :d="BODY" :fill="`url(#${shade})`" />
     <path :d="BODY" :fill="`url(#${shine})`" />
 
@@ -141,7 +148,7 @@ const BODY =
     />
     <ellipse v-if="pet.ears === 'bunny'" cx="80" cy="97" rx="3.5" ry="2.5" fill="#f08aa8" />
 
-    <PetOutfit v-if="outfit" :shape="outfit.shape" :color="outfit.color" layer="front" />
+    <PetOutfit v-for="o in worn" :key="o.id" :shape="o.shape" :color="o.color" layer="front" />
 
     <text v-if="hat" x="80" y="48" text-anchor="middle" font-size="44" class="hat">
       {{ hat.icon }}
