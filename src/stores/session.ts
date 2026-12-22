@@ -9,6 +9,8 @@ export const useSessionStore = defineStore('session', () => {
   const mistakes = ref<string[]>([])
   /** 這一關的過關已經記錄過（按上一頁回到獎勵畫面時不重複記） */
   const recorded = ref(false)
+  /** 這一關過關拿到幾顆可用星星（3 或 1） */
+  const gained = ref(0)
 
   function start(book: string, unit: string, games: readonly string[]): void {
     bookId.value = book
@@ -16,6 +18,7 @@ export const useSessionStore = defineStore('session', () => {
     queue.value = [...games]
     mistakes.value = []
     recorded.value = false
+    gained.value = 0
   }
 
   /** 交出一個玩法的結果，回傳下一個玩法 id；沒有了就回傳 undefined */
@@ -25,5 +28,5 @@ export const useSessionStore = defineStore('session', () => {
     return i >= 0 ? queue.value[i + 1] : undefined
   }
 
-  return { bookId, unitId, queue, mistakes, recorded, start, finishGame }
+  return { bookId, unitId, queue, mistakes, recorded, gained, start, finishGame }
 })

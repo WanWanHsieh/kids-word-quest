@@ -34,8 +34,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 每一關的遊戲都是分開載入的，全部先存起來，斷網才進得去
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // 每一關的遊戲都是分開載入的，全部先存起來，斷網才進得去；字型也要存，離線中文才不會變成系統字
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

@@ -1,6 +1,6 @@
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 1
+export const VERSION = 2
 
 export interface UnitRecord {
   stars: number
@@ -9,15 +9,72 @@ export interface UnitRecord {
   plays: number
 }
 
+/** 寵物小屋裡的寵物；還沒孵蛋時是 null */
+export interface PetState {
+  /** 寵物種類 id（data/petRoom.ts 的 PETS） */
+  kind: string
+  name: string
+  /** 穿戴中的商品 id */
+  hat: string | null
+  outfit: string | null
+  background: string | null
+  /** 擺出來的家具 id */
+  furniture: string[]
+}
+
 export interface ProgressData {
   version: typeof VERSION
   /** books[bookId][unitId] */
   books: Record<string, Record<string, UnitRecord>>
   muted: boolean
+  /** 可用星星（買東西會扣） */
+  wallet: number
+  /** 總共拿過的星星（買東西不會扣） */
+  earned: number
+  /** 買過的商品 id */
+  owned: string[]
+  pet: PetState | null
 }
 
 export function emptyProgress(): ProgressData {
-  return { version: VERSION, books: {}, muted: false }
+  return { version: VERSION, books: {}, muted: false, wallet: 0, earned: 0, owned: [], pet: null }
+}
+
+/** 從過關紀錄換算拿過的星星：第一次過關 3 顆，之後每重玩一次 1 顆（v1 → v2 用） */
+export function starsFromRecords(books: ProgressData['books']): number {
+  let sum = 0
+  for (const units of Object.values(books)) {
+    for (const r of Object.values(units)) {
+      if (r.stars > 0) sum += 3 + Math.max(0, r.plays - 1)
+    }
+  }
+  return sum
+}
+
+function count(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []
+}
+
+function idOrNull(v: unknown): string | null {
+  return typeof v === 'string' && v ? v : null
+}
+
+function migratePet(raw: unknown): PetState | null {
+  if (!isRecord(raw) || typeof raw.kind !== 'string' || typeof raw.name !== 'string') return null
+  const name = raw.name.trim()
+  if (!raw.kind || !name) return null
+  return {
+    kind: raw.kind,
+    name,
+    hat: idOrNull(raw.hat),
+    outfit: idOrNull(raw.outfit),
+    background: idOrNull(raw.background),
+    furniture: strings(raw.furniture),
+  }
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -29,8 +86,21 @@ export function migrate(raw: unknown): ProgressData {
   const data = emptyProgress()
   if (!isRecord(raw)) return data
   if (typeof raw.muted === 'boolean') data.muted = raw.muted
-  if (!isRecord(raw.books)) return data
-  for (const [bookId, units] of Object.entries(raw.books)) {
+  migrateBooks(raw.books, data)
+  // v1 沒有錢包：從過關紀錄換算。v2 以後照存的數字；壞掉就當 0，
+  // 不重算，免得把買東西花掉的星星補回來
+  const isV1 = typeof raw.version !== 'number' || raw.version < 2
+  const fromRecords = starsFromRecords(data.books)
+  data.wallet = isV1 ? fromRecords : (count(raw.wallet) ?? 0)
+  data.earned = Math.max(isV1 ? fromRecords : (count(raw.earned) ?? 0), data.wallet)
+  data.owned = strings(raw.owned)
+  data.pet = migratePet(raw.pet)
+  return data
+}
+
+function migrateBooks(books: unknown, data: ProgressData): void {
+  if (!isRecord(books)) return
+  for (const [bookId, units] of Object.entries(books)) {
     if (!isRecord(units)) continue
     const out: Record<string, UnitRecord> = {}
     for (const [unitId, rec] of Object.entries(units)) {
@@ -40,12 +110,11 @@ export function migrate(raw: unknown): ProgressData {
         mistakes: Array.isArray(rec.mistakes)
           ? rec.mistakes.filter((m): m is string => typeof m === 'string')
           : [],
-        plays: typeof rec.plays === 'number' ? rec.plays : 1,
+        plays: Math.max(1, count(rec.plays) ?? 1),
       }
     }
     data.books[bookId] = out
   }
-  return data
 }
 
 /** 有些瀏覽器擋掉儲存空間時，光是讀 localStorage 就會丟錯 */

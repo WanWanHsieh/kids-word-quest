@@ -33,7 +33,17 @@ describe('進度儲存', () => {
     expect(p.recordsOf('tep02')['day-1']).toEqual({ stars: 3, mistakes: ['one', 'two'], plays: 2 })
     expect(p.totalStars('tep02')).toBe(3)
     await Promise.resolve()
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('"wallet":4')
     expect(localStorage.getItem(STORAGE_KEY)).toContain('day-1')
+  })
+
+  it('第一次過關錢包加 3、重玩加 1；地圖總星數不變', () => {
+    const p = useProgressStore()
+    expect(p.completeUnit('tep02', 'day-1', [])).toBe(3)
+    expect(p.completeUnit('tep02', 'day-1', [])).toBe(1)
+    expect(p.data.wallet).toBe(4)
+    expect(p.data.earned).toBe(4)
+    expect(p.totalStars('tep02')).toBe(3)
   })
 
   it('壞掉的資料不會讓整個進度消失', () => {

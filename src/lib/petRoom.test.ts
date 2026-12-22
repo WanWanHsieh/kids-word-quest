@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest'
+import { emptyProgress, migrate, starsFromRecords, VERSION } from './progressStorage'
+import {
+  addStars,
+  buyItem,
+  clearReward,
+  equip,
+  hatchPet,
+  isEquipped,
+  previewLook,
+  shortBy,
+} from './petRoom'
+import { CATEGORIES, GIFT_ITEM_ID, getItem, PETS, SHOP } from '@/data/petRoom'
+import { countHan } from './zhuyin'
+import type { ShopItem } from '@/types/pet'
+
+function item(id: string): ShopItem {
+  const it = getItem(id)
+  if (!it) throw new Error(`沒有 ${id}`)
+  return it
+}
+
+describe('過關給星星', () => {
+  it('第一次過關 3 顆，重玩 1 顆', () => {
+    expect(clearReward(undefined)).toBe(3)
+    expect(clearReward(0)).toBe(3)
+    expect(clearReward(3)).toBe(1)
+  })
+
+  it('拿到星星：可用和總共拿過的都加', () => {
+    const d = emptyProgress()
+    addStars(d, 3)
+    addStars(d, 1)
+    expect(d.wallet).toBe(4)
+    expect(d.earned).toBe(4)
+  })
+})
+
+describe('星星商店', () => {
+  it('買東西只扣可用星星，總共拿過的不變', () => {
+    const d = emptyProgress()
+    addStars(d, 10)
+    expect(buyItem(d, item('hat-top'))).toBe('bought')
+    expect(d.wallet).toBe(2)
+    expect(d.earned).toBe(10)
+    expect(d.owned).toEqual(['hat-top'])
+  })
+
+  it('星星不夠買不到，會知道還差幾顆', () => {
+    const d = emptyProgress()
+    addStars(d, 5)
+    const crown = item('hat-crown')
+    expect(shortBy(d, crown)).toBe(7)
+    expect(buyItem(d, crown)).toBe('short')
+    expect(d.wallet).toBe(5)
+    expect(d.owned).toEqual([])
+  })
+
+  it('買過的不會再扣一次', () => {
+    const d = emptyProgress()
+    addStars(d, 20)
+    buyItem(d, item('furn-plant'))
+    expect(buyItem(d, item('furn-plant'))).toBe('owned')
+    expect(d.wallet).toBe(17)
+  })
+})
+
+describe('孵蛋與打扮', () => {
+  it('孵蛋送的帽子直接擁有並戴上，不扣星星', () => {
+    const d = emptyProgress()
+    hatchPet(d, 'cat', '  咪咪 ', item(GIFT_ITEM_ID))
+    expect(d.pet).toMatchObject({ kind: 'cat', name: '咪咪', hat: GIFT_ITEM_ID })
+    expect(d.owned).toEqual([GIFT_ITEM_ID])
+    expect(d.wallet).toBe(0)
+  })
+
+  it('帽子同時只能戴一頂，再點一次是脫下', () => {
+    const d = emptyProgress()
+    addStars(d, 30)
+    hatchPet(d, 'bunny', '糖糖')
+    buyItem(d, item('hat-cap'))
+    buyItem(d, item('hat-top'))
+    equip(d, item('hat-cap'))
+    equip(d, item('hat-top'))
+    expect(d.pet?.hat).toBe('hat-top')
+    expect(equip(d, item('hat-top'))).toBe(false)
+    expect(d.pet?.hat).toBeNull()
+  })
+
+  it('家具可以擺很多件，也可以收起來', () => {
+    const d = emptyProgress()
+    addStars(d, 30)
+    hatchPet(d, 'dino', '豆豆')
+    buyItem(d, item('furn-plant'))
+    buyItem(d, item('furn-sofa'))
+    equip(d, item('furn-plant'))
+    equip(d, item('furn-sofa'))
+    expect(d.pet?.furniture).toEqual(['furn-plant', 'furn-sofa'])
+    equip(d, item('furn-plant'))
+    expect(d.pet?.furniture).toEqual(['furn-sofa'])
+  })
+
+  it('沒買的東西不能穿', () => {
+    const d = emptyProgress()
+    hatchPet(d, 'cat', '咪咪')
+    expect(equip(d, item('bg-stars'))).toBe(false)
+    expect(d.pet?.background).toBeNull()
+  })
+
+  it('試穿只影響畫面，不改存檔', () => {
+    const d = emptyProgress()
+    const pet = hatchPet(d, 'cat', '咪咪')
+    const look = previewLook(pet, item('furn-bear'))
+    expect(look.furniture).toEqual(['furn-bear'])
+    expect(pet.furniture).toEqual([])
+    expect(isEquipped(pet, item('furn-bear'))).toBe(false)
+  })
+})
+
+describe('進度 v1 → v2', () => {
+  const v1 = {
+    version: 1,
+    muted: false,
+    books: {
+      tep02: {
+        'day-1': { stars: 3, mistakes: [], plays: 3 },
+        'day-2': { stars: 3, mistakes: ['one'], plays: 1 },
+      },
+    },
+  }
+
+  it('舊玩家的星星從紀錄換算：第一次 3 顆，重玩每次 1 顆', () => {
+    const d = migrate(v1)
+    expect(d.version).toBe(VERSION)
+    expect(d.wallet).toBe(3 + 2 + 3)
+    expect(d.earned).toBe(8)
+    expect(d.owned).toEqual([])
+    expect(d.pet).toBeNull()
+    expect(starsFromRecords(d.books)).toBe(8)
+  })
+
+  it('v2 存的錢包照存的數字，不重算', () => {
+    const d = migrate({
+      ...v1,
+      version: 2,
+      wallet: 1,
+      earned: 8,
+      owned: ['hat-top', 'hat-top', 5],
+      pet: { kind: 'cat', name: '咪咪', hat: 'hat-top', outfit: null, furniture: ['x', 1] },
+    })
+    expect(d.wallet).toBe(1)
+    expect(d.earned).toBe(8)
+    expect(d.owned).toEqual(['hat-top'])
+    expect(d.pet).toEqual({
+      kind: 'cat',
+      name: '咪咪',
+      hat: 'hat-top',
+      outfit: null,
+      background: null,
+      furniture: ['x'],
+    })
+  })
+
+  it('v2 的錢包壞掉當 0，不重算（不把花掉的星星補回來）', () => {
+    const d = migrate({ ...v1, version: 2, wallet: null, earned: 8 })
+    expect(d.wallet).toBe(0)
+    expect(d.earned).toBe(8)
+  })
+
+  it('壞掉的錢包和寵物不會讓進度消失', () => {
+    const d = migrate({ ...v1, wallet: -5, earned: 'a', pet: { kind: 'cat', name: '  ' } })
+    expect(d.wallet).toBe(8)
+    expect(d.pet).toBeNull()
+    expect(Object.keys(d.books.tep02 ?? {})).toHaveLength(2)
+  })
+})
+
+describe('寵物小屋清單', () => {
+  it('id 不重複、價格 3～15、注音數量對得上', () => {
+    const ids = SHOP.map((i) => i.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const i of SHOP) {
+      expect(i.price).toBeGreaterThanOrEqual(3)
+      expect(i.price).toBeLessThanOrEqual(15)
+      expect(i.zy.trim().split(/\s+/)).toHaveLength(countHan(i.name))
+    }
+    for (const p of PETS) expect(p.zy.trim().split(/\s+/)).toHaveLength(countHan(p.name))
+  })
+
+  it('四類都有商品，送的禮物在清單裡', () => {
+    for (const c of CATEGORIES) expect(SHOP.some((i) => i.category === c.id)).toBe(true)
+    expect(getItem(GIFT_ITEM_ID)).toBeDefined()
+  })
+})

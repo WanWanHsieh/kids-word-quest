@@ -7,6 +7,15 @@
   font-style: normal;
   font-display: swap;
 }
+/* 字太多時 fetch-fonts.mjs 會分成好幾個檔：每個檔用自己的字型名稱，並排進下面 --font 的 Huninn 後面
+   （同名又沒有 unicode-range 的 @font-face，瀏覽器只會用其中一個） */
+@font-face {
+  font-family: 'Huninn 2';
+  src: url('../assets/fonts/huninn-subset-2.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Nunito';
   src: url('../assets/fonts/nunito-600.woff2') format('woff2');
@@ -56,7 +65,7 @@
   --shadow-block: 0 6px 0 rgba(0, 0, 0, 0.06);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --font:
-    'Nunito', 'Huninn', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+    'Nunito', 'Huninn', 'Huninn 2', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
 }
 
 * {

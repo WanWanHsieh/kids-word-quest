@@ -40,6 +40,11 @@ const router = createRouter({
       component: () => import('@/views/RewardView.vue'),
       props: true,
     },
+    {
+      path: '/pet',
+      name: 'pet',
+      component: () => import('@/views/PetRoomView.vue'),
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

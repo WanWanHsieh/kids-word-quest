@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUnit } from '@/composables/useUnit'
 import { useSpeech } from '@/composables/useSpeech'
 import { useProgressStore } from '@/stores/progress'
@@ -35,19 +35,20 @@ const confetti = prefersReducedMotion()
 const timers: number[] = []
 // 第一次過關才讓地圖演「走到下一關」；重玩舊關或按上一頁回來都不演
 let firstClear = false
+/** 這次拿到幾顆可用星星：第一次過關 3、重玩 1；重新整理後不知道就是 0（不顯示 +N） */
+const gained = ref(0)
 onMounted(() => {
-  const fresh =
-    unit.value &&
-    session.bookId === props.bookId &&
-    session.unitId === props.unitId &&
-    !session.recorded
-  if (fresh) {
+  const same = session.bookId === props.bookId && session.unitId === props.unitId
+  if (unit.value && same && !session.recorded) {
     firstClear = !progress.recordsOf(props.bookId)[props.unitId]?.stars
-    progress.completeUnit(props.bookId, props.unitId, session.mistakes)
+    session.gained = progress.completeUnit(props.bookId, props.unitId, session.mistakes)
     session.recorded = true
   }
+  if (same && session.gained) gained.value = session.gained
   sfx.win()
-  ;[0, 1, 2].forEach((i) => timers.push(window.setTimeout(() => sfx.star(i), 1000 + i * 350)))
+  ;[...Array(gained.value || 3).keys()].forEach((i) =>
+    timers.push(window.setTimeout(() => sfx.star(i), 1000 + i * 350)),
+  )
   timers.push(window.setTimeout(() => void speech.speak('Good job!'), 1400))
 })
 onBeforeUnmount(() => {
@@ -86,7 +87,14 @@ function next(): void {
       </span>
     </h1>
 
-    <div class="stars3" aria-label="得到 3 顆星"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div
+      class="stars3"
+      :class="{ one: gained === 1 }"
+      :aria-label="gained ? `得到 ${gained} 顆星` : '過關'"
+    >
+      <span v-for="k in gained || 3" :key="k" aria-hidden="true">⭐</span>
+      <b v-if="gained" class="plus" aria-hidden="true">+{{ gained }}</b>
+    </div>
 
     <BoboMascot class="reward-mascot" size="big" mood="dance" />
 
@@ -212,6 +220,21 @@ function next(): void {
 }
 .stars3 span:nth-child(3) {
   animation-delay: 0.9s;
+}
+.stars3.one span:nth-child(1) {
+  margin-top: -12px;
+}
+.plus {
+  align-self: center;
+  margin-left: 6px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px var(--dialog-border);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.5;
+  animation: star-pop 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) 1.2s backwards;
 }
 .reward .reward-mascot {
   position: relative;
