@@ -20,7 +20,7 @@ const light = computed(
 </script>
 
 <template>
-  <span class="pic" :class="pic.kind">
+  <span class="pic" :class="`is-${pic.kind}`">
     <span v-if="pic.kind === 'emoji'" class="em">{{ pic.char }}</span>
 
     <span
