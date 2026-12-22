@@ -21,7 +21,23 @@ const kind = computed(() => getPet(pet.value?.kind))
 const nameZy = computed(() => PET_NAMES.find((n) => n.text === pet.value?.name)?.zy ?? '')
 
 const selected = ref<ShopItem | undefined>()
-const look = computed(() => (pet.value ? previewLook(pet.value, selected.value) : null))
+/** 目前畫面中間在房間的哪裡（房間寬度 %）：試擺、新買的家具放這附近 */
+const viewX = ref(50)
+const look = computed(() =>
+  pet.value ? previewLook(pet.value, selected.value, { x: viewX.value }) : null,
+)
+
+// 商店平常收起來，房間才大；點「商店」從下面滑上來
+const shopOpen = ref(false)
+function openShop(): void {
+  sfx.tap()
+  shopOpen.value = true
+}
+function closeShop(): void {
+  sfx.tap()
+  shopOpen.value = false
+  selected.value = undefined
+}
 
 function back(): void {
   sfx.tap()
@@ -80,9 +96,20 @@ onBeforeUnmount(() => clearTimeout(timer))
         :look="look"
         :hop="hop"
         :saying="saying"
+        :movable="pet.furniture.map((f) => f.id)"
         @tap-pet="say"
+        @place="progress.placeFurniture"
+        @view="viewX = $event"
       />
-      <PetShop v-model:selected="selected" class="shop-panel" />
+      <div v-if="shopOpen" class="drawer">
+        <button class="round-btn close" type="button" aria-label="收起商店" @click="closeShop">
+          ✕
+        </button>
+        <PetShop v-model:selected="selected" class="shop-panel" :at="viewX" />
+      </div>
+      <button v-else class="btn btn-primary shop-btn" type="button" @click="openShop">
+        <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
+      </button>
     </div>
   </section>
 </template>
@@ -126,11 +153,47 @@ onBeforeUnmount(() => clearTimeout(timer))
   padding: 22px 14px 12px;
 }
 .scene {
+  flex: 1;
+  min-height: 200px;
+}
+.drawer {
+  position: relative;
   flex: none;
-  height: 34cqh;
-  min-height: 230px;
+  height: 56%;
+  display: flex;
+  flex-direction: column;
+  animation: drawer-up 0.28s var(--ease-pop);
 }
 .shop-panel {
   flex: 1;
+  min-height: 0;
+}
+.close {
+  position: absolute;
+  top: -22px;
+  right: 6px;
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+}
+.shop-btn {
+  flex: none;
+  align-self: center;
+  min-width: 180px;
+  min-height: 64px;
+  gap: 8px;
+  font-size: 26px;
+}
+@keyframes drawer-up {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none;
+  }
 }
 </style>

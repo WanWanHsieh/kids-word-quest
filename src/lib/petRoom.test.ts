@@ -3,22 +3,39 @@ import { emptyProgress, migrate, starsFromRecords, VERSION } from './progressSto
 import {
   addStars,
   buyItem,
+  clampSpot,
   clearReward,
   equip,
   hatchPet,
   isEquipped,
+  moveFurniture,
   previewLook,
   shortBy,
 } from './petRoom'
-import { CATEGORIES, GIFT_ITEM_ID, getItem, getOutfits, PETS, SHOP } from '@/data/petRoom'
+import {
+  CATEGORIES,
+  FLOOR_TOP,
+  GIFT_ITEM_ID,
+  getItem,
+  getOutfits,
+  PETS,
+  SHOP,
+} from '@/data/petRoom'
 import { countHan } from './zhuyin'
-import type { ShopItem } from '@/types/pet'
+import type { FurnitureItem, ShopItem } from '@/types/pet'
 
 function item(id: string): ShopItem {
   const it = getItem(id)
   if (!it) throw new Error(`沒有 ${id}`)
   return it
 }
+
+function furn(id: string): FurnitureItem {
+  const it = item(id)
+  if (it.category !== 'furniture') throw new Error(`${id} 不是家具`)
+  return it
+}
+const ids = (list: { id: string }[] | undefined): string[] => (list ?? []).map((f) => f.id)
 
 describe('過關給星星', () => {
   it('第一次過關 3 顆，重玩 1 顆', () => {
@@ -144,9 +161,47 @@ describe('孵蛋與打扮', () => {
     buyItem(d, item('furn-sofa'))
     equip(d, item('furn-plant'))
     equip(d, item('furn-sofa'))
-    expect(d.pet?.furniture).toEqual(['furn-plant', 'furn-sofa'])
+    expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-sofa'])
+    expect(d.pet?.furniture[0]).toEqual({ id: 'furn-plant', x: 30, y: 90 })
     equip(d, item('furn-plant'))
-    expect(d.pet?.furniture).toEqual(['furn-sofa'])
+    expect(ids(d.pet?.furniture)).toEqual(['furn-sofa'])
+  })
+
+  it('新擺出來的家具放在畫面中間附近（at），高度用預設的', () => {
+    const d = emptyProgress()
+    addStars(d, 30)
+    hatchPet(d, 'dino', '豆豆')
+    buyItem(d, item('furn-clock'))
+    equip(d, item('furn-clock'), { x: 72 })
+    expect(d.pet?.furniture).toEqual([{ id: 'furn-clock', x: 72, y: 44 }])
+  })
+
+  it('拖曳家具：換位置、移到最前面；牆上的拖不到地板', () => {
+    const d = emptyProgress()
+    addStars(d, 30)
+    hatchPet(d, 'dino', '豆豆')
+    for (const id of ['furn-clock', 'furn-plant']) {
+      buyItem(d, item(id))
+      equip(d, item(id))
+    }
+    moveFurniture(d, 'furn-clock', 40, 95)
+    expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-clock'])
+    const clock = d.pet?.furniture[1]
+    expect(clock?.x).toBe(40)
+    expect(clock?.y).toBeLessThan(FLOOR_TOP)
+    moveFurniture(d, 'furn-bear', 10, 10)
+    expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-clock'])
+  })
+
+  it('家具位置限制：地上的不上牆、地毯貼地、左右不出房間', () => {
+    const sofa = clampSpot(furn('furn-sofa'), -20, 10)
+    expect(sofa.y).toBeGreaterThan(FLOOR_TOP)
+    expect(sofa.x).toBeGreaterThan(0)
+    const rug = clampSpot(furn('furn-rug'), 50, 20)
+    expect(rug.y).toBeGreaterThan(FLOOR_TOP)
+    const pic = clampSpot(furn('furn-picture'), 150, 0)
+    expect(pic.x).toBeLessThan(100)
+    expect(pic.y).toBeGreaterThan(0)
   })
 
   it('沒買的東西不能穿', () => {
@@ -160,7 +215,7 @@ describe('孵蛋與打扮', () => {
     const d = emptyProgress()
     const pet = hatchPet(d, 'cat', '咪咪')
     const look = previewLook(pet, item('furn-bear'))
-    expect(look.furniture).toEqual(['furn-bear'])
+    expect(ids(look.furniture)).toEqual(['furn-bear'])
     expect(pet.furniture).toEqual([])
     expect(isEquipped(pet, item('furn-bear'))).toBe(false)
   })
@@ -236,8 +291,40 @@ describe('進度 v1 → v2', () => {
       hat: 'hat-top',
       outfits: ['outfit-cape'],
       background: null,
-      furniture: ['x'],
+      furniture: [{ id: 'x', x: 50, y: 90 }],
     })
+  })
+
+  it('v3 只存家具 id：放在預設位置', () => {
+    const d = migrate({
+      ...v1,
+      version: 3,
+      wallet: 0,
+      pet: { kind: 'cat', name: '咪咪', outfits: [], furniture: ['furn-sofa', 'furn-sofa'] },
+    })
+    expect(d.pet?.furniture).toEqual([{ id: 'furn-sofa', x: 16, y: 86 }])
+  })
+
+  it('v4 的家具位置照存的讀，超出範圍拉回 0～100、壞掉的用預設', () => {
+    const d = migrate({
+      ...v1,
+      version: 4,
+      wallet: 0,
+      pet: {
+        kind: 'cat',
+        name: '咪咪',
+        outfits: [],
+        furniture: [
+          { id: 'furn-bed', x: 120, y: 70 },
+          { id: 'furn-rug', x: 'a' },
+          { x: 3, y: 3 },
+        ],
+      },
+    })
+    expect(d.pet?.furniture).toEqual([
+      { id: 'furn-bed', x: 100, y: 70 },
+      { id: 'furn-rug', x: 50, y: 96 },
+    ])
   })
 
   it('v2 的錢包壞掉當 0，不重算（不把花掉的星星補回來）', () => {
@@ -264,6 +351,13 @@ describe('寵物小屋清單', () => {
       expect(i.zy.trim().split(/\s+/)).toHaveLength(countHan(i.name))
     }
     for (const p of PETS) expect(p.zy.trim().split(/\s+/)).toHaveLength(countHan(p.name))
+  })
+
+  it('每件家具的預設位置都在能放的地方', () => {
+    for (const it of SHOP) {
+      if (it.category !== 'furniture') continue
+      expect({ id: it.id, ...clampSpot(it, it.x, it.y) }).toEqual({ id: it.id, x: it.x, y: it.y })
+    }
   })
 
   it('四類都有商品，送的禮物在清單裡', () => {

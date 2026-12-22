@@ -44,14 +44,38 @@ export interface OutfitItem extends ItemBase {
   shape: OutfitShape
   color: string
 }
+/** 家具的手繪 SVG 代號（components/pet/FurnitureArt.vue 依這個畫） */
+export type FurnitureArtId =
+  | 'plant'
+  | 'bear'
+  | 'clock'
+  | 'picture'
+  | 'window'
+  | 'sofa'
+  | 'bed'
+  | 'rug'
+  | 'table'
+  | 'bookshelf'
+  | 'bunting'
+  | 'lamp'
+
+/** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
+export type FurniturePlace = 'wall' | 'floor' | 'rug'
+
+/**
+ * 家具。小屋是一個可以左右滑的長房間：
+ * x 是房間寬度的百分比，y 是房間高度的百分比（指物品底部中央）；
+ * w、h 是物品的寬高，單位是「房間高度的百分比」，房間變矮時會跟著等比縮小。
+ */
 export interface FurnitureItem extends ItemBase {
   category: 'furniture'
-  icon: string
-  /** 擺在小屋的哪裡（百分比，相對小屋左上；指的是物品底部中央） */
+  art: FurnitureArtId
+  place: FurniturePlace
+  w: number
+  h: number
+  /** 第一次擺出來的位置 */
   x: number
   y: number
-  /** 字的大小（px） */
-  size: number
 }
 export interface BackgroundItem extends ItemBase {
   category: 'background'

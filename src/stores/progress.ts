@@ -2,7 +2,15 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type { Book } from '@/types/content'
 import { loadProgress, saveProgress, type UnitRecord } from '@/lib/progressStorage'
-import { addStars, buyItem, clearReward, equip, hatchPet, type BuyResult } from '@/lib/petRoom'
+import {
+  addStars,
+  buyItem,
+  clearReward,
+  equip,
+  moveFurniture,
+  hatchPet,
+  type BuyResult,
+} from '@/lib/petRoom'
 import type { ShopItem } from '@/types/pet'
 
 export type UnitState = 'done' | 'current' | 'locked'
@@ -58,13 +66,29 @@ export const useProgressStore = defineStore('progress', () => {
     hatchPet(data.value, kind, name, gift)
   }
 
-  function toggleItem(item: ShopItem): boolean {
-    return equip(data.value, item)
+  /** at：家具第一次擺出來時放在哪附近（房間寬度 %） */
+  function toggleItem(item: ShopItem, at?: { x: number }): boolean {
+    return equip(data.value, item, at)
+  }
+
+  /** 拖曳家具放到新位置 */
+  function placeFurniture(id: string, x: number, y: number): void {
+    moveFurniture(data.value, id, x, y)
   }
 
   function toggleMuted(): void {
     data.value.muted = !data.value.muted
   }
 
-  return { data, recordsOf, totalStars, completeUnit, buy, hatch, toggleItem, toggleMuted }
+  return {
+    data,
+    recordsOf,
+    totalStars,
+    completeUnit,
+    buy,
+    hatch,
+    toggleItem,
+    placeFurniture,
+    toggleMuted,
+  }
 })

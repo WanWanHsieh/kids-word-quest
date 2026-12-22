@@ -8,9 +8,13 @@ import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetOutfit from './PetOutfit.vue'
+import FurnitureArt from './FurnitureArt.vue'
 
 // 星星商店：分四類；點一下先試穿／預覽（selected），再按下面的按鈕買或穿上
 const selected = defineModel<ShopItem | undefined>('selected')
+/** 新家具擺在房間的哪附近（目前畫面中間，房間寬度 %） */
+const props = defineProps<{ at?: number }>()
+const spot = (): { x: number } | undefined => (props.at === undefined ? undefined : { x: props.at })
 const progress = useProgressStore()
 
 const tab = ref<ItemCategory>('hat')
@@ -66,13 +70,13 @@ async function act(ev: Event): Promise<void> {
   const btn = ev.currentTarget as Element
   if (owned(it)) {
     sfx.tap()
-    progress.toggleItem(it)
+    progress.toggleItem(it, spot())
     return
   }
   if (progress.buy(it) === 'bought') {
     sfx.ok()
     burstFrom(btn, 14)
-    progress.toggleItem(it)
+    progress.toggleItem(it, spot())
     return
   }
   sfx.no()
@@ -109,9 +113,8 @@ async function act(ev: Event): Promise<void> {
         @click="pick(it)"
       >
         <span class="art" aria-hidden="true">
-          <template v-if="it.category === 'hat' || it.category === 'furniture'">{{
-            it.icon
-          }}</template>
+          <template v-if="it.category === 'hat'">{{ it.icon }}</template>
+          <FurnitureArt v-else-if="it.category === 'furniture'" class="furn-ico" :art="it.art" />
           <svg v-else-if="it.category === 'outfit'" viewBox="16 100 128 58">
             <PetOutfit :shape="it.shape" :color="it.color" layer="all" />
           </svg>
@@ -229,6 +232,10 @@ async function act(ev: Event): Promise<void> {
   place-items: center;
   font-size: 42px;
   line-height: 1;
+}
+.art .furn-ico {
+  width: 64px;
+  height: 46px;
 }
 .art svg {
   width: 64px;

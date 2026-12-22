@@ -1,12 +1,21 @@
+import { getItem } from '@/data/petRoom'
+
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 3
+export const VERSION = 4
 
 export interface UnitRecord {
   stars: number
   /** 答錯過的單字 id（之後做複習關） */
   mistakes: string[]
   plays: number
+}
+
+/** 擺出來的家具和它的位置（x：房間寬度 %，y：房間高度 %，物品底部中央） */
+export interface PlacedFurniture {
+  id: string
+  x: number
+  y: number
 }
 
 /** 寵物小屋裡的寵物；還沒孵蛋時是 null */
@@ -19,8 +28,8 @@ export interface PetState {
   /** 穿著的衣服（每個位置最多一件，位置寫在清單檔） */
   outfits: string[]
   background: string | null
-  /** 擺出來的家具 id */
-  furniture: string[]
+  /** 擺出來的家具（後擺的畫在同一層的前面） */
+  furniture: PlacedFurniture[]
 }
 
 export interface ProgressData {
@@ -64,6 +73,26 @@ function idOrNull(v: unknown): string | null {
   return typeof v === 'string' && v ? v : null
 }
 
+/** v3 以前只存 id（放在預設位置）；v4 起存 {id, x, y}。同一件只留一個 */
+function migrateFurniture(raw: unknown): PlacedFurniture[] {
+  if (!Array.isArray(raw)) return []
+  const out: PlacedFurniture[] = []
+  for (const f of raw) {
+    const id = typeof f === 'string' ? f : isRecord(f) && typeof f.id === 'string' ? f.id : ''
+    if (!id || out.some((o) => o.id === id)) continue
+    const item = getItem(id)
+    const def = item?.category === 'furniture' ? item : undefined
+    const pos = (v: unknown, fallback: number): number =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : fallback
+    out.push({
+      id,
+      x: pos(isRecord(f) ? f.x : undefined, def?.x ?? 50),
+      y: pos(isRecord(f) ? f.y : undefined, def?.y ?? 90),
+    })
+  }
+  return out
+}
+
 function migratePet(raw: unknown): PetState | null {
   if (!isRecord(raw) || typeof raw.kind !== 'string' || typeof raw.name !== 'string') return null
   const name = raw.name.trim()
@@ -77,7 +106,7 @@ function migratePet(raw: unknown): PetState | null {
       ? strings(raw.outfits)
       : [idOrNull(raw.outfit)].filter((x): x is string => !!x),
     background: idOrNull(raw.background),
-    furniture: strings(raw.furniture),
+    furniture: migrateFurniture(raw.furniture),
   }
 }
 
