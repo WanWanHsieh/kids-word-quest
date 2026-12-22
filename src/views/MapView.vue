@@ -33,7 +33,7 @@ const currentIndex = computed(() => {
   return i >= 0 ? i : units.value.length - 1
 })
 
-// 寵物小屋入口：孵過蛋就顯示自己的寵物，還沒孵是一顆蛋
+// 孵過蛋：地圖上換成自己的寵物在冒險（點牠進小屋）；還沒孵蛋是啵啵
 const myPet = computed(() => getPet(progress.data.pet?.kind))
 const myHat = computed(() => {
   const it = getItem(progress.data.pet?.hat)
@@ -187,6 +187,7 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       <span class="ttl"
         ><span aria-hidden="true">{{ book.cover }}</span> {{ book.title }}</span
       >
+      <button class="round-btn" aria-label="寵物小屋" @click="goPetRoom">🏠</button>
       <FullscreenButton />
       <button
         class="round-btn"
@@ -245,7 +246,20 @@ async function tapNode(i: number, ev: Event): Promise<void> {
           </template>
         </button>
 
+        <button
+          v-if="myPet"
+          class="map-mascot map-pet"
+          :class="{ walking }"
+          :style="{ left: `${mascotPos.left}px`, top: `${mascotPos.top}px` }"
+          :aria-label="`${progress.data.pet?.name || '寵物'}，去寵物小屋`"
+          @click="goPetRoom"
+        >
+          <span class="pet-body" :class="{ flip: mascotPos.flip }">
+            <PetAvatar :pet="myPet" :hat="myHat" :outfits="myOutfits" />
+          </span>
+        </button>
         <BoboMascot
+          v-else
           class="map-mascot"
           :mood="walking ? 'walk' : 'idle'"
           :flip="mascotPos.flip"
@@ -253,21 +267,6 @@ async function tapNode(i: number, ev: Event): Promise<void> {
         />
       </div>
     </div>
-
-    <button
-      class="pet-door"
-      :aria-label="`寵物小屋，可以用的星星 ${progress.data.wallet} 顆`"
-      @click="goPetRoom"
-    >
-      <span class="door-pic" aria-hidden="true">
-        <PetAvatar v-if="myPet" :pet="myPet" :hat="myHat" :outfits="myOutfits" />
-        <template v-else>🥚</template>
-      </span>
-      <span class="door-lbl" aria-hidden="true"
-        ><ZhuyinText text="寵物小屋" zy="ㄔㄨㄥˇ ㄨˋ ㄒㄧㄠˇ ㄨ"
-      /></span>
-      <span class="door-stars" aria-hidden="true">⭐ {{ progress.data.wallet }}</span>
-    </button>
 
     <BoboDialog class="map-dialog" :lines="dialogLines" />
   </section>
@@ -463,51 +462,45 @@ async function tapNode(i: number, ev: Event): Promise<void> {
     top 1.6s ease-in-out;
   pointer-events: none;
 }
-.pet-door {
-  position: absolute;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 172px);
-  z-index: 12;
-  width: 136px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 6px 10px;
-  background: var(--surface);
-  border: 2px solid var(--surface-hi);
-  border-radius: 26px;
-  box-shadow:
-    0 0 0 4px var(--dialog-border),
-    var(--shadow-block);
-  transition: transform 0.15s var(--ease-pop);
+.map-pet {
+  width: 96px;
+  height: 102px;
+  pointer-events: auto;
 }
-.pet-door:active {
-  transform: translateY(3px);
+.pet-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
 }
-.door-pic {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  font-size: 48px;
-  line-height: 1;
+.pet-body :deep(.pet) {
+  width: 100%;
+  height: 100%;
 }
-.door-pic :deep(.pet) {
-  width: 64px;
+.pet-body.flip {
+  transform: scaleX(-1);
 }
-.door-lbl {
-  white-space: nowrap;
-  font-size: 18px;
-  line-height: 1.3;
+.map-pet.walking .pet-body {
+  animation: pet-waddle 0.45s ease-in-out infinite alternate;
 }
-.door-stars {
-  margin-top: 2px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  background: var(--sun);
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.6;
+.map-pet.walking .pet-body.flip {
+  animation-name: pet-waddle-flip;
+}
+@keyframes pet-waddle {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg) translateY(-4px);
+  }
+}
+@keyframes pet-waddle-flip {
+  from {
+    transform: scaleX(-1) rotate(-5deg);
+  }
+  to {
+    transform: scaleX(-1) rotate(5deg) translateY(-4px);
+  }
 }
 .map .map-dialog {
   position: absolute;
