@@ -21,7 +21,20 @@ export interface PetKind {
 export type OutfitSlot = 'neck' | 'top' | 'skirt' | 'back'
 
 /** 衣服的畫法（PetAvatar 依這個畫） */
-export type OutfitShape = 'bowtie' | 'scarf' | 'cape' | 'shirt' | 'tutu'
+export type OutfitShape =
+  | 'bowtie'
+  | 'scarf'
+  | 'cape'
+  | 'shirt'
+  | 'tutu'
+  | 'pearls'
+  | 'wreath'
+  | 'sweater'
+  | 'sailor'
+  | 'tulle'
+  | 'plaid'
+  | 'angel'
+  | 'butterfly'
 
 interface ItemBase {
   /** 全清單唯一，存進進度 */

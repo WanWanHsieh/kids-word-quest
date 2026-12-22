@@ -7,7 +7,7 @@ import { useProgressStore } from '@/stores/progress'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
-import PetOutfit from './PetOutfit.vue'
+import PetOutfit, { OUTFIT_THUMB } from './PetOutfit.vue'
 import FurnitureArt from './FurnitureArt.vue'
 
 // 星星商店：分四類；點一下先試穿／預覽（selected），再按下面的按鈕買或穿上
@@ -115,7 +115,7 @@ async function act(ev: Event): Promise<void> {
         <span class="art" aria-hidden="true">
           <template v-if="it.category === 'hat'">{{ it.icon }}</template>
           <FurnitureArt v-else-if="it.category === 'furniture'" class="furn-ico" :art="it.art" />
-          <svg v-else-if="it.category === 'outfit'" viewBox="8 100 144 62">
+          <svg v-else-if="it.category === 'outfit'" :viewBox="OUTFIT_THUMB[it.shape]">
             <PetOutfit :shape="it.shape" :color="it.color" layer="all" />
           </svg>
           <span v-else class="swatch">

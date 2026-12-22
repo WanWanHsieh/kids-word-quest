@@ -128,6 +128,24 @@ describe('孵蛋與打扮', () => {
     expect(d.pet?.outfits).toEqual(['outfit-tutu'])
   })
 
+  it('新衣服也照位置換：毛衣換掉條紋衣、翅膀換掉披風、紗裙換掉蓬蓬裙', () => {
+    const d = emptyProgress()
+    addStars(d, 200)
+    hatchPet(d, 'cat', '咪咪')
+    const ids = [
+      'outfit-shirt',
+      'outfit-cape',
+      'outfit-tutu',
+      'outfit-sweater',
+      'outfit-angel',
+      'outfit-tulle',
+    ]
+    for (const id of ids) buyItem(d, item(id))
+    for (const id of ids.slice(0, 3)) equip(d, item(id))
+    for (const id of ids.slice(3)) equip(d, item(id))
+    expect(d.pet?.outfits).toEqual(['outfit-sweater', 'outfit-angel', 'outfit-tulle'])
+  })
+
   it('清單找不到的衣服 id 穿別的衣服時會留著；畫的時候同位置只畫一件', () => {
     const d = emptyProgress()
     addStars(d, 50)
