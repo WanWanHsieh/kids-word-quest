@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { Picture } from '@/types/content'
+import { artRegistry } from './art'
+
+const props = defineProps<{ pic: Picture }>()
+
+const DOT_COLORS = ['#FF6FAE', '#FFB02E', '#3DDC84', '#4DB8FF', '#A87BFF']
+const dots = computed(() =>
+  props.pic.kind === 'count'
+    ? Array.from({ length: props.pic.n }, (_, i) => DOT_COLORS[i % DOT_COLORS.length])
+    : [],
+)
+const art = computed(() => (props.pic.kind === 'art' ? artRegistry[props.pic.id] : null))
+const WEEKDAY = ['一', '二', '三', '四', '五', '六', '日']
+const dayChar = computed(() => (props.pic.kind === 'weekday' ? WEEKDAY[props.pic.n - 1] : ''))
+const light = computed(
+  () => props.pic.kind === 'color' && ['#FFFFFF', '#FFD21F'].includes(props.pic.hex.toUpperCase()),
+)
+</script>
+
+<template>
+  <span class="pic" :class="pic.kind">
+    <span v-if="pic.kind === 'emoji'" class="em">{{ pic.char }}</span>
+
+    <span
+      v-else-if="pic.kind === 'color'"
+      class="swatch"
+      :class="{ light }"
+      :style="{ background: pic.hex }"
+    />
+
+    <span v-else-if="pic.kind === 'count'" class="count">
+      <span class="digit">{{ pic.n }}</span>
+      <span class="dots" :class="{ many: pic.n > 10 }">
+        <i v-for="(c, i) in dots" :key="i" :style="{ background: c }" />
+      </span>
+    </span>
+
+    <span v-else-if="pic.kind === 'weekday'" class="cal" :class="{ weekend: pic.n >= 6 }">
+      <span class="cal-top"><i /><i /></span>
+      <span class="cal-day">{{ dayChar }}</span>
+    </span>
+
+    <component :is="art" v-else-if="art" class="art" />
+  </span>
+</template>
+
+<style scoped>
+.cal {
+  width: calc(var(--pic-size, 100px) * 1.05);
+  aspect-ratio: 1 / 1.05;
+  background: #fff;
+  border-radius: 18%;
+  box-shadow: 0 5px 0 rgba(43, 27, 94, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cal-top {
+  height: 26%;
+  background: #4db8ff;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 0 22%;
+}
+.cal-top i {
+  width: 9%;
+  height: 70%;
+  margin-top: -6%;
+  border-radius: 99px;
+  background: #2b1b5e;
+}
+.weekend .cal-top {
+  background: #ff4e8a;
+}
+.cal-day {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--pic-size, 100px) * 0.58);
+  font-weight: 900;
+  color: #2b1b5e;
+  line-height: 1;
+}
+.weekend .cal-day {
+  color: #ff4e8a;
+}
+.pic {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.em {
+  font-size: var(--pic-size, 100px);
+  line-height: 1;
+}
+.art {
+  width: 82%;
+  height: 82%;
+}
+.swatch {
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 46% 54% 48% 52% / 54% 46% 54% 46%;
+  box-shadow:
+    inset -8px -10px 0 rgba(0, 0, 0, 0.15),
+    inset 8px 8px 0 rgba(255, 255, 255, 0.35);
+}
+.swatch.light {
+  outline: 4px solid rgba(43, 27, 94, 0.25);
+}
+.count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4%;
+  width: 100%;
+}
+.digit {
+  font-size: calc(var(--pic-size, 100px) * 0.9);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--purple);
+  text-shadow: 0 4px 0 rgba(43, 27, 94, 0.15);
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 80%;
+}
+.dots i {
+  width: calc(var(--pic-size, 100px) * 0.2);
+  height: calc(var(--pic-size, 100px) * 0.2);
+  border-radius: 50%;
+}
+.dots.many i {
+  width: calc(var(--pic-size, 100px) * 0.09);
+  height: calc(var(--pic-size, 100px) * 0.09);
+}
+</style>
