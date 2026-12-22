@@ -12,7 +12,6 @@ import { decorations, mapHeight, nodePoint, smoothPath } from '@/lib/mapLayout'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
-import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
 
@@ -45,25 +44,6 @@ function goPetRoom(): void {
   void router.push({ name: 'pet' })
 }
 
-// 啵啵的話：先說這關要學幾個字，再說出發
-const COUNT_ZY: Record<number, [string, string]> = {
-  1: ['一', 'ㄧ'],
-  2: ['二', 'ㄦˋ'],
-  3: ['三', 'ㄙㄢ'],
-  4: ['四', 'ㄙˋ'],
-  5: ['五', 'ㄨˇ'],
-  6: ['六', 'ㄌㄧㄡˋ'],
-  7: ['七', 'ㄑㄧ'],
-  8: ['八', 'ㄅㄚ'],
-  9: ['九', 'ㄐㄧㄡˇ'],
-  10: ['十', 'ㄕˊ'],
-}
-const dialogLines = computed<DialogLine[]>(() => {
-  const go: DialogLine = { text: '‹出發›！', zy: 'ㄔㄨ ㄈㄚ' }
-  const c = COUNT_ZY[units.value[currentIndex.value]?.words.length ?? 0]
-  return c ? [{ text: `學‹${c[0]}›個字！`, zy: `ㄒㄩㄝˊ ${c[1]} ˙ㄍㄜ ㄗˋ` }, go] : [go]
-})
-
 // 版面：寬度跟著容器
 const scroller = ref<HTMLElement | null>(null)
 const width = ref(400)
@@ -91,8 +71,15 @@ const mascotPos = computed(() => {
   const p = points.value[mascotAt.value] ?? { x: 0, y: 0 }
   // 站在下一關的反方向，才不會擋住下一關
   const next = points.value[mascotAt.value + 1]
-  const standRight = next ? next.x < p.x : p.x < width.value / 2
-  return { left: standRight ? p.x + 52 : p.x - 140, top: p.y - 80, flip: standRight }
+  let standRight = next ? next.x < p.x : p.x < width.value / 2
+  // 角色寬度：寵物 96、啵啵 90；靠邊那側放不下就站另一側，最後再夾在畫面裡
+  const w = myPet.value ? 96 : 90
+  const rightX = p.x + 52
+  const leftX = p.x - 52 - w
+  if (standRight && rightX + w > width.value - 4) standRight = false
+  else if (!standRight && leftX < 4) standRight = true
+  const left = Math.min(width.value - w - 4, Math.max(4, standRight ? rightX : leftX))
+  return { left, top: p.y - 80, flip: standRight }
 })
 
 function focus(i: number, smooth: boolean): void {
@@ -267,14 +254,14 @@ async function tapNode(i: number, ev: Event): Promise<void> {
         />
       </div>
     </div>
-
-    <BoboDialog class="map-dialog" :lines="dialogLines" />
   </section>
 </template>
 
 <style scoped>
 .map {
   padding-top: 0;
+  /* 地圖一路鋪到最底，Home 橫條的留白改留在地圖捲動區裡 */
+  padding-bottom: 0;
 }
 .hdr {
   display: flex;
@@ -305,8 +292,7 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   overflow-x: hidden;
   position: relative;
   margin-top: 12px;
-  /* 底下留一塊給啵啵的對話框，捲到最底時第 1 關不會被蓋住 */
-  padding-bottom: 150px;
+  padding-bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 16px);
   background: #c9e08a;
 }
 .inner {
@@ -501,13 +487,6 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   to {
     transform: scaleX(-1) rotate(5deg) translateY(-4px);
   }
-}
-.map .map-dialog {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 26px);
-  z-index: 12;
 }
 @keyframes ring {
   from {

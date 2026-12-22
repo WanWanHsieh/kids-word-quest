@@ -115,7 +115,7 @@ async function act(ev: Event): Promise<void> {
         <span class="art" aria-hidden="true">
           <template v-if="it.category === 'hat'">{{ it.icon }}</template>
           <FurnitureArt v-else-if="it.category === 'furniture'" class="furn-ico" :art="it.art" />
-          <svg v-else-if="it.category === 'outfit'" viewBox="16 100 128 58">
+          <svg v-else-if="it.category === 'outfit'" viewBox="8 100 144 62">
             <PetOutfit :shape="it.shape" :color="it.color" layer="all" />
           </svg>
           <span v-else class="swatch">

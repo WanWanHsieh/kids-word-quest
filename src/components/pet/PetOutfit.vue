@@ -96,11 +96,36 @@ export type OutfitLayer = 'back' | 'body' | 'front'
       </g>
     </template>
 
+    <!-- 蓬蓬裙：套在腰上往外蓬開，兩層紗＋荷葉邊下擺＋腰帶小蝴蝶結 -->
     <template v-else-if="shape === 'tutu'">
-      <ellipse cx="80" cy="145" rx="56" ry="10" :fill="color" />
-      <circle v-for="k in 8" :key="k" :cx="29 + (k - 1) * 14.6" cy="150" r="8" :fill="color" />
-      <ellipse cx="80" cy="145" rx="56" ry="10" :fill="`url(#${gloss})`" />
-      <ellipse cx="80" cy="142" rx="46" ry="4" fill="#fff" opacity=".5" />
+      <!-- 後面那層紗（比較淡、比較長） -->
+      <path
+        d="M30 126Q80 140 130 126L150 148Q146 156 136 152Q128 160 118 154Q108 161 98 155Q89 161 80 156Q71 161 62 155Q52 161 42 154Q32 160 24 152Q14 156 10 148Z"
+        :fill="color"
+        opacity=".7"
+      />
+      <!-- 前面那層紗 -->
+      <path
+        d="M31 126Q80 140 129 126L144 145Q140 151 132 148Q125 155 116 150Q107 156 98 151Q89 157 80 152Q71 157 62 151Q53 156 44 150Q35 155 28 148Q20 151 16 145Z"
+        :fill="color"
+      />
+      <!-- 打褶的亮線 -->
+      <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".35" fill="none">
+        <path d="M48 132L36 147" />
+        <path d="M64 135L58 151" />
+        <path d="M80 136V151" />
+        <path d="M96 135L102 151" />
+        <path d="M112 132L124 147" />
+      </g>
+      <path
+        d="M31 126Q80 140 129 126L144 145Q140 151 132 148Q125 155 116 150Q107 156 98 151Q89 157 80 152Q71 157 62 151Q53 156 44 150Q35 155 28 148Q20 151 16 145Z"
+        :fill="`url(#${gloss})`"
+      />
+      <!-- 腰帶＋蝴蝶結 -->
+      <path d="M29 122Q80 136 131 122L131 129Q80 143 29 129Z" fill="#fff" opacity=".9" />
+      <path d="M80 133L70 127Q67 133 70 139Z" :fill="color" stroke="#fff" stroke-width="1.5" />
+      <path d="M80 133L90 127Q93 133 90 139Z" :fill="color" stroke="#fff" stroke-width="1.5" />
+      <circle cx="80" cy="133" r="3.5" :fill="color" stroke="#fff" stroke-width="1.5" />
     </template>
   </g>
 </template>
