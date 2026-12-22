@@ -52,14 +52,14 @@ const light = computed(
   aspect-ratio: 1 / 1.05;
   background: #fff;
   border-radius: 18%;
-  box-shadow: 0 5px 0 rgba(43, 27, 94, 0.22);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .cal-top {
   height: 26%;
-  background: #4db8ff;
+  background: var(--sky);
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
@@ -70,22 +70,22 @@ const light = computed(
   height: 70%;
   margin-top: -6%;
   border-radius: 99px;
-  background: #2b1b5e;
+  background: var(--text);
 }
 .weekend .cal-top {
-  background: #ff4e8a;
+  background: var(--peach);
 }
 .cal-day {
   flex: 1;
   display: grid;
   place-items: center;
   font-size: calc(var(--pic-size, 100px) * 0.58);
-  font-weight: 900;
-  color: #2b1b5e;
+  font-weight: 800;
+  color: var(--text);
   line-height: 1;
 }
 .weekend .cal-day {
-  color: #ff4e8a;
+  color: var(--accent-red);
 }
 .pic {
   width: 100%;
@@ -110,7 +110,7 @@ const light = computed(
     inset 8px 8px 0 rgba(255, 255, 255, 0.35);
 }
 .swatch.light {
-  outline: 4px solid rgba(43, 27, 94, 0.25);
+  outline: 4px solid rgba(88, 88, 88, 0.25);
 }
 .count {
   display: flex;
@@ -121,10 +121,10 @@ const light = computed(
 }
 .digit {
   font-size: calc(var(--pic-size, 100px) * 0.9);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
-  color: var(--purple);
-  text-shadow: 0 4px 0 rgba(43, 27, 94, 0.15);
+  color: var(--plate-violet);
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
 }
 .dots {
   display: flex;

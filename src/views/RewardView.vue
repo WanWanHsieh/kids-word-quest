@@ -22,7 +22,7 @@ const TITLE: [string, string][] = [
   ['啦', '˙ㄌㄚ'],
   ['！', ''],
 ]
-const CONFETTI = ['#FFD93D', '#FF6FAE', '#3DDC84', '#4DB8FF', '#fff', '#FFB02E']
+const CONFETTI = ['#F8E028', '#C8A8F8', '#B8D858', '#F8C890', '#fff', '#F8A800']
 const confetti = prefersReducedMotion()
   ? []
   : Array.from({ length: 36 }, (_, i) => ({
@@ -62,78 +62,71 @@ function next(): void {
 </script>
 
 <template>
-  <section class="screen reward">
-    <div class="rays no-motion-hide" aria-hidden="true" />
-    <i
-      v-for="(c, k) in confetti"
-      :key="k"
-      class="confetti"
-      :style="{
-        left: `${c.left}%`,
-        background: c.color,
-        animationDuration: `${c.dur}s`,
-        animationDelay: `${c.delay}s`,
-      }"
-      aria-hidden="true"
-    />
+  <section class="screen reward bg-sky">
+    <div class="backdrop" aria-hidden="true">
+      <div class="rays no-motion-hide" aria-hidden="true" />
+      <i
+        v-for="(c, k) in confetti"
+        :key="k"
+        class="confetti"
+        :style="{
+          left: `${c.left}%`,
+          background: c.color,
+          animationDuration: `${c.dur}s`,
+          animationDelay: `${c.delay}s`,
+        }"
+        aria-hidden="true"
+      />
+    </div>
 
-    <h1 class="headline" aria-label="過關啦！">
+    <h1 class="headline wine-bar no-scallop" aria-label="過關啦！">
       <span v-for="([ch, zy], i) in TITLE" :key="i" :style="{ animationDelay: `${i * 0.12}s` }">
         <ZhuyinText v-if="zy" :text="ch" :zy="zy" />
         <template v-else>{{ ch }}</template>
       </span>
     </h1>
 
-    <div class="middle">
-      <div class="medal" aria-hidden="true">
-        <svg viewBox="-60 -10 120 150">
-          <polygon points="-30,0 -6,0 10,60 -14,60" fill="#FF4E8A" />
-          <polygon points="30,0 6,0 -10,60 14,60" fill="#4DB8FF" />
-          <circle cx="0" cy="82" r="48" fill="#FFB02E" />
-          <circle cx="0" cy="82" r="40" fill="#FFD93D" />
-          <circle
-            cx="0"
-            cy="82"
-            r="32"
-            fill="none"
-            stroke="#fff"
-            stroke-width="3"
-            stroke-dasharray="3 6"
-            stroke-linecap="round"
-          />
-          <path
-            transform="translate(0 82) scale(.95)"
-            d="M0,-28L8.2,-9.5L28,-8.6L12.5,4L17.5,23.5L0,12.5L-17.5,23.5L-12.5,4L-28,-8.6L-8.2,-9.5Z"
-            fill="#FF6FAE"
-            stroke="#fff"
-            stroke-width="3"
-            stroke-linejoin="round"
-          />
-        </svg>
+    <div class="stars3" aria-label="得到 3 顆星"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+
+    <BoboMascot class="reward-mascot" size="big" mood="dance" />
+
+    <div v-if="unit" class="sum card-frame">
+      <div class="wine-bar">
+        <ZhuyinText text="今天學會了" zy="ㄐㄧㄣ ㄊㄧㄢ ㄒㄩㄝˊ ㄏㄨㄟˋ ˙ㄌㄜ" />
       </div>
-      <div class="stars3" aria-label="得到 3 顆星">
-        <span>⭐</span><span>⭐</span><span>⭐</span>
+      <div class="mint chips">
+        <span v-for="w in unit.words" :key="w.id" class="chip">
+          <i v-if="w.pic.kind === 'emoji'" aria-hidden="true">{{ w.pic.char }}</i
+          >{{ w.en }}
+        </span>
       </div>
     </div>
 
-    <div class="bottom">
-      <BoboMascot size="big" mood="dance" />
-      <button class="bigbtn playbtn" aria-label="回地圖，前往下一關" @click="next">➡️</button>
+    <div class="bottom col">
+      <button class="btn btn-primary" aria-label="回地圖，前往下一關" @click="next">
+        <ZhuyinText text="回地圖" zy="ㄏㄨㄟˊ ㄉㄧˋ ㄊㄨˊ" />
+      </button>
     </div>
   </section>
 </template>
 
 <style scoped>
 .reward {
-  background: linear-gradient(180deg, #ff8fc8, #9a6bff);
   align-items: center;
   justify-content: space-between;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  pointer-events: none;
 }
 .rays {
   position: absolute;
   left: 50%;
-  top: 32%;
+  top: 38%;
   width: 900px;
   height: 900px;
   margin: -450px 0 0 -450px;
@@ -142,8 +135,9 @@ function next(): void {
     rgba(255, 255, 255, 0.35) 0 10deg,
     rgba(255, 255, 255, 0) 10deg 20deg
   );
-  animation: spin 24s linear infinite;
-  mask: radial-gradient(circle, #000 10%, transparent 62%);
+  animation: spin 30s linear infinite;
+  mask: radial-gradient(circle, #000 8%, transparent 62%);
+  pointer-events: none;
 }
 @keyframes spin {
   to {
@@ -155,9 +149,10 @@ function next(): void {
   top: -30px;
   width: 12px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: 6px;
   animation: fall linear infinite;
   z-index: 1;
+  pointer-events: none;
 }
 @keyframes fall {
   to {
@@ -167,14 +162,21 @@ function next(): void {
 .headline {
   position: relative;
   z-index: 2;
-  margin: 24px 0 0;
-  font-size: clamp(34px, 10.5cqw, 64px);
-  font-weight: 900;
+  margin: 28px 0 0;
+  min-width: 280px;
+  height: 84px;
+  padding: 0 30px;
+  border-radius: var(--radius-pill);
+  font-size: 36px;
+  font-weight: 400;
+  white-space: nowrap;
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 4px;
-  color: #fff;
-  text-shadow: 0 4px 0 rgba(43, 27, 94, 0.45);
+  box-shadow:
+    0 6px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 4px var(--surface-hi);
 }
 .headline > span {
   display: inline-block;
@@ -186,77 +188,78 @@ function next(): void {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-14px) rotate(-4deg);
-  }
-}
-.middle {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.medal {
-  width: clamp(170px, 52cqw, 230px);
-  animation: medal-in 1s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s backwards;
-}
-.medal svg {
-  width: 100%;
-  display: block;
-  animation: swing 3s ease-in-out 1.2s infinite;
-  transform-origin: 50% 0;
-}
-@keyframes medal-in {
-  from {
-    transform: translateY(-300px) scale(0.3) rotate(-200deg);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes swing {
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(5deg);
+    transform: translateY(-6px) rotate(-3deg);
   }
 }
 .stars3 {
+  position: relative;
+  z-index: 2;
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  margin-top: 8px;
 }
 .stars3 span {
-  font-size: clamp(52px, 16cqw, 70px);
+  font-size: 64px;
+  line-height: 1;
   animation: star-pop 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
 }
 .stars3 span:nth-child(1) {
-  animation-delay: 1s;
+  animation-delay: 0.3s;
 }
 .stars3 span:nth-child(2) {
-  animation-delay: 1.35s;
-  transform: translateY(-14px);
+  animation-delay: 0.6s;
+  margin-top: -12px;
 }
 .stars3 span:nth-child(3) {
-  animation-delay: 1.7s;
+  animation-delay: 0.9s;
+}
+.reward .reward-mascot {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+}
+.sum {
+  position: relative;
+  z-index: 2;
+  width: calc(100% - 36px);
+  max-width: 420px;
+  margin-top: 6px;
+}
+.sum > .wine-bar {
+  height: 50px;
+  font-size: 26px;
+}
+.chips {
+  margin: 22px 12px 12px;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 14px 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hi);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06);
+}
+.chip i {
+  font-style: normal;
+  font-size: 26px;
 }
 .bottom {
   position: relative;
   z-index: 2;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 0 24px 22px;
+  padding: 14px 18px 22px;
 }
-.playbtn {
-  background: linear-gradient(180deg, #ff8a5b, #ff4e8a);
-  box-shadow: 0 8px 0 #c22a66;
-  width: 96px;
-  animation: pulse 1s ease-in-out infinite;
+.bottom .btn {
+  width: 100%;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 </style>

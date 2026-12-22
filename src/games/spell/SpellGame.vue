@@ -6,9 +6,9 @@ import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { useFrame } from '@/composables/useFrame'
 import { sfx } from '@/lib/sfx'
-import { cardColor } from '@/lib/palette'
 import { shuffle } from '@/lib/random'
 import BoboMascot from '@/components/BoboMascot.vue'
+import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import { buildPuzzle, nextSlot, type Puzzle } from './puzzle'
@@ -36,7 +36,12 @@ const missed = new Set<string>()
 let leaving = false
 
 const word = computed(() => order.value[at.value])
-const color = computed(() => cardColor(props.words.findIndex((w) => w.id === word.value?.id)))
+// 啵啵的話跟著目前狀態走（只是顯示）
+const dialogLines = computed<DialogLine[]>(() =>
+  done.value
+    ? [{ text: '答對了！', zy: 'ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ' }]
+    : [{ text: '拼出來吧！', zy: 'ㄆㄧㄣ ㄔㄨ ㄌㄞˊ ˙ㄅㄚ' }],
+)
 const cursor = computed(() => nextSlot(puzzle.value.slots, filled.value))
 /** 每一格顯示的字：先填好的直接顯示，字母格要拼到才顯示 */
 const shown = computed(() => {
@@ -156,33 +161,32 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen spell">
-    <div class="topbar">
-      <button class="iconbtn" aria-label="回地圖" @click="exit">🗺️</button>
-      <div class="prog" :aria-label="`拼對 ${solved} 個字，共 ${order.length} 個`">
-        <span v-for="(_, i) in order" :key="i" class="pslot" :class="{ on: i < solved }">👑</span>
+  <section class="screen spell bg-lav">
+    <div class="game-head col">
+      <div class="violet-bar">
+        <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
+        <span class="ttl"><ZhuyinText text="拼字挑戰" zy="ㄆㄧㄣ ㄗˋ ㄊㄧㄠˇ ㄓㄢˋ" /></span>
+        <span class="head-spacer" />
       </div>
-      <span class="spacer" />
+    </div>
+
+    <div class="prog" :aria-label="`拼對 ${solved} 個字，共 ${order.length} 個`">
+      <span v-for="(_, i) in order" :key="i" class="pslot" :class="{ on: i < solved }">👑</span>
     </div>
 
     <Transition name="intro">
       <div v-if="intro" class="intro" role="status">
         <span class="crown" aria-hidden="true">👑</span>
-        <span class="intro-title"
+        <span class="intro-title wine-bar no-scallop"
           ><ZhuyinText text="拼字挑戰！" zy="ㄆㄧㄣ ㄗˋ ㄊㄧㄠˇ ㄓㄢˋ"
         /></span>
       </div>
     </Transition>
 
     <template v-if="!intro && word">
-      <div :key="at" class="clue">
-        <div class="blob" :style="{ background: color }"><WordPicture :pic="word.pic" /></div>
-        <div class="zhrow">
-          <span class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></span>
-          <button v-if="canSpeak" class="hear" aria-label="再聽一次" @click="(sfx.pop(), say())">
-            🔊
-          </button>
-        </div>
+      <div :key="at" class="target col">
+        <div class="pic2 pic-blob" aria-hidden="true"><WordPicture :pic="word.pic" /></div>
+        <div class="meaning"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
       </div>
 
       <div
@@ -207,7 +211,7 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
-      <div class="tiles">
+      <div class="tiles col">
         <button
           v-for="t in puzzle.tiles"
           :key="`${at}-${t.id}`"
@@ -227,9 +231,22 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div class="foot">
-        <BoboMascot :mood="mood" />
-        <button class="hintbtn" aria-label="提示下一個字母" @click="hint">💡</button>
+      <div class="tools">
+        <button class="round-btn" aria-label="提示下一個字母" @click="hint">💡</button>
+        <button
+          v-if="canSpeak"
+          class="round-btn sky"
+          aria-label="再聽一次"
+          @click="(sfx.pop(), say())"
+        >
+          🔊
+        </button>
+      </div>
+
+      <div class="dlg-wrap col">
+        <BoboDialog :lines="dialogLines">
+          <template #mascot><BoboMascot class="dlg-bobo" :mood="mood" /></template>
+        </BoboDialog>
       </div>
     </template>
   </section>
@@ -239,19 +256,29 @@ onBeforeUnmount(() => {
 .spell {
   overflow-x: hidden;
   overflow-y: auto;
-  background: linear-gradient(180deg, #b8f0ff, #c9b8ff 55%, #ffb3d9);
+}
+.head-spacer {
+  flex: 0 1 64px;
+  min-width: 0;
 }
 .prog {
+  align-self: center;
   display: flex;
-  gap: 6px;
-  flex: 1;
+  flex-wrap: wrap;
   justify-content: center;
-}
-.spacer {
-  width: 64px;
+  gap: 4px;
+  margin-top: 14px;
+  min-height: 44px;
+  max-width: calc(100% - 36px);
+  padding: 0 14px;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--surface-hi);
 }
 .pslot {
-  font-size: 30px;
+  font-size: 26px;
+  line-height: 1;
   filter: grayscale(1) opacity(0.35);
   transition: 0.3s;
 }
@@ -269,18 +296,21 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 14px;
 }
 .crown {
   font-size: 110px;
   animation: crown-in 0.8s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .intro-title {
-  font-size: clamp(36px, 11cqw, 60px);
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 4px 0 rgba(43, 27, 94, 0.45);
-  --zy-size: 0.4em;
+  padding: 4px 34px;
+  border-radius: var(--radius-pill);
+  font-size: clamp(32px, 9cqw, 44px);
+  white-space: nowrap;
+  box-shadow:
+    0 6px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 4px var(--surface-hi);
+  --zy-size: 0.45em;
 }
 .intro-leave-active {
   transition:
@@ -297,100 +327,102 @@ onBeforeUnmount(() => {
   }
 }
 
-.clue {
+.target {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding-top: 6px;
+  gap: 18px;
+  width: calc(100% - 40px);
+  margin-top: 16px;
+  padding: 12px 18px 12px 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
   animation: clue-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 @keyframes clue-in {
   from {
-    transform: scale(0.6);
+    transform: scale(0.8);
     opacity: 0;
   }
 }
-.blob {
-  --pic-size: clamp(70px, 22cqw, 110px);
-  width: clamp(130px, 38cqw, 190px);
-  aspect-ratio: 1;
-  border-radius: 46% 54% 48% 52% / 54% 46% 54% 46%;
+.pic2 {
+  --pic-size: 64px;
+  flex: none;
+  width: 104px;
+  height: 104px;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 0 rgba(43, 27, 94, 0.18);
+  background:
+    radial-gradient(var(--surface-hi) 3px, transparent 3.5px) 0 0 / 22px 22px,
+    var(--surface-mint);
 }
-.zhrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.zh {
-  background: #fff;
-  color: var(--ink);
-  font-size: 26px;
-  font-weight: 800;
-  padding: 4px 18px;
-  border-radius: 99px;
+.meaning {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 38px;
+  line-height: 1.2;
   --zy-size: 0.5em;
-}
-.hear {
-  width: 58px;
-  height: 52px;
-  border-radius: 20px;
-  background: var(--orange);
-  box-shadow: 0 5px 0 #c97f00;
-  font-size: 28px;
-}
-.hear:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #c97f00;
 }
 
 .slots {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px 12px 6px;
+  gap: 14px;
+  padding: 36px 12px 6px;
 }
 .word-line {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
 }
 .slot {
+  position: relative;
   width: var(--w);
-  height: calc(var(--w) * 1.25);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.55);
-  border-bottom: 4px solid rgba(43, 27, 94, 0.35);
+  height: calc(var(--w) * 1.3);
+  border-radius: 16px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 3px var(--line);
   display: grid;
   place-items: center;
   font-size: calc(var(--w) * 0.72);
-  font-weight: 900;
-  color: var(--ink);
+  font-weight: 800;
+  color: var(--text);
   line-height: 1;
 }
 .slot.fixed {
-  background: none;
-  border-bottom-color: transparent;
+  background: var(--surface-hi);
+  box-shadow:
+    inset 0 0 0 3px var(--line),
+    0 4px 0 rgba(0, 0, 0, 0.08);
 }
+/* 輪到這一格：橘框 + 上方一個會跳的橘色三角形 */
 .slot.cur {
-  background: #fff;
-  border-bottom-color: var(--pink);
+  box-shadow: inset 0 0 0 4px var(--orange);
   animation: pulse 1.1s ease-in-out infinite;
 }
+.slot.cur::after {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-top: 14px solid var(--orange);
+  border-bottom: 0;
+}
 .slot.got {
-  background: #fff;
-  border-bottom-color: var(--green);
+  background: var(--surface-hi);
+  box-shadow:
+    inset 0 0 0 3px var(--line),
+    0 4px 0 rgba(0, 0, 0, 0.08);
   animation: star-pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .slots.done .slot {
-  background: var(--green);
-  color: #fff;
-  border-bottom-color: #22a862;
+  background: var(--leaf);
+  box-shadow: 0 4px 0 var(--leaf-deep);
   animation: hop 0.5s ease-in-out;
 }
 @keyframes hop {
@@ -403,37 +435,40 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  padding: 12px 14px 0;
+  gap: 12px;
+  padding: 22px 18px 0;
 }
 .tile {
-  width: 56px;
-  height: 60px;
-  border-radius: 18px;
-  background: var(--yellow);
-  box-shadow: 0 6px 0 #d9a800;
-  font-size: 34px;
-  font-weight: 900;
-  color: var(--ink);
+  width: 64px;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--text);
   line-height: 1;
 }
 .tile.entering {
   animation: choice-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 .tile:active {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 #d9a800;
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
 }
 .tile.used {
   visibility: hidden;
 }
 .tile.shake {
   animation: shake 0.45s;
-  background: #ffb3b3;
+  background: var(--peach);
 }
+/* 提示：sun 黃 + 白框 + 橘框 */
 .tile.hint {
-  background: #fff;
-  outline: 5px solid var(--pink);
+  background: var(--sun);
+  box-shadow:
+    0 0 0 5px var(--surface-hi),
+    0 0 0 8px var(--tooltip-border);
   animation: pulse 0.8s ease-in-out infinite;
 }
 @keyframes choice-in {
@@ -443,23 +478,51 @@ onBeforeUnmount(() => {
   }
 }
 
-.foot {
-  margin-top: auto;
+.tools {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 22px 20px;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 22px;
 }
-.hintbtn {
+.dlg-wrap {
+  margin-top: auto;
+  padding: 56px 20px 26px;
+}
+.spell .dlg-bobo {
   width: 72px;
-  height: 66px;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 6px 0 rgba(43, 27, 94, 0.25);
-  font-size: 34px;
+  height: 83px;
 }
-.hintbtn:active {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 rgba(43, 27, 94, 0.25);
+
+/* 螢幕不夠高時把間距收緊，盡量不用捲動 */
+@container (max-height: 800px) {
+  .prog {
+    margin-top: 10px;
+  }
+  .target {
+    margin-top: 10px;
+  }
+  .slots {
+    padding-top: 30px;
+  }
+  .tiles,
+  .tools {
+    padding-top: 16px;
+  }
+  .dlg-wrap {
+    padding: 46px 20px 18px;
+  }
+}
+@container (max-height: 700px) {
+  .dlg-wrap {
+    padding-top: 30px;
+  }
+  .spell .dlg-bobo {
+    display: none;
+  }
+  .spell :deep(.dialog) {
+    min-height: 88px;
+    padding-top: 22px;
+    padding-bottom: 12px;
+  }
 }
 </style>

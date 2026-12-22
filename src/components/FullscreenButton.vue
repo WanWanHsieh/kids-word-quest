@@ -7,11 +7,11 @@ const { supported, active, toggle } = useFullscreen()
 <template>
   <button
     v-if="supported"
-    class="iconbtn fs"
+    class="round-btn fs"
     :aria-label="active ? '離開全螢幕' : '全螢幕'"
     @click="toggle"
   >
-    <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
       <!-- 四個角往外是「放大」，往內是「縮回」 -->
       <path
         v-if="!active"
@@ -37,6 +37,6 @@ const { supported, active, toggle } = useFullscreen()
 
 <style scoped>
 .fs {
-  color: var(--purple);
+  color: var(--text);
 }
 </style>

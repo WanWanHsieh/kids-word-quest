@@ -12,6 +12,7 @@ import { decorations, mapHeight, nodePoint, smoothPath } from '@/lib/mapLayout'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
+import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 
 const props = defineProps<{ bookId: string }>()
 const route = useRoute()
@@ -28,6 +29,25 @@ const states = computed(() =>
 const currentIndex = computed(() => {
   const i = states.value.indexOf('current')
   return i >= 0 ? i : units.value.length - 1
+})
+
+// 啵啵的話：先說這關要學幾個字，再說出發
+const COUNT_ZY: Record<number, [string, string]> = {
+  1: ['一', 'ㄧ'],
+  2: ['二', 'ㄦˋ'],
+  3: ['三', 'ㄙㄢ'],
+  4: ['四', 'ㄙˋ'],
+  5: ['五', 'ㄨˇ'],
+  6: ['六', 'ㄌㄧㄡˋ'],
+  7: ['七', 'ㄑㄧ'],
+  8: ['八', 'ㄅㄚ'],
+  9: ['九', 'ㄐㄧㄡˇ'],
+  10: ['十', 'ㄕˊ'],
+}
+const dialogLines = computed<DialogLine[]>(() => {
+  const go: DialogLine = { text: '‹出發›！', zy: 'ㄔㄨ ㄈㄚ' }
+  const c = COUNT_ZY[units.value[currentIndex.value]?.words.length ?? 0]
+  return c ? [{ text: `學‹${c[0]}›個字！`, zy: `ㄒㄩㄝˊ ${c[1]} ˙ㄍㄜ ㄗˋ` }, go] : [go]
 })
 
 // 版面：寬度跟著容器
@@ -139,26 +159,34 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 </script>
 
 <template>
-  <section v-if="book" class="screen map">
-    <div class="hud">
-      <div class="chip">
-        ⭐ <b>{{ progress.totalStars(book.id) }}</b>
-      </div>
-      <div class="hud-btns">
-        <FullscreenButton />
-        <button
-          class="iconbtn"
-          :aria-label="progress.data.muted ? '打開音效' : '關掉音效'"
-          @click="progress.toggleMuted()"
-        >
-          {{ progress.data.muted ? '🔕' : '🔔' }}
-        </button>
-      </div>
+  <section v-if="book" class="screen map bg-lav">
+    <header class="hdr wine-bar">
+      <span class="hdr-title"
+        ><ZhuyinText text="單字冒險島" zy="ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ"
+      /></span>
+      <span class="stars-pill" :aria-label="`${progress.totalStars(book.id)} 顆星星`">
+        <span aria-hidden="true">⭐</span><b>{{ progress.totalStars(book.id) }}</b>
+      </span>
+    </header>
+
+    <div class="violet-bar viol">
+      <span class="ttl"
+        ><span aria-hidden="true">{{ book.cover }}</span> {{ book.title }}</span
+      >
+      <FullscreenButton />
+      <button
+        class="round-btn"
+        :aria-label="progress.data.muted ? '打開音效' : '關掉音效'"
+        @click="progress.toggleMuted()"
+      >
+        {{ progress.data.muted ? '🔕' : '🔔' }}
+      </button>
     </div>
 
     <div ref="scroller" class="scroll">
       <div class="inner" :style="{ height: `${height}px` }">
         <svg class="road" :width="width" :height="height" aria-hidden="true">
+          <path :d="roadAll" class="road-edge" />
           <path :d="roadAll" class="road-base" />
           <path :d="roadAll" class="road-dash" />
           <path :d="roadDone" class="road-done" />
@@ -192,12 +220,14 @@ async function tapNode(i: number, ev: Event): Promise<void> {
           @animationend="shaking === i && (shaking = -1)"
         >
           <template v-if="states[i] === 'locked'">
-            🔒<span class="lock-label">{{ u.label }}</span>
+            <span aria-hidden="true">🔒</span><span class="lock-label">{{ u.label }}</span>
           </template>
           <template v-else>
             {{ u.label }}
-            <span v-if="states[i] === 'done'" class="badge">⭐⭐⭐</span>
-            <span v-else-if="!walking" class="go"><ZhuyinText text="出發！" zy="ㄔㄨ ㄈㄚ" /></span>
+            <template v-if="states[i] === 'done'">
+              <span class="chk" aria-hidden="true">✓</span>
+              <span class="badge" aria-hidden="true">⭐⭐⭐</span>
+            </template>
           </template>
         </button>
 
@@ -209,49 +239,55 @@ async function tapNode(i: number, ev: Event): Promise<void> {
         />
       </div>
     </div>
+
+    <BoboDialog class="map-dialog" :lines="dialogLines" />
   </section>
 </template>
 
 <style scoped>
 .map {
-  background: #8ec5ff;
+  padding-top: 0;
 }
-.hud {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(env(safe-area-inset-top) / var(--s, 1));
+.hdr {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) / var(--s, 1) + 14px) 18px 12px;
+  font-size: 26px;
+  white-space: nowrap;
+  z-index: 11;
+}
+.viol {
+  gap: 6px;
+  margin: 22px 16px 0;
+  padding: 0 8px 0 22px;
   z-index: 10;
-  pointer-events: none;
 }
-.hud > * {
-  pointer-events: auto;
-}
-.hud-btns {
-  display: flex;
-  gap: 10px;
+.viol .ttl {
+  text-align: left;
+  font-size: 20px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .scroll {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  margin-top: 12px;
+  /* 底下留一塊給啵啵的對話框，捲到最底時第 1 關不會被蓋住 */
+  padding-bottom: 150px;
+  background: #c9e08a;
 }
 .inner {
   position: relative;
   width: 100%;
-  background: linear-gradient(
-    to top,
-    #7be495 0,
-    #b8f2a0 10%,
-    #a8f0ff 26%,
-    #8ec5ff 55%,
-    #c7a8ff 82%,
-    #ffb6e1 100%
-  );
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.18) 4px, transparent 4.5px) 0 0 / 34px 34px,
+    radial-gradient(rgba(255, 255, 255, 0.18) 4px, transparent 4.5px) 17px 17px / 34px 34px,
+    linear-gradient(to top, #c9e08a 0, #dcd0f6 12%, #c8a8f8 58%, #d8c8f8 100%);
 }
 .road {
   position: absolute;
@@ -261,19 +297,22 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.road-edge {
+  stroke: var(--surface-hi);
+  stroke-opacity: 0.8;
+  stroke-width: 40;
+}
 .road-base {
-  stroke: #fff;
-  stroke-opacity: 0.7;
+  stroke: var(--surface);
   stroke-width: 30;
 }
 .road-dash {
-  stroke: #7a5cfa;
-  stroke-opacity: 0.35;
-  stroke-width: 6;
-  stroke-dasharray: 2 16;
+  stroke: var(--line);
+  stroke-width: 5;
+  stroke-dasharray: 2 14;
 }
 .road-done {
-  stroke: var(--yellow);
+  stroke: var(--sun);
   stroke-width: 12;
 }
 .decor {
@@ -307,30 +346,45 @@ async function tapNode(i: number, ev: Event): Promise<void> {
     transform: translateX(620px);
   }
 }
+/* 關卡：灰白圓角方塊；現在這關是 sun 黃 + 白框 + 橘框，鎖住的是灰框 */
 .node {
   position: absolute;
   width: 76px;
   height: 76px;
   margin: -38px 0 0 -38px;
-  border-radius: 50%;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.1);
+  color: var(--text);
   font-size: 34px;
-  font-weight: 900;
+  font-weight: 800;
   display: grid;
   place-items: center;
   z-index: 3;
 }
-.node.done {
-  background: radial-gradient(circle at 35% 30%, #fff2a0, #ffc928);
-  box-shadow: 0 7px 0 #d99a00;
-  color: #7a4a00;
+.node.done .chk {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 30px;
+  text-align: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
 }
 .node.current {
-  background: radial-gradient(circle at 35% 30%, #8cffb8, #27c86a);
-  box-shadow: 0 8px 0 var(--green-d);
-  color: #fff;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 6px var(--surface-hi),
+    0 0 0 9px var(--tooltip-border);
   width: 92px;
   height: 92px;
   margin: -46px 0 0 -46px;
+  border-radius: 28px;
   font-size: 44px;
   animation: pulse 1.2s ease-in-out infinite;
   z-index: 6;
@@ -338,16 +392,15 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 .node.current::before {
   content: '';
   position: absolute;
-  inset: -14px;
-  border-radius: 50%;
-  border: 5px solid #fff;
+  inset: -16px;
+  border-radius: 40px;
+  border: 4px solid var(--surface-hi);
   opacity: 0.8;
   animation: ring 1.2s ease-out infinite;
 }
 .node.locked {
-  background: #b9aee0;
-  box-shadow: 0 6px 0 #8c7fc0;
-  color: #fff;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 3px var(--line);
   font-size: 28px;
 }
 .node.pop {
@@ -358,42 +411,20 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 }
 .badge {
   position: absolute;
-  bottom: -18px;
+  bottom: -20px;
   font-size: 18px;
   letter-spacing: -2px;
   white-space: nowrap;
 }
 .lock-label {
   position: absolute;
-  bottom: -26px;
-  font-size: 20px;
-  color: #fff;
-  text-shadow: 0 2px 0 #8c7fc0;
-}
-.go {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  top: -84px;
-  font-size: 26px;
-  font-weight: 900;
-  color: var(--ink);
-  background: #fff;
-  border-radius: 22px;
-  padding: 4px 16px;
-  white-space: nowrap;
-  animation: hop 1s ease-in-out infinite;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
-}
-.go::after {
-  content: '';
-  position: absolute;
-  bottom: -9px;
-  left: 50%;
-  margin-left: -9px;
-  border: 9px solid transparent;
-  border-top-color: #fff;
-  border-bottom: 0;
+  bottom: -30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--text);
 }
 .map-mascot {
   position: absolute;
@@ -403,23 +434,21 @@ async function tapNode(i: number, ev: Event): Promise<void> {
     top 1.6s ease-in-out;
   pointer-events: none;
 }
+.map .map-dialog {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 26px);
+  z-index: 12;
+}
 @keyframes ring {
   from {
-    transform: scale(0.85);
+    transform: scale(0.9);
     opacity: 0.9;
   }
   to {
-    transform: scale(1.3);
+    transform: scale(1.2);
     opacity: 0;
-  }
-}
-@keyframes hop {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
   }
 }
 @keyframes unlock-pop {

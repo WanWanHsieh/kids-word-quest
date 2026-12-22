@@ -9,7 +9,7 @@ const progress = useProgressStore()
 </script>
 
 <template>
-  <section class="screen shelf">
+  <section class="screen shelf bg-lav">
     <div class="corner"><FullscreenButton /></div>
     <div class="hello"><BoboMascot size="big" /></div>
     <div class="books">
@@ -17,11 +17,13 @@ const progress = useProgressStore()
         v-for="b in books"
         :key="b.id"
         :to="{ name: 'map', params: { bookId: b.id } }"
-        class="book"
+        class="book card-frame"
       >
-        <span class="cover">{{ b.cover }}</span>
+        <span class="cover" aria-hidden="true">{{ b.cover }}</span>
         <span class="title">{{ b.title }}</span>
-        <span class="stars">⭐ {{ progress.totalStars(b.id) }}</span>
+        <span class="stars-pill"
+          ><span aria-hidden="true">⭐</span> {{ progress.totalStars(b.id) }}</span
+        >
       </RouterLink>
     </div>
   </section>
@@ -29,14 +31,13 @@ const progress = useProgressStore()
 
 <style scoped>
 .shelf {
-  background: linear-gradient(180deg, #ffb6e1, #c7a8ff 50%, #8ec5ff);
   align-items: center;
   overflow-y: auto;
 }
 .corner {
   position: absolute;
-  top: calc(env(safe-area-inset-top) / var(--s, 1) + 10px);
-  right: 12px;
+  top: calc(env(safe-area-inset-top) / var(--s, 1) + 12px);
+  right: 14px;
   z-index: 5;
 }
 .hello {
@@ -45,30 +46,30 @@ const progress = useProgressStore()
 .books {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 22px 18px;
   width: 100%;
-  padding: 16px;
+  padding: 16px 22px;
 }
 .book {
-  background: #fff;
-  border-radius: 28px;
-  box-shadow: 0 8px 0 rgba(43, 27, 94, 0.2);
   padding: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   text-decoration: none;
-  color: var(--ink);
+  color: var(--text);
 }
 .cover {
   font-size: 72px;
+  line-height: 1.1;
 }
 .title {
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
 }
-.stars {
-  font-size: 18px;
+.book .stars-pill {
+  height: 40px;
+  font-size: 20px;
+  background: var(--surface-mint);
 }
 </style>

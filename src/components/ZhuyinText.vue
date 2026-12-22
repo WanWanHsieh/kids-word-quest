@@ -23,6 +23,7 @@ const cells = computed(() => toCells(props.text, props.zy))
 <style scoped>
 .bpmf {
   line-height: 1.6;
+  white-space: nowrap;
 }
 .c {
   display: inline-flex;
@@ -39,7 +40,6 @@ const cells = computed(() => toCells(props.text, props.zy))
   line-height: 1.05;
   margin-left: 0.1em;
   margin-right: 0.5em;
-  font-weight: 700;
 }
 .t {
   position: absolute;

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>單字冒險島 Chill × Pop 風格提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 指南原色 */
+  --surface:#F0F0F0; --surface-2:#E8E8E8; --surface-mint:#E8F0E8; --surface-hi:#F8F8F8; --line:#D8D8D8;
+  --text:#585858; --text-muted:#909090;
+  --lavender:#C8A8F8; --lavender-soft:#D8C8F8; --dialog-border:#C1BFFF;
+  --sky:#88E0F8; --leaf:#B8D858; --sun:#F8E028; --orange:#F8A800; --peach:#F8C890;
+  --wine:#884850; --accent-red:#D06050; --menu-tab:#D0C0F8; --tooltip-border:#F8A850;
+  /* 加深版（白字 >= 4.5:1）。plate-violet 為本提案新增：啵啵是紫色，名牌依角色主色 */
+  --plate-violet:#7656D0; --menu-violet-deep:#7656D0;
+  --radius-card:24px; --radius-dialog:32px; --radius-pill:999px;
+  --shadow-block:0 6px 0 rgba(0,0,0,.06);
+  --ease-pop:cubic-bezier(.34,1.56,.64,1);
+  --font:"Huninn","Nunito","M PLUS Rounded 1c",system-ui,sans-serif;
+  --font-en:"Nunito","Huninn",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-synthesis:none}
+body{margin:0;background:#EEE8FA;color:var(--text);font-family:var(--font);font-weight:400}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--menu-violet-deep);outline-offset:3px}
+.en{font-family:var(--font-en);font-weight:800}
+
+/* ---------- 說明頁 ---------- */
+.intro{max-width:1100px;margin:0 auto;padding:28px 24px 4px}
+.intro h1{margin:0 0 6px;font-size:28px}
+.intro p{margin:0;line-height:1.7;font-size:16px}
+.stage{display:flex;flex-wrap:wrap;gap:48px 40px;justify-content:center;padding:32px 24px 64px}
+figure{margin:0}
+figcaption{text-align:center;margin:0 0 18px;font-size:18px}
+figcaption b{font-family:var(--font-en);font-weight:800;color:var(--plate-violet);margin-right:6px}
+
+/* ---------- 手機外框 ---------- */
+.phone{position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;box-shadow:0 0 0 10px #585858,0 22px 40px rgba(88,88,88,.28);background:var(--lavender)}
+.phone::before{content:"";position:absolute;z-index:50;top:10px;left:50%;width:112px;height:30px;margin-left:-56px;border-radius:99px;background:#585858}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* 底色：粉紫 + 波卡圓點 */
+.bg-lav{background:
+  radial-gradient(rgba(255,255,255,.18) 4px,transparent 4.5px) 0 0/34px 34px,
+  radial-gradient(rgba(255,255,255,.18) 4px,transparent 4.5px) 17px 17px/34px 34px,
+  linear-gradient(180deg,#D8C8F8,#C8A8F8)}
+.bg-sky{background:
+  radial-gradient(rgba(255,255,255,.22) 4px,transparent 4.5px) 0 0/34px 34px,
+  radial-gradient(rgba(255,255,255,.22) 4px,transparent 4.5px) 17px 17px/34px 34px,
+  linear-gradient(180deg,#B8EEFC,#88E0F8 60%,#C8D8FA)}
+
+/* ---------- 注音（照 ZhuyinText.vue：直排在右、聲調右側中間、輕聲點在最上） ---------- */
+.bpmf{line-height:1.6}
+.zy{white-space:nowrap}
+.c{display:inline-flex;align-items:center;padding:0 .06em;white-space:nowrap}
+.c.acc{color:var(--accent-red)}
+.b{position:relative;display:inline-flex;flex-direction:column;align-items:center;font-size:var(--zy-size,.5em);line-height:1.05;margin-left:.1em;margin-right:.5em}
+.b .t{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:.05em}
+.b .lt{line-height:.6}
+
+/* ---------- 共用元件 ---------- */
+/* 標題列：wine + 扇貝下緣 */
+.wine-bar{position:relative;background:var(--wine);color:#fff}
+.wine-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:radial-gradient(circle at 50% 0,var(--wine) 11px,transparent 11.5px) 0 0/24px 12px repeat-x}
+/* 紫色選單長條 */
+.violet-bar{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px;border-radius:var(--radius-pill);background:var(--menu-violet-deep);color:#fff;box-shadow:var(--shadow-block)}
+.violet-bar .ttl{flex:1;text-align:center;font-size:26px}
+.round-btn{flex:none;width:64px;height:64px;border-radius:50%;background:var(--surface);box-shadow:0 4px 0 rgba(0,0,0,.12);display:grid;place-items:center;font-size:30px;color:var(--text);transition:transform .15s}
+.round-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.violet-bar .round-btn{width:48px;height:48px;font-size:22px;background:var(--menu-tab)}
+/* 按鈕 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:72px;padding:0 22px;white-space:nowrap;border-radius:var(--radius-pill);font-size:28px;transition:transform .15s var(--ease-pop)}
+.btn-primary{background:var(--leaf);color:var(--text);box-shadow:0 4px 0 #8FAE35}
+.btn-primary:active{transform:translateY(2px);box-shadow:0 2px 0 #8FAE35}
+.btn-secondary{background:var(--surface-2);color:var(--text);box-shadow:0 4px 0 rgba(0,0,0,.1);min-height:64px;font-size:24px}
+.btn-secondary:active{transform:translateY(2px)}
+.btn-sky{background:var(--sky);color:var(--text);box-shadow:0 4px 0 #5DB9D2}
+/* 對話框（招牌元件） */
+.dialog{position:absolute;left:20px;right:20px;bottom:40px;min-height:118px;padding:26px 66px 18px 26px;background:var(--surface);border:2px solid var(--surface-hi);border-radius:var(--radius-dialog);box-shadow:0 0 0 4px var(--dialog-border),0 8px 0 4px rgba(0,0,0,.06);font-size:28px;line-height:1.4;display:flex;align-items:center}
+.dialog.no-next{padding-right:26px}
+.dialog .dlg-bobo{position:absolute;right:22px;bottom:calc(100% - 4px)}
+.plate{position:absolute;left:24px;top:-24px;padding:4px 20px;border-radius:var(--radius-pill);background:var(--plate-violet);color:#fff;font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.next{position:absolute;right:10px;bottom:6px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.next i{display:block;width:0;height:0;border:11px solid transparent;border-top:15px solid var(--orange);border-bottom:0;animation:nextHop 1s ease-in-out infinite}
+@keyframes nextHop{0%,100%{transform:translateY(-4px)}50%{transform:translateY(4px)}}
+/* 吉祥物 */
+.mascot{width:90px;height:104px;display:inline-block;transform-origin:50% 100%;flex:none}
+.mascot.sm{width:72px;height:83px}.mascot.big{width:130px;height:150px}
+.mascot svg{width:100%;height:100%;overflow:visible}
+.mascot.idle{animation:bob 2.4s ease-in-out infinite}
+.mascot.jump{animation:jump .8s cubic-bezier(.3,1.6,.5,1)}
+.mascot.dance{animation:dance .7s ease-in-out infinite}
+.mascot .eyes{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+.mascot .leaf-l,.mascot .leaf-r{transform-box:fill-box;transform-origin:50% 100%;animation:leafw 2s ease-in-out infinite}
+.mascot .leaf-r{animation-delay:.3s}
+.mascot .smile-open{display:none}
+.mascot.jump .smile,.mascot.dance .smile{display:none}
+.mascot.jump .smile-open,.mascot.dance .smile-open{display:block}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-6px) scale(.97,1.04)}}
+@keyframes jump{0%{transform:scale(1.15,.8)}30%{transform:translateY(-70px) scale(.9,1.12) rotate(-8deg)}60%{transform:translateY(-70px) scale(.95,1.08) rotate(8deg)}85%{transform:scale(1.15,.82)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:rotate(-10deg) translateY(0)}25%{transform:translateY(-24px) rotate(0)}50%{transform:rotate(10deg) translateY(0)}75%{transform:translateY(-24px)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes leafw{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.shake{animation:shake .45s}
+.sticker{position:absolute;font-size:44px;pointer-events:none;animation:bob 3s ease-in-out infinite;z-index:3}
+
+/* ========== 1 地圖 ========== */
+#s-map .hdr{height:108px;padding:50px 18px 0;display:flex;align-items:center;justify-content:space-between;font-size:26px;white-space:nowrap}
+#s-map .stars-pill{flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:99px;background:var(--surface);color:var(--text);font-size:24px;font-family:var(--font-en);font-weight:800;margin-top:-6px}
+#s-map .viol{margin:30px 20px 0}
+.panel{position:relative;margin:16px 18px 0;padding:46px 14px 16px;background:var(--surface);border-radius:30px;border:2px solid var(--surface-hi);box-shadow:0 0 0 4px var(--dialog-border),var(--shadow-block)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{position:relative;height:82px;border-radius:var(--radius-card);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:34px;font-family:var(--font-en);font-weight:800;color:var(--text);transition:transform .2s var(--ease-pop)}
+.tile:hover{transform:translateY(-2px) scale(1.03)}
+.tile small{font-size:15px;letter-spacing:1px;font-family:var(--font);height:18px;line-height:18px}
+.tile.lock{background:var(--surface-2);box-shadow:inset 0 0 0 3px var(--line);border:0}
+.tile.lock small{font-size:20px}
+.tile.done .chk{position:absolute;top:-6px;right:-6px;width:30px;height:30px;border-radius:50%;background:var(--leaf);color:var(--text);font-size:18px;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.12);font-family:var(--font)}
+.tile.on{background:var(--sun);box-shadow:0 0 0 6px var(--surface-hi),0 0 0 8px var(--tooltip-border);z-index:2}
+.tag{display:none;position:absolute;left:50%;top:-44px;transform:translateX(-50%);padding:2px 18px;white-space:nowrap;border-radius:99px;background:#fff;border:3px solid var(--tooltip-border);color:var(--text);font-size:24px;font-family:var(--font);font-weight:400;line-height:1.4;z-index:5}
+.tag::after{content:"";position:absolute;left:50%;bottom:-14px;margin-left:-8px;border:8px solid transparent;border-top:10px solid var(--sun);border-bottom:0}
+.tile.on .tag{display:block;animation:popIn .25s var(--ease-pop)}
+.map-row{display:flex;align-items:flex-end;justify-content:space-between;padding:12px 24px 0 26px}
+.map-row .btn{flex:1;margin-left:20px;margin-bottom:12px}
+
+/* ========== 2 學習卡 ========== */
+.topline{display:flex;align-items:center;gap:12px;padding:50px 18px 0}
+.track{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:99px;background:var(--surface);box-shadow:inset 0 0 0 3px var(--surface-hi)}
+.pdot{width:16px;height:16px;border-radius:99px;background:var(--line);transition:.3s var(--ease-pop)}
+.pdot.past{background:var(--sun)}
+.pdot.now{width:44px;background:var(--orange)}
+.learn-card{margin:30px 18px 0;border-radius:30px;background:var(--surface);overflow:visible;box-shadow:0 0 0 4px var(--dialog-border),var(--shadow-block);border:2px solid var(--surface-hi)}
+.learn-card .wine-bar{height:56px;border-radius:28px 28px 0 0;display:flex;align-items:center;justify-content:center;font-size:28px}
+.learn-card .body{padding:22px 14px 14px}
+.mint{border-radius:var(--radius-card);background:var(--surface-mint);padding:14px 12px 16px;text-align:center}
+.pic{position:relative;width:170px;height:170px;margin:0 auto;border-radius:46% 54% 50% 50%/55% 45% 55% 45%;background:radial-gradient(var(--surface-hi) 3px,transparent 3.5px) 0 0/22px 22px,var(--lavender-soft);display:grid;place-items:center;font-size:96px;line-height:1;cursor:pointer}
+.pic span{display:block;animation:floaty 2.4s ease-in-out infinite}
+.pic.boing span{animation:boing .6s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes boing{0%{transform:scale(1)}30%{transform:scale(1.3,.8)}55%{transform:scale(.9,1.2)}100%{transform:scale(1)}}
+.wordrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:nowrap}
+.word{font-size:36px;line-height:1.1;white-space:nowrap}
+.wordrow .round-btn{width:56px;height:56px;font-size:26px}
+.zh-pill{display:inline-block;margin-top:6px;padding:0 24px;border-radius:99px;background:var(--surface);box-shadow:inset 0 0 0 3px var(--surface-hi);font-size:34px;color:var(--text)}
+.kk{height:0;overflow:hidden;opacity:0;font-size:24px;font-family:var(--font-en);font-weight:600;transition:height .3s,opacity .3s}
+.kk.show{height:38px;opacity:1}
+.ex{margin-top:6px;font-size:21px;font-family:var(--font-en);font-weight:600}
+.learn-nav{display:flex;align-items:center;gap:12px;padding:22px 18px 0}
+.learn-nav .btn-primary{flex:1;min-width:0;padding:0 12px;font-size:24px}
+.kkbtn{width:64px;height:64px;font-size:22px;font-family:var(--font-en);font-weight:800;border-radius:50%;background:var(--surface);box-shadow:0 4px 0 rgba(0,0,0,.12);color:var(--text)}
+.kkbtn[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 4px var(--surface-hi),0 0 0 6px var(--tooltip-border)}
+
+/* ========== 3 聽音選圖 / 4 拼字 ========== */
+.game-head{padding:50px 18px 0}
+.hear-wrap{display:flex;justify-content:center;margin-top:20px}
+.hear{width:150px;height:96px;border-radius:99px;background:var(--sky);box-shadow:0 5px 0 #5DB9D2,0 0 0 5px var(--surface-hi);font-size:50px;display:grid;place-items:center;position:relative}
+.hear::after{content:"";position:absolute;inset:-12px;border-radius:99px;border:4px solid var(--surface-hi);opacity:.9;animation:ring 1.6s ease-out infinite}
+@keyframes ring{from{transform:scale(.92);opacity:.9}to{transform:scale(1.14);opacity:0}}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:24px 16px;margin:56px 22px 0}
+.choice{position:relative;height:128px;border-radius:var(--radius-card);background:var(--surface);box-shadow:0 6px 0 rgba(0,0,0,.08);display:grid;place-items:center;font-size:72px;line-height:1;transition:transform .2s var(--ease-pop)}
+.choice:hover{transform:translateY(-2px) scale(1.03)}
+.choice.on{background:var(--sun);box-shadow:0 0 0 6px var(--surface-hi),0 0 0 8px var(--tooltip-border);z-index:2}
+.choice.ok{background:var(--leaf);box-shadow:0 0 0 6px var(--surface-hi),0 0 0 8px #7FA02C;z-index:2}
+.choice.no{opacity:.55;pointer-events:none}
+.choice .tag{top:-22px;font-size:22px;padding:0 16px}
+.choice .tag::after{display:none}
+.choice.ok::before{content:"✓";position:absolute;top:-12px;right:-12px;width:42px;height:42px;border-radius:50%;background:#fff;color:var(--text);font-size:26px;line-height:42px;font-family:var(--font);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.choice.on .tag{display:block;animation:popIn .25s var(--ease-pop)}
+.choice.ok .tag{display:none}
+
+.target{margin:20px 28px 0;padding:14px;border-radius:var(--radius-card);background:var(--surface);box-shadow:0 6px 0 rgba(0,0,0,.08);display:flex;align-items:center;gap:18px}
+.target .pic2{width:110px;height:110px;flex:none;border-radius:46% 54% 50% 50%/55% 45% 55% 45%;background:radial-gradient(var(--surface-hi) 3px,transparent 3.5px) 0 0/22px 22px,var(--surface-mint);display:grid;place-items:center;font-size:80px;line-height:1}
+.target .meaning{flex:1;text-align:center;font-size:44px}
+.slots{display:flex;justify-content:center;gap:12px;margin-top:42px}
+.slot{position:relative;width:70px;height:78px;border-radius:20px;background:var(--surface-2);box-shadow:inset 0 0 0 3px var(--line);display:grid;place-items:center;font-size:46px;font-family:var(--font-en);font-weight:800;color:var(--text)}
+.slot.fill{background:var(--surface-hi);box-shadow:inset 0 0 0 3px var(--line),0 4px 0 rgba(0,0,0,.08)}
+.slot.cur::after{content:"";position:absolute;top:-24px;left:50%;margin-left:-11px;border:11px solid transparent;border-top:15px solid var(--orange);border-bottom:0;animation:nextHop 1s ease-in-out infinite}
+.slot.cur{box-shadow:inset 0 0 0 4px var(--orange)}
+.slots.done .slot{background:var(--leaf);box-shadow:0 4px 0 #8FAE35}
+.letters{display:flex;justify-content:center;gap:14px;margin-top:28px}
+.letter{width:72px;height:72px;border-radius:22px;background:var(--surface);box-shadow:0 6px 0 rgba(0,0,0,.1);font-size:44px;font-family:var(--font-en);font-weight:800;color:var(--text);transition:transform .15s var(--ease-pop)}
+.letter:hover{transform:translateY(-2px) scale(1.03)}
+.letter:active{transform:translateY(3px)}
+.letter.used{background:transparent;box-shadow:inset 0 0 0 3px var(--line),inset 0 0 0 5px transparent;color:transparent;pointer-events:none}
+.spell-tools{display:flex;justify-content:center;gap:16px;margin-top:20px}
+
+/* ========== 5 過關 ========== */
+#s-reward{align-items:center}
+.rays{position:absolute;left:50%;top:360px;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.35) 0 10deg,rgba(255,255,255,0) 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%);animation:spin 30s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.banner{position:relative;z-index:2;margin-top:58px;height:84px;min-width:300px;padding:0 30px;border-radius:99px;font-size:36px;white-space:nowrap;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.12),0 0 0 4px var(--surface-hi)}
+.banner::after{display:none}
+.stars{position:relative;z-index:2;display:flex;gap:6px;margin-top:14px}
+.stars span{font-size:76px;line-height:1;animation:starPop .6s var(--ease-pop) backwards}
+.stars span:nth-child(2){animation-delay:.2s;margin-top:-14px}.stars span:nth-child(3){animation-delay:.4s}
+@keyframes starPop{0%{transform:scale(.2) rotate(-90deg);opacity:0}100%{transform:scale(1);opacity:1}}
+.reward-mascot{position:relative;z-index:2;margin-top:10px}
+.sum{position:relative;z-index:2;width:354px;margin-top:20px;border-radius:30px;background:var(--surface);border:2px solid var(--surface-hi);box-shadow:0 0 0 4px var(--dialog-border),var(--shadow-block)}
+.sum .wine-bar{height:50px;border-radius:28px 28px 0 0;display:flex;align-items:center;justify-content:center;font-size:26px}
+.sum .inner{margin:22px 12px 12px;padding:12px;border-radius:var(--radius-card);background:var(--surface-mint);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:flex;align-items:center;gap:6px;height:46px;padding:0 14px 0 8px;border-radius:99px;background:var(--surface-hi);font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.chip i{font-style:normal;font-size:28px}
+.reward-btns{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;margin-top:16px;padding:0 18px;width:100%}
+
+/* ---------- 尊重減少動態 ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>單字冒險島 · Chill × Pop 風格提案</h1>
+  <p>範例內容取自 TEP/TEPI 02 Day 3。可以點點看：地圖格子、對話框右下角的三角形、學習卡的圖片和按鈕、聽音選圖的四個選項、拼字的字母。畫面中的注音排法與正式程式相同（直排在右、聲調在右側中間、輕聲點在最上）。</p>
+</div>
+
+<div class="stage">
+
+<!-- ================= 1 地圖 ================= -->
+<figure>
+  <figcaption><b>1</b>地圖</figcaption>
+  <div class="phone"><div class="screen bg-lav" id="s-map">
+    <div class="wine-bar hdr">
+      <span class="zy" data-t="單字冒險島" data-z="ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ"></span>
+      <span class="stars-pill" aria-label="6 顆星星"><span aria-hidden="true">⭐</span>6</span>
+    </div>
+    <div class="violet-bar viol" style="justify-content:center"><span class="ttl en" style="flex:none">📗 TEP/TEPI 02</span></div>
+    <div class="panel">
+      <span class="sticker" style="right:-14px;top:-30px">🎈</span>
+      <div class="grid" id="mapGrid" role="listbox" aria-label="選擇第幾天"></div>
+    </div>
+    <div class="map-row">
+      <span class="mascot idle" aria-hidden="true" data-bobo></span>
+      <button class="btn btn-primary" type="button">開始 ▶</button>
+    </div>
+    <div class="dialog" id="mapDialog">
+      <span class="plate">啵啵</span>
+      <span class="dtext"></span>
+      <button class="next" type="button" aria-label="下一句"><i></i></button>
+    </div>
+  </div></div>
+</figure>
+
+<!-- ================= 2 學習卡 ================= -->
+<figure>
+  <figcaption><b>2</b>學習卡</figcaption>
+  <div class="phone"><div class="screen bg-lav" id="s-learn">
+    <div class="topline">
+      <button class="round-btn" type="button" aria-label="回地圖">←</button>
+      <div class="track" id="learnDots" aria-label="第 1 個，共 5 個"></div>
+      <span class="mascot sm idle" aria-hidden="true" data-bobo style="margin-top:-6px"></span>
+    </div>
+    <div class="learn-card">
+      <div class="wine-bar"><span class="zy" data-t="單字卡" data-z="ㄉㄢ ㄗˋ ㄎㄚˇ"></span></div>
+      <div class="body">
+        <div class="mint">
+          <div class="pic" id="lPic" role="button" tabindex="0" aria-label="點一下圖片"><span></span></div>
+          <div class="wordrow">
+            <span class="word en" id="lWord"></span>
+            <button class="round-btn" id="lSpeak" type="button" aria-label="播放發音" style="background:var(--sky)">🔊</button>
+          </div>
+          <div class="kk" id="lKk"></div>
+          <div class="zh-pill" id="lZh"></div>
+          <div class="ex" id="lEx"></div>
+        </div>
+      </div>
+    </div>
+    <div class="learn-nav">
+      <button class="round-btn" id="lPrev" type="button" aria-label="上一個">◀</button>
+      <button class="kkbtn" id="lKkBtn" type="button" aria-pressed="false" aria-label="顯示音標">KK</button>
+      <button class="btn btn-primary" id="lNext" type="button"><span class="zy" data-t="下一個" data-z="ㄒㄧㄚˋ ㄧˊ ˙ㄍㄜ"></span></button>
+    </div>
+  </div></div>
+</figure>
+
+<!-- ================= 3 聽音選圖 ================= -->
+<figure>
+  <figcaption><b>3</b>聽音選圖</figcaption>
+  <div class="phone"><div class="screen bg-sky" id="s-listen">
+    <div class="game-head">
+      <div class="violet-bar">
+        <button class="round-btn" type="button" aria-label="回地圖">←</button>
+        <span class="ttl"><span class="zy" data-t="聽音選圖" data-z="ㄊㄧㄥ ㄧㄣ ㄒㄩㄢˇ ㄊㄨˊ"></span></span>
+        <span style="width:48px"></span>
+      </div>
+    </div>
+    <div class="hear-wrap"><button class="hear" id="hearBtn" type="button" aria-label="再聽一次">🔊</button></div>
+    <div class="choices" id="choices" role="listbox" aria-label="選圖"></div>
+    <div class="dialog no-next" id="lisDialog">
+      <span class="plate">啵啵</span>
+      <span class="dtext"></span>
+      <span class="mascot sm idle dlg-bobo" aria-hidden="true" data-bobo></span>
+    </div>
+  </div></div>
+</figure>
+
+<!-- ================= 4 拼字挑戰 ================= -->
+<figure>
+  <figcaption><b>4</b>拼字挑戰</figcaption>
+  <div class="phone"><div class="screen bg-lav" id="s-spell">
+    <div class="game-head">
+      <div class="violet-bar">
+        <button class="round-btn" type="button" aria-label="回地圖">←</button>
+        <span class="ttl"><span class="zy" data-t="拼字挑戰" data-z="ㄆㄧㄣ ㄗˋ ㄊㄧㄠˇ ㄓㄢˋ"></span></span>
+        <span style="width:48px"></span>
+      </div>
+    </div>
+    <div class="target">
+      <div class="pic2" aria-hidden="true">🚪</div>
+      <div class="meaning"><span class="zy" data-t="門" data-z="ㄇㄣˊ"></span></div>
+    </div>
+    <div class="slots" id="slots" aria-label="拼字格"></div>
+    <div class="letters" id="letters"></div>
+    <div class="spell-tools">
+      <button class="btn btn-secondary" id="spUndo" type="button" aria-label="刪掉一個字母">⌫ 刪掉</button>
+      <button class="btn btn-secondary btn-sky" id="spSpeak" type="button" aria-label="播放發音">🔊</button>
+    </div>
+    <div class="dialog no-next" id="spDialog">
+      <span class="plate">啵啵</span>
+      <span class="dtext"></span>
+      <span class="mascot sm idle dlg-bobo" aria-hidden="true" data-bobo></span>
+    </div>
+  </div></div>
+</figure>
+
+<!-- ================= 5 過關 ================= -->
+<figure>
+  <figcaption><b>5</b>過關</figcaption>
+  <div class="phone"><div class="screen bg-sky" id="s-reward">
+    <div class="rays"></div>
+    <div class="banner wine-bar"><span class="zy" data-t="過關啦！" data-z="ㄍㄨㄛˋ ㄍㄨㄢ ˙ㄌㄚ"></span></div>
+    <div class="stars" aria-label="3 顆星"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="reward-mascot"><span class="mascot big dance" aria-hidden="true" data-bobo></span></div>
+    <div class="sum">
+      <div class="wine-bar"><span class="zy" data-t="今天學會了" data-z="ㄐㄧㄣ ㄊㄧㄢ ㄒㄩㄝˊ ㄏㄨㄟˋ ˙ㄌㄜ"></span></div>
+      <div class="inner">
+        <span class="chip en"><i>✏️</i>pencil case</span>
+        <span class="chip en"><i>🧽</i>eraser</span>
+        <span class="chip en"><i>🎒</i>bag</span>
+        <span class="chip en"><i>👉</i>that</span>
+        <span class="chip en"><i>🚪</i>door</span>
+      </div>
+    </div>
+    <div class="reward-btns">
+      <button class="btn btn-primary" type="button"><span class="zy" data-t="回地圖" data-z="ㄏㄨㄟˊ ㄉㄧˋ ㄊㄨˊ"></span></button>
+      <button class="btn btn-secondary" type="button"><span class="zy" data-t="再玩一次" data-z="ㄗㄞˋ ㄨㄢˊ ㄧˊ ㄘˋ"></span></button>
+    </div>
+  </div></div>
+</figure>
+
+</div>
+
+<script>
+/* ---------- 注音：規則同 src/lib/zhuyin.ts + ZhuyinText.vue ---------- */
+const HAN=/\p{Script=Han}/u;
+function parseSyl(z){const light=z.startsWith('˙');const m=z.match(/[ˊˇˋ]$/);const tone=m?m[0]:'';return{light,tone,sy:[...z.replace(/^˙/,'').replace(/[ˊˇˋ]$/,'')]}}
+function zyHTML(text,z){
+  const g=z?z.trim().split(/\s+/):[];let k=0,acc=false,out='',buf='',plain='';
+  const flush=()=>{if(buf){out+=`<span class="c${acc?' acc':''}" aria-hidden="true">${buf}</span>`;buf=''}};
+  for(const ch of text){
+    if(ch==='‹'){flush();acc=true;continue}
+    if(ch==='›'){flush();acc=false;continue}
+    plain+=ch;
+    if(HAN.test(ch)){
+      flush();const gz=g[k++];const p=gz?parseSyl(gz):null;
+      const b=p?`<span class="b">${p.light?'<span class="lt">˙</span>':''}${p.sy.map(s=>`<span>${s}</span>`).join('')}${p.tone?`<span class="t">${p.tone}</span>`:''}</span>`:'';
+      out+=`<span class="c${acc?' acc':''}" aria-hidden="true">${ch}${b}</span>`;
+    }else buf+=ch;
+  }
+  flush();
+  return `<span class="bpmf" aria-label="${plain}">${out}</span>`;
+}
+function renderZy(root=document){root.querySelectorAll('.zy').forEach(el=>{el.innerHTML=zyHTML(el.dataset.t,el.dataset.z)})}
+
+/* ---------- 啵啵（沿用 BoboMascot.vue 的 SVG） ---------- */
+const BOBO=`<svg viewBox="0 0 140 160"><ellipse cx="70" cy="152" rx="38" ry="7" fill="#2B1B5E" opacity=".15"/><ellipse cx="50" cy="142" rx="15" ry="8" fill="#FFB02E"/><ellipse cx="90" cy="142" rx="15" ry="8" fill="#FFB02E"/><ellipse cx="20" cy="96" rx="9" ry="15" fill="#9566F5" transform="rotate(28 20 96)"/><ellipse cx="120" cy="96" rx="9" ry="15" fill="#9566F5" transform="rotate(-28 120 96)"/><path d="M70 36C30 36 14 70 16 102C18 134 44 146 70 146C96 146 122 134 124 102C126 70 110 36 70 36Z" fill="#A87BFF"/><ellipse cx="70" cy="116" rx="32" ry="24" fill="#E9DCFF"/><path d="M70 38V16" stroke="#1FA85A" stroke-width="5" stroke-linecap="round"/><path class="leaf-l" d="M70 26C54 8 38 16 44 30C56 33 66 32 70 26Z" fill="#3DDC84"/><path class="leaf-r" d="M70 26C86 8 102 16 96 30C84 33 74 32 70 26Z" fill="#3DDC84"/><path d="M70 -2l4 9 10 1-7.5 6.5 2.5 10L70 19l-9 5.5 2.5-10L56 8l10-1z" fill="#FFD93D"/><g class="eyes"><ellipse cx="50" cy="82" rx="12" ry="14" fill="#fff"/><ellipse cx="90" cy="82" rx="12" ry="14" fill="#fff"/><circle cx="52" cy="85" r="7.5" fill="#2B1B5E"/><circle cx="88" cy="85" r="7.5" fill="#2B1B5E"/><circle cx="55" cy="81" r="2.8" fill="#fff"/><circle cx="91" cy="81" r="2.8" fill="#fff"/></g><ellipse cx="34" cy="104" rx="9" ry="6" fill="#FF8FB8" opacity=".8"/><ellipse cx="106" cy="104" rx="9" ry="6" fill="#FF8FB8" opacity=".8"/><path class="smile" d="M60 102Q70 112 80 102" stroke="#2B1B5E" stroke-width="4" fill="none" stroke-linecap="round"/><path class="smile-open" d="M58 100Q70 122 82 100Z" fill="#2B1B5E"/><path class="smile-open" d="M64 112Q70 108 76 112Q70 118 64 112Z" fill="#FF6FAE"/></svg>`;
+document.querySelectorAll('[data-bobo]').forEach(el=>el.innerHTML=BOBO);
+function jumpBobo(root){const m=root.querySelector('.mascot');if(!m)return;m.classList.remove('idle');m.classList.add('jump');setTimeout(()=>{m.classList.remove('jump');m.classList.add('idle')},900)}
+
+/* ---------- 對話框 ---------- */
+function makeDialog(el,lines){
+  let i=0;const t=el.querySelector('.dtext'),nx=el.querySelector('.next');
+  const show=()=>{const l=lines[i];t.innerHTML=zyHTML(l[0],l[1])};
+  show();
+  if(nx)nx.addEventListener('click',()=>{i=(i+1)%lines.length;show()});
+  return {say(text,z){t.innerHTML=zyHTML(text,z)},reset:show};
+}
+
+/* ---------- 1 地圖 ---------- */
+const mapDlg=makeDialog(document.getElementById('mapDialog'),[
+  ['學五個字！','ㄒㄩㄝˊ ㄨˇ ˙ㄍㄜ ㄗˋ'],
+  ['‹出發›！','ㄔㄨ ㄈㄚ'],
+]);
+(function(){
+  const grid=document.getElementById('mapGrid');let sel=3;
+  const states=n=>n<3?'done':n===3?'cur':'lock';
+  function draw(){
+    grid.innerHTML='';
+    for(let n=1;n<=9;n++){
+      const st=states(n);const b=document.createElement('button');
+      b.type='button';b.setAttribute('role','option');
+      b.className='tile '+st+(n===sel?' on':'');b.setAttribute('aria-selected',n===sel);
+      b.setAttribute('aria-label','第 '+n+' 天'+(st==='lock'?'，還沒解鎖':st==='done'?'，已完成':''));
+      b.innerHTML=(n===sel?'<span class="tag zy" data-t="第'+n+'天" data-z="ㄉㄧˋ ㄊㄧㄢ"></span>':'')
+        +(st==='done'?'<span class="chk" aria-hidden="true">✓</span>':'')
+        +n+'<small aria-hidden="true">'+(st==='done'?'⭐⭐⭐':st==='lock'?'🔒':'')+'</small>';
+      b.addEventListener('click',()=>{ if(st==='lock'){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return} sel=n;draw()});
+      grid.appendChild(b);
+    }
+    renderZy(grid);
+  }
+  draw();
+})();
+
+/* ---------- 2 學習卡 ---------- */
+(function(){
+  const W=[
+    {en:'pencil case',kk:'ˈpɛnsḷ kes',zh:'鉛筆盒',z:'ㄑㄧㄢ ㄅㄧˇ ㄏㄜˊ',ex:"It's a pencil case.",em:'✏️'},
+    {en:'eraser',kk:'ɪˈresɚ',zh:'橡皮擦',z:'ㄒㄧㄤˋ ㄆㄧˊ ㄘㄚ',ex:"It's an eraser.",em:'🧽'},
+    {en:'bag',kk:'bæg',zh:'包包',z:'ㄅㄠ ㄅㄠ',ex:"It's a bag.",em:'🎒'},
+    {en:'that',kk:'ðæt',zh:'那個',z:'ㄋㄚˋ ˙ㄍㄜ',ex:"That's a wall.",em:'👉'},
+    {en:'door',kk:'dor',zh:'門',z:'ㄇㄣˊ',ex:'This is a door.',em:'🚪'},
+  ];
+  let i=0;const $=id=>document.getElementById(id);
+  function draw(){
+    const w=W[i];
+    $('lPic').firstElementChild.textContent=w.em;$('lWord').textContent=w.en;
+    $('lKk').textContent='/ '+w.kk+' /';$('lZh').innerHTML=zyHTML(w.zh,w.z);$('lEx').textContent=w.ex;
+    $('learnDots').innerHTML=W.map((_,k)=>`<span class="pdot ${k<i?'past':k===i?'now':''}"></span>`).join('');
+    $('learnDots').setAttribute('aria-label','第 '+(i+1)+' 個，共 5 個');
+    $('lPrev').style.opacity=i===0?.4:1;
+    $('lPrev').disabled=i===0;
+  }
+  const say=()=>{try{const u=new SpeechSynthesisUtterance(W[i].en);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  $('lNext').addEventListener('click',()=>{i=(i+1)%W.length;draw();say()});
+  $('lPrev').addEventListener('click',()=>{if(i>0){i--;draw();say()}});
+  $('lSpeak').addEventListener('click',say);
+  const pic=$('lPic');const boing=()=>{pic.classList.remove('boing');void pic.offsetWidth;pic.classList.add('boing');say()};
+  pic.addEventListener('click',boing);pic.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')boing()});
+  const kb=$('lKkBtn');kb.addEventListener('click',()=>{const on=kb.getAttribute('aria-pressed')!=='true';kb.setAttribute('aria-pressed',on);$('lKk').classList.toggle('show',on)});
+  draw();
+})();
+
+/* ---------- 3 聽音選圖 ---------- */
+(function(){
+  const C=[{em:'🎒',w:'bag'},{em:'🚪',w:'door'},{em:'👉',w:'that'},{em:'✏️',w:'pencil case'}];
+  const answer='bag';let sel=2,busy=false;
+  const root=document.getElementById('s-listen');
+  const dlg=makeDialog(document.getElementById('lisDialog'),[['是哪一個？','ㄕˋ ㄋㄚˇ ㄧˊ ˙ㄍㄜ']]);
+  const box=document.getElementById('choices');
+  function draw(){
+    box.innerHTML='';
+    C.forEach((c,k)=>{
+      const b=document.createElement('button');b.type='button';b.setAttribute('role','option');
+      b.className='choice'+(k===sel?' on':'');b.setAttribute('aria-selected',k===sel);b.setAttribute('aria-label',c.w);
+      b.innerHTML=(k===sel?'<span class="tag zy" data-t="選這個" data-z="ㄒㄩㄢˇ ㄓㄜˋ ˙ㄍㄜ"></span>':'')+'<span aria-hidden="true">'+c.em+'</span>';
+      b.addEventListener('click',()=>{ if(busy)return; sel=k;draw();busy=true;
+        setTimeout(()=>{
+          const el=box.children[k];
+          if(C[k].w===answer){el.classList.remove('on');el.classList.add('ok');dlg.say('答對了！','ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ');jumpBobo(root);
+            setTimeout(()=>{sel=-1;busy=false;draw();dlg.reset()},2200)}
+          else{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');dlg.say('再聽一次！','ㄗㄞˋ ㄊㄧㄥ ㄧˊ ㄘˋ');
+            setTimeout(()=>{sel=-1;busy=false;draw();dlg.reset()},1300)}
+        },700)});
+      box.appendChild(b);
+    });
+    renderZy(box);
+  }
+  draw();
+  document.getElementById('hearBtn').addEventListener('click',()=>{try{const u=new SpeechSynthesisUtterance(answer);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}});
+})();
+
+/* ---------- 4 拼字挑戰 ---------- */
+(function(){
+  const target='door';const tiles=['o','r','d','o'];
+  const used=Array(tiles.length).fill(false);const filled=[];
+  used[2]=true;filled.push(2);
+  const root=document.getElementById('s-spell');
+  const dlg=makeDialog(document.getElementById('spDialog'),[['拼出 door！','ㄆㄧㄣ ㄔㄨ']]);
+  const slots=document.getElementById('slots'),letters=document.getElementById('letters');
+  function draw(){
+    const done=filled.length===target.length;
+    slots.className='slots'+(done?' done':'');slots.innerHTML='';
+    for(let k=0;k<target.length;k++){
+      const s=document.createElement('div');
+      s.className='slot'+(k<filled.length?' fill':'')+(k===filled.length?' cur':'');
+      s.textContent=k<filled.length?tiles[filled[k]]:'';slots.appendChild(s);
+    }
+    letters.innerHTML='';
+    tiles.forEach((l,k)=>{
+      const b=document.createElement('button');b.type='button';b.className='letter'+(used[k]?' used':'');b.textContent=l;b.setAttribute('aria-label','字母 '+l);b.disabled=used[k];
+      b.addEventListener('click',()=>{
+        if(filled.length>=target.length)return;
+        if(tiles[k]===target[filled.length]){used[k]=true;filled.push(k);draw();
+          if(filled.length===target.length){dlg.say('答對了！','ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ');jumpBobo(root)}}
+        else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');dlg.say('再試一次！','ㄗㄞˋ ㄕˋ ㄧˊ ㄘˋ');setTimeout(dlg.reset,1500)}
+      });
+      letters.appendChild(b);
+    });
+  }
+  document.getElementById('spUndo').addEventListener('click',()=>{if(filled.length>0){const k=filled.pop();used[k]=false;dlg.reset();draw()}});
+  document.getElementById('spSpeak').addEventListener('click',()=>{try{const u=new SpeechSynthesisUtterance(target);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}});
+  draw();
+})();
+
+renderZy();
+</script>
+</body>
+</html>

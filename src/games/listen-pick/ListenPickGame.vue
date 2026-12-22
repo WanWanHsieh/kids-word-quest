@@ -5,8 +5,9 @@ import type { Word } from '@/types/content'
 import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
-import { cardColor } from '@/lib/palette'
 import BoboMascot from '@/components/BoboMascot.vue'
+import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
+import ZhuyinText from '@/components/ZhuyinText.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import { buildRounds, type Round } from './rounds'
 
@@ -25,7 +26,12 @@ const mood = ref<'idle' | 'jump'>('idle')
 const missed = new Set<string>()
 let leaving = false
 const round = computed(() => rounds.value[at.value])
-const colorOf = (w: Word) => cardColor(props.words.findIndex((x) => x.id === w.id))
+// 啵啵的話跟著目前狀態走（只是顯示，不影響判斷）
+const dialogLines = computed<DialogLine[]>(() => {
+  if (okId.value) return [{ text: '答對了！', zy: 'ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ' }]
+  if (wrong.value.size > 0) return [{ text: '再聽一次！', zy: 'ㄗㄞˋ ㄊㄧㄥ ㄧˊ ㄘˋ' }]
+  return [{ text: '是哪一個？', zy: 'ㄕˋ ㄋㄚˇ ㄧˊ ˙ㄍㄜ' }]
+})
 
 const timers: number[] = []
 const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms))
@@ -93,20 +99,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen listen">
-    <div class="topbar">
-      <button class="iconbtn" aria-label="回地圖" @click="exit">🗺️</button>
-      <div class="prog" :aria-label="`答對 ${solved} 題，共 ${rounds.length} 題`">
-        <span v-for="(_, i) in rounds" :key="i" class="pslot" :class="{ on: i < solved }">⭐</span>
+  <section class="screen listen bg-sky">
+    <div class="game-head col">
+      <div class="violet-bar">
+        <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
+        <span class="ttl"><ZhuyinText text="聽音選圖" zy="ㄊㄧㄥ ㄧㄣ ㄒㄩㄢˇ ㄊㄨˊ" /></span>
+        <span class="head-spacer" />
       </div>
-      <span class="spacer" />
+    </div>
+
+    <div class="prog" :aria-label="`答對 ${solved} 題，共 ${rounds.length} 題`">
+      <span v-for="(_, i) in rounds" :key="i" class="pslot" :class="{ on: i < solved }">⭐</span>
     </div>
 
     <div class="stage">
-      <div class="bubble">
-        <button class="hear" aria-label="再聽一次" @click="(sfx.pop(), say())">🔊</button>
-      </div>
-      <BoboMascot size="big" :mood="mood" />
+      <button class="hear" aria-label="再聽一次" @click="(sfx.pop(), say())">🔊</button>
     </div>
 
     <div v-if="round" :key="at" class="choices col">
@@ -115,31 +122,41 @@ onBeforeUnmount(() => {
         :key="w.id"
         class="choice"
         :class="{ ok: okId === w.id, no: wrong.has(w.id), dim: okId && okId !== w.id }"
-        :style="{ background: colorOf(w) }"
         :aria-label="`選項 ${w.zh}`"
         @click="pick(w, $event)"
       >
         <WordPicture :pic="w.pic" />
       </button>
     </div>
+
+    <div class="dlg-wrap col">
+      <BoboDialog :lines="dialogLines">
+        <template #mascot><BoboMascot class="dlg-bobo" :mood="mood" /></template>
+      </BoboDialog>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.listen {
-  background: linear-gradient(180deg, #ffd6a5, #ffb3d9 45%, #b79bff);
+.head-spacer {
+  flex: 0 1 64px;
+  min-width: 0;
 }
 .prog {
+  align-self: center;
   display: flex;
-  gap: 8px;
-  flex: 1;
-  justify-content: center;
-}
-.spacer {
-  width: 64px;
+  gap: 6px;
+  margin-top: 16px;
+  height: 48px;
+  padding: 0 16px;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--surface-hi);
 }
 .pslot {
-  font-size: 36px;
+  font-size: 28px;
+  line-height: 1;
   filter: grayscale(1) opacity(0.35);
   transition: 0.3s;
 }
@@ -149,53 +166,59 @@ onBeforeUnmount(() => {
 }
 .stage {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   flex: 1;
-  gap: 8px;
   min-height: 0;
-}
-.bubble {
-  background: #fff;
-  border-radius: 34px;
-  padding: 10px 14px;
-  position: relative;
-  box-shadow: 0 7px 0 rgba(43, 27, 94, 0.2);
-}
-.bubble::after {
-  content: '';
-  position: absolute;
-  bottom: -14px;
-  left: 50%;
-  margin-left: -14px;
-  border: 14px solid transparent;
-  border-top-color: #fff;
-  border-bottom: 0;
+  padding: 12px 0;
 }
 .hear {
-  width: 112px;
-  height: 80px;
-  border-radius: 30px;
-  background: var(--orange);
-  box-shadow: 0 6px 0 #c97f00;
-  font-size: 46px;
+  position: relative;
+  width: 150px;
+  height: 96px;
+  border-radius: var(--radius-pill);
+  background: var(--sky);
+  box-shadow:
+    0 5px 0 var(--sky-deep),
+    0 0 0 5px var(--surface-hi);
+  font-size: 50px;
   display: grid;
   place-items: center;
-  animation: pulse 1.3s ease-in-out infinite;
+}
+.hear::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: var(--radius-pill);
+  border: 4px solid var(--surface-hi);
+  opacity: 0.9;
+  animation: ring 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ring {
+  from {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.14);
+    opacity: 0;
+  }
 }
 .choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  padding: 6px 14px 26px;
+  gap: 14px;
+  padding: 10px 20px 64px;
 }
 .choice {
   --pic-size: clamp(46px, 14cqw, 70px);
+  position: relative;
   aspect-ratio: 1;
   min-height: 96px;
-  border-radius: 30px;
-  box-shadow: 0 9px 0 rgba(43, 27, 94, 0.25);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
   display: grid;
   place-items: center;
   animation: choice-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
@@ -207,12 +230,32 @@ onBeforeUnmount(() => {
   animation-delay: 0.2s;
 }
 .choice:active {
-  transform: translateY(6px);
-  box-shadow: 0 3px 0 rgba(43, 27, 94, 0.25);
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08);
 }
+/* 答對：葉綠底 + 白框 + 打勾（不只靠顏色） */
 .choice.ok {
-  outline: 6px solid var(--green);
+  background: var(--leaf);
+  box-shadow:
+    0 0 0 6px var(--surface-hi),
+    0 0 0 8px #7fa02c;
+  z-index: 2;
   animation: ok-pulse 0.6s forwards;
+}
+.choice.ok::before {
+  content: '✓';
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--text);
+  font-size: 26px;
+  line-height: 42px;
+  text-align: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
 }
 .choice.no {
   animation: shake 0.5s;
@@ -220,6 +263,13 @@ onBeforeUnmount(() => {
 }
 .choice.dim {
   opacity: 0.55;
+}
+.dlg-wrap {
+  padding: 0 20px 26px;
+}
+.listen .dlg-bobo {
+  width: 72px;
+  height: 83px;
 }
 @keyframes choice-in {
   from {

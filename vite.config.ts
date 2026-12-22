@@ -25,8 +25,8 @@ export default defineConfig({
         scope: './',
         display: 'fullscreen',
         orientation: 'any',
-        background_color: '#C9B8FF',
-        theme_color: '#C9B8FF',
+        background_color: '#C8A8F8',
+        theme_color: '#C8A8F8',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

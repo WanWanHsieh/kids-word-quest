@@ -5,7 +5,6 @@ import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { toFramePx } from '@/composables/useFrame'
 import { sfx } from '@/lib/sfx'
-import { cardColor } from '@/lib/palette'
 import BoboMascot from '@/components/BoboMascot.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -108,24 +107,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="unit && word" class="screen learn">
-    <div class="topbar">
-      <button class="iconbtn" aria-label="回地圖" @click="goMap()">🗺️</button>
-      <div class="dots" aria-hidden="true">
+  <section v-if="unit && word" class="screen learn bg-lav">
+    <div class="topline col">
+      <button class="round-btn" aria-label="回地圖" @click="goMap()">←</button>
+      <div class="track" aria-hidden="true">
         <span
           v-for="(w, k) in words"
           :key="w.id"
-          class="dot"
-          :class="{ on: k === index, past: k < index }"
+          class="pdot"
+          :class="{ now: k === index, past: k < index }"
         />
       </div>
-      <span class="spacer" />
+      <BoboMascot class="top-mascot" :mood="mascotMood" />
     </div>
 
-    <div class="card-wrap">
+    <div class="card-wrap col">
       <div
         :key="cardKey"
-        class="card"
+        class="card card-frame"
         :class="dir === 'l' ? 'in-l' : 'in-r'"
         :style="drag ? { transform: `translateX(${drag}px) rotate(${drag / 25}deg)` } : undefined"
         @pointerdown="down"
@@ -133,16 +132,23 @@ onBeforeUnmount(() => {
         @pointerup="up"
         @pointercancel="cancel"
       >
-        <div ref="blob" class="blob" :class="{ tapped }" :style="{ background: cardColor(index) }">
-          <WordPicture :pic="word.pic" />
+        <div class="wine-bar">
+          <ZhuyinText text="單字卡" zy="ㄉㄢ ㄗˋ ㄎㄚˇ" />
         </div>
-        <div class="word">
-          <span>{{ word.en }}</span>
-          <span class="spk" aria-hidden="true">🔊</span>
+        <div class="body">
+          <div class="mint inner">
+            <div ref="blob" class="blob pic-blob" :class="{ tapped }">
+              <WordPicture :pic="word.pic" />
+            </div>
+            <div class="word">
+              <span>{{ word.en }}</span>
+              <span class="spk" aria-hidden="true">🔊</span>
+            </div>
+            <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
+            <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
+            <div class="kk" :class="{ show: showKK }">[{{ word.kk }}]</div>
+          </div>
         </div>
-        <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
-        <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
-        <div class="kk" :class="{ show: showKK }">[{{ word.kk }}]</div>
       </div>
     </div>
 
@@ -161,65 +167,73 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="navrow col">
-      <button class="bigbtn alt" :disabled="index === 0" aria-label="上一張" @click="go(-1)">
+      <button class="round-btn" :disabled="index === 0" aria-label="上一張" @click="go(-1)">
         ◀
       </button>
-      <BoboMascot :mood="mascotMood" />
       <button
-        class="bigbtn"
+        class="btn btn-primary next"
         :class="{ playbtn: isLast }"
         :aria-label="isLast ? '去玩遊戲' : '下一張'"
         @click="go(1)"
       >
-        {{ isLast ? '🎮' : '▶' }}
+        <template v-if="isLast">
+          <span aria-hidden="true">🎮</span>
+          <ZhuyinText text="玩遊戲" zy="ㄨㄢˊ ㄧㄡˊ ㄒㄧˋ" />
+        </template>
+        <ZhuyinText v-else text="下一個" zy="ㄒㄧㄚˋ ㄧˊ ˙ㄍㄜ" />
       </button>
     </div>
   </section>
 </template>
 
 <style scoped>
-.learn {
-  background: linear-gradient(160deg, #ffe6f4, #e3d6ff 55%, #c9ecff);
-}
-.dots {
+.topline {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 0;
+}
+.track {
   flex: 1;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 10px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--surface-hi);
 }
-.spacer {
+.pdot {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  transition: 0.3s var(--ease-pop);
+}
+.pdot.past {
+  background: var(--sun);
+}
+.pdot.now {
+  width: 44px;
+  background: var(--orange);
+}
+.learn .top-mascot {
   width: 64px;
-}
-.dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(43, 27, 94, 0.18);
-  transition: 0.3s;
-}
-.dot.on {
-  background: var(--pink);
-  transform: scale(1.35);
-}
-.dot.past {
-  background: var(--yellow);
+  height: 74px;
+  margin-top: -6px;
 }
 .card-wrap {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 18px;
+  padding: 16px 18px 8px;
   min-height: 0;
 }
 .card {
   width: 100%;
   max-width: 440px;
-  background: #fff;
-  border-radius: 36px;
-  padding: 18px 16px 20px;
-  text-align: center;
-  box-shadow: 0 10px 0 rgba(43, 27, 94, 0.18);
   touch-action: pan-y;
   user-select: none;
   cursor: grab;
@@ -250,14 +264,20 @@ onBeforeUnmount(() => {
     opacity: 1;
   }
 }
+.body {
+  padding: 22px 14px 14px;
+}
+.inner {
+  padding: 14px 12px 16px;
+  text-align: center;
+}
 .blob {
-  --pic-size: min(26cqw, 110px);
-  width: min(52cqw, 210px);
-  height: min(52cqw, 210px);
-  max-height: 30cqh;
-  max-width: 30cqh;
+  /* 螢幕矮的時候圖跟著縮小，卡片才放得進去 */
+  --blob: max(90px, min(44cqw, 180px, calc(100cqh - 530px)));
+  --pic-size: calc(var(--blob) * 0.56);
+  width: var(--blob);
+  height: var(--blob);
   margin: 0 auto;
-  border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%;
   display: grid;
   place-items: center;
   animation: wobble 4s ease-in-out infinite;
@@ -292,9 +312,9 @@ onBeforeUnmount(() => {
   }
 }
 .word {
-  font-size: clamp(40px, 12cqw, 60px);
-  font-weight: 900;
-  margin: 10px 0 0;
+  font-size: clamp(34px, 10cqw, 48px);
+  font-weight: 800;
+  margin: 12px 0 0;
   line-height: 1.1;
   display: flex;
   justify-content: center;
@@ -303,41 +323,37 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 .spk {
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--sky);
+  display: grid;
+  place-items: center;
   font-size: 0.55em;
-  animation: wave 1.4s ease-in-out infinite;
-}
-@keyframes wave {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.25);
-  }
+  box-shadow: 0 3px 0 var(--sky-deep);
 }
 .alt-word {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--purple);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--plate-violet);
 }
 .zh {
   display: inline-block;
   margin-top: 8px;
-  font-size: 34px;
-  font-weight: 900;
-  color: #fff;
-  background: linear-gradient(90deg, var(--pink), var(--purple-l));
-  border-radius: 30px;
-  padding: 2px 26px;
+  font-size: 32px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--surface-hi);
+  border-radius: var(--radius-pill);
+  padding: 0 24px;
   --zy-size: 0.52em;
 }
 .kk {
   max-height: 0;
   overflow: hidden;
   opacity: 0;
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--purple);
+  font-size: 24px;
+  font-weight: 600;
   transition:
     max-height 0.4s,
     opacity 0.4s,
@@ -346,67 +362,71 @@ onBeforeUnmount(() => {
 .kk.show {
   max-height: 50px;
   opacity: 1;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .exrow {
   display: flex;
   gap: 12px;
-  padding: 6px 18px 4px;
+  padding: 10px 18px 4px;
 }
 .ex {
   flex: 1;
+  min-width: 0;
   min-height: 72px;
-  border-radius: 36px;
-  background: var(--blue);
-  box-shadow: 0 7px 0 #1b86c8;
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 20px;
+  gap: 12px;
+  padding: 0 20px 0 14px;
   font-size: 20px;
-  font-weight: 700;
   text-align: left;
   line-height: 1.2;
 }
 .ic {
-  font-size: 36px;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--sky);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
 }
 .ex:active,
 .kkbtn:active {
-  transform: translateY(5px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
 }
 .kkbtn {
   width: 72px;
-  min-height: 72px;
-  border-radius: 36px;
-  background: var(--yellow);
-  box-shadow: 0 7px 0 #d9a900;
-  font-size: 24px;
-  font-weight: 900;
-  color: var(--ink);
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  font-size: 22px;
+  font-weight: 800;
   flex: none;
+}
+.kkbtn[aria-pressed='true'] {
+  background: var(--sun);
+  box-shadow:
+    0 0 0 4px var(--surface-hi),
+    0 0 0 6px var(--tooltip-border);
 }
 .navrow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 18px 16px;
-  gap: 8px;
+  gap: 12px;
+  padding: 14px 18px 20px;
 }
-.bigbtn.alt {
-  background: var(--purple);
-  box-shadow: 0 8px 0 #4528b8;
-}
-.bigbtn[disabled] {
-  opacity: 0.35;
-  pointer-events: none;
+.navrow .next {
+  flex: 1;
+  min-width: 0;
+  font-size: 26px;
 }
 .playbtn {
-  background: linear-gradient(180deg, #ff8a5b, #ff4e8a);
-  box-shadow: 0 8px 0 #c22a66;
-  width: 96px;
   animation: pulse 1s ease-in-out infinite;
 }
 </style>
