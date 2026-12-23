@@ -8,6 +8,8 @@ import { sfx } from '@/lib/sfx'
 import BoboMascot from '@/components/BoboMascot.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
+import PhonicsRow from '@/components/PhonicsRow.vue'
+import { getPhonics } from '@/data/phonics'
 
 const props = defineProps<{ bookId: string; unitId: string }>()
 const { unit, session, ensureSession, goGameOrReward, goMap } = useUnit(
@@ -23,6 +25,7 @@ const showKK = ref(false)
 const cardKey = ref(0)
 const mascotMood = ref<'idle' | 'jump'>('idle')
 const word = computed(() => words.value[index.value])
+const phonics = computed(() => word.value && getPhonics(props.bookId, word.value.id))
 const isLast = computed(() => index.value === words.value.length - 1)
 const blob = ref<HTMLElement | null>(null)
 const tapped = ref(false)
@@ -137,7 +140,14 @@ onBeforeUnmount(() => {
         </div>
         <div class="body">
           <div class="mint inner">
-            <div ref="blob" class="blob pic-blob" :class="{ tapped }">
+            <div
+              ref="blob"
+              class="blob pic-blob"
+              :class="{ tapped }"
+              :style="
+                phonics ? { '--blob-room': phonics === 'sight' ? '575px' : '635px' } : undefined
+              "
+            >
               <WordPicture :pic="word.pic" />
             </div>
             <div class="word">
@@ -147,6 +157,7 @@ onBeforeUnmount(() => {
             <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
             <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
             <div class="kk" :class="{ show: showKK }">[{{ word.kk }}]</div>
+            <PhonicsRow v-if="phonics" :phonics="phonics" :word="word.en" />
           </div>
         </div>
       </div>
@@ -272,8 +283,20 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 .blob {
-  /* 螢幕矮的時候圖跟著縮小，卡片才放得進去 */
-  --blob: max(90px, min(44cqw, 180px, calc(100cqh - 530px)));
+  /* 螢幕矮的時候圖跟著縮小，卡片才放得進去。
+     --blob-room 是卡片上圖以外的東西加上其他列的高度（有發音格時比較高）；
+     cqh 是整個畫面高，iPhone 上下的安全區要另外扣掉 */
+  --blob: max(
+    90px,
+    min(
+      44cqw,
+      180px,
+      calc(
+        100cqh - var(--blob-room, 530px) -
+          (env(safe-area-inset-top) + env(safe-area-inset-bottom)) / var(--s, 1)
+      )
+    )
+  );
   --pic-size: calc(var(--blob) * 0.56);
   width: var(--blob);
   height: var(--blob);
