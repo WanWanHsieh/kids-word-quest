@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { isHan } from '@/lib/zhuyin'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from './ZhuyinText.vue'
+import { useBuddy } from '@/composables/useBuddy'
 
 // 啵啵的對話框：紫色名牌、紅色關鍵字（用 ‹ › 框起來）、多句時右下角有「下一句」三角形
 export interface DialogLine {
@@ -12,6 +13,8 @@ export interface DialogLine {
 }
 
 const props = defineProps<{ lines: readonly DialogLine[] }>()
+/** 名牌：孵出寵物後是寵物的名字 */
+const buddyName = useBuddy().name
 
 const at = ref(0)
 const hasNext = computed(() => props.lines.length > 1)
@@ -60,7 +63,7 @@ function next(): void {
 
 <template>
   <div class="dialog" :class="{ 'no-next': !hasNext }">
-    <span class="plate"><ZhuyinText text="啵啵" zy="ㄅㄛ ㄅㄛ" /></span>
+    <span class="plate"><ZhuyinText :text="buddyName.text" :zy="buddyName.zy" /></span>
     <span class="dtext" aria-live="polite">
       <ZhuyinText
         v-for="(s, i) in segments"

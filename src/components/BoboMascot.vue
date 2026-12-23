@@ -1,6 +1,12 @@
 <script setup lang="ts">
-// 吉祥物「啵啵」：紫色果凍，頭上綠芽和黃星星（原創手寫 SVG）
+import { useBuddy } from '@/composables/useBuddy'
+import PetAvatar from './pet/PetAvatar.vue'
+
+// 吉祥物「啵啵」：紫色果凍，頭上綠芽和黃星星（原創手寫 SVG）。
+// 孵出寵物以後改畫寵物（跳、跳舞時瞇眼笑），外面的動作動畫一樣
 export type MascotMood = 'idle' | 'jump' | 'walk' | 'dance'
+
+const buddy = useBuddy()
 
 withDefaults(defineProps<{ mood?: MascotMood; size?: 'normal' | 'big'; flip?: boolean }>(), {
   mood: 'idle',
@@ -11,7 +17,14 @@ withDefaults(defineProps<{ mood?: MascotMood; size?: 'normal' | 'big'; flip?: bo
 
 <template>
   <span class="mascot" :class="[mood, size, { flip }]" aria-hidden="true">
-    <svg viewBox="0 0 140 160">
+    <PetAvatar
+      v-if="buddy.kind.value"
+      :pet="buddy.kind.value"
+      :hat="buddy.hat.value"
+      :outfits="buddy.outfits.value"
+      :mood="mood === 'jump' || mood === 'dance' ? 'happy' : 'idle'"
+    />
+    <svg v-else viewBox="0 0 140 160">
       <ellipse cx="70" cy="152" rx="38" ry="7" fill="#2B1B5E" opacity=".15" />
       <ellipse cx="50" cy="142" rx="15" ry="8" fill="#FFB02E" />
       <ellipse cx="90" cy="142" rx="15" ry="8" fill="#FFB02E" />
