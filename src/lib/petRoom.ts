@@ -205,22 +205,31 @@ export function petSpot(x: number, y: number): { x: number; y: number } {
   }
 }
 
+/**
+ * 跟著家具：家具可以擺在任何高度（例如床推到牆邊），寵物就跟著過去，
+ * 只限制整隻在房間裡，不要硬拉回地板（不然會睡到床外面的地上）
+ */
+function nearSpot(x: number, y: number): { x: number; y: number } {
+  const s = petSpot(x, y)
+  return { x: s.x, y: Math.min(99, Math.max(PET_H + 2, y)) }
+}
+
 /** 寵物在這件家具玩的時候站哪裡（腳底，房間 %） */
 export function restSpot(f: FurnitureSpot): { x: number; y: number } {
   const hw = f.item.w / 2 / ROOM_RATIO
   const { h } = f.item
   switch (f.item.art) {
     case 'bed':
-      return petSpot(f.x - hw * 0.15, f.y - h * 0.3) // 躺在床墊上，頭靠左邊的枕頭
+      return nearSpot(f.x - hw * 0.15, f.y - h * 0.3) // 躺在床墊上，頭靠左邊的枕頭
     case 'sofa':
-      return petSpot(f.x, f.y - h * 0.25) // 坐在坐墊上
+      return nearSpot(f.x, f.y - h * 0.25) // 坐在坐墊上
     case 'rug':
-      return petSpot(f.x, f.y + h * 0.2)
+      return nearSpot(f.x, f.y + h * 0.2)
     case 'table':
-      return petSpot(f.x - hw * 0.7, f.y + 2) // 站在桌子旁邊
+      return nearSpot(f.x - hw * 0.7, f.y + 2) // 站在桌子旁邊
     case 'bear':
     case 'plant':
-      return petSpot(f.x + hw + 4, f.y + 1)
+      return nearSpot(f.x + hw + 4, f.y + 1)
     default:
       return petSpot(f.x, f.y + 2) // 牆上的東西：站在下面
   }

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { getBooks } from '@/data/books'
+import type { Book } from '@/types/content'
 import { useProgressStore } from '@/stores/progress'
 import BoboMascot from '@/components/BoboMascot.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
 
 const books = getBooks()
 const progress = useProgressStore()
+function cleared(b: Book): number {
+  const recs = progress.recordsOf(b.id)
+  return b.units.filter((u) => (recs[u.id]?.stars ?? 0) > 0).length
+}
 </script>
 
 <template>
@@ -21,8 +26,9 @@ const progress = useProgressStore()
       >
         <span class="cover" aria-hidden="true">{{ b.cover }}</span>
         <span class="title">{{ b.title }}</span>
-        <span class="stars-pill"
-          ><span aria-hidden="true">⭐</span> {{ progress.totalStars(b.id) }}</span
+        <!-- 書的進度用「過了幾關」，不用星星（星星只代表可以用的星星，免得數字對不上） -->
+        <span class="stars-pill" :aria-label="`過了 ${cleared(b)} 關，共 ${b.units.length} 關`"
+          ><span aria-hidden="true">✅</span> {{ cleared(b) }}/{{ b.units.length }}</span
         >
       </RouterLink>
     </div>

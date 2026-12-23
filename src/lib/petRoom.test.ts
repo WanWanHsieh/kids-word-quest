@@ -426,13 +426,23 @@ describe('寵物跟家具玩', () => {
     expect(furnitureAt([rug, bed], 5, 60)).toBeNull()
   })
 
-  it('寵物站的位置都在地板上、不超出房間', () => {
+  it('寵物站的位置不超出房間；牆上的東西站在地板上', () => {
     for (const id of ['furn-bed', 'furn-bear', 'furn-clock', 'furn-table']) {
       for (const x of [0, 50, 100]) {
         const s = restSpot(furn(id, x))
-        expect(s).toEqual(petSpot(s.x, s.y))
+        expect(s.x).toBe(petSpot(s.x, s.y).x)
+        expect(s.y).toBeLessThanOrEqual(99)
       }
     }
+    const clock = restSpot(furn('furn-clock'))
+    expect(clock).toEqual(petSpot(clock.x, clock.y))
+  })
+
+  it('床推到牆邊時，寵物還是睡在床上，不會被拉到地板', () => {
+    const bed = furn('furn-bed', 50, 62)
+    const s = restSpot(bed)
+    expect(s.y).toBeLessThan(bed.y)
+    expect(s.y).toBeGreaterThan(bed.y - bed.item.h)
     expect(petSpot(-10, 10)).toEqual(petSpot(0, 0))
     expect(petSpot(-10, 10).y).toBeGreaterThan(FLOOR_TOP)
   })

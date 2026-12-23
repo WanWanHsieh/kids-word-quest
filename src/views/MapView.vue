@@ -224,8 +224,9 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       <span class="hdr-title"
         ><ZhuyinText text="單字冒險島" zy="ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ"
       /></span>
-      <span class="stars-pill" :aria-label="`${progress.totalStars(book.id)} 顆星星`">
-        <span aria-hidden="true">⭐</span><b>{{ progress.totalStars(book.id) }}</b>
+      <!-- 跟寵物小屋一樣顯示「可以用的星星」，換畫面數字才不會跳（2026-12-23 使用者決定） -->
+      <span class="stars-pill" :aria-label="`可以用的星星 ${progress.data.wallet} 顆`">
+        <span aria-hidden="true">⭐</span><b>{{ progress.data.wallet }}</b>
       </span>
     </header>
 
