@@ -8,11 +8,58 @@ export function setMuted(value: boolean): void {
   muted = value
 }
 
+type AudioSessionNavigator = Navigator & { audioSession?: { type: string } }
+
+/**
+ * iPad／iPhone 開靜音時，Web Audio 預設不出聲，但朗讀照樣會念。
+ * 把音訊類別改成「播放」（跟看影片一樣），靜音模式下音效也會出聲。
+ * 只有 iPadOS／iOS 17 以後的 Safari 支援，其他瀏覽器沒有這個設定，就略過。
+ */
+export function preferPlayback(
+  nav: AudioSessionNavigator | undefined = globalThis.navigator,
+): void {
+  try {
+    if (nav?.audioSession && nav.audioSession.type !== 'playback')
+      nav.audioSession.type = 'playback'
+  } catch {
+    // 不支援就算了
+  }
+}
+
 function audio(): AudioContext | null {
   if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null
   ctx ??= new AudioContext()
-  if (ctx.state === 'suspended') void ctx.resume()
+  // iOS 念完英文後，音效可能停在 interrupted（不只 suspended），一律叫醒
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   return ctx
+}
+
+let unlocked = false
+
+/**
+ * 在每次點擊時確認音效是醒著的。iOS 只允許在使用者點擊的當下啟動聲音，
+ * 第一次還要真的播一小段（無聲）才算解鎖。
+ */
+export function setupAudioUnlock(): void {
+  if (unlocked || typeof window === 'undefined') return
+  unlocked = true
+  preferPlayback()
+  const wake = () => {
+    preferPlayback()
+    const c = audio()
+    if (!c) return
+    try {
+      const src = c.createBufferSource()
+      src.buffer = c.createBuffer(1, 1, 22050)
+      src.connect(c.destination)
+      src.start(0)
+    } catch {
+      // 播不了不影響遊戲
+    }
+  }
+  for (const type of ['pointerdown', 'touchend', 'keydown'] as const) {
+    window.addEventListener(type, wake, { capture: true, passive: true })
+  }
 }
 
 function tone(freq: number, delay: number, dur: number, wave: Wave = 'sine', gain = 0.2): void {
