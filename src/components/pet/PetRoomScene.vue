@@ -59,6 +59,8 @@ interface Drag {
   cy: number
 }
 const drag = ref<Drag | null>(null)
+/** 已經播過出場動畫的家具 */
+const appeared = reactive(new Set<string>())
 
 const furniture = computed<Shown[]>(() =>
   props.look.furniture.flatMap((f) => {
@@ -251,7 +253,11 @@ onBeforeUnmount(() => {
           v-for="f in furniture"
           :key="f.item.id"
           class="furn"
-          :class="{ lifted: drag?.id === f.item.id, rug: f.item.place === 'rug' }"
+          :class="{
+            lifted: drag?.id === f.item.id,
+            rug: f.item.place === 'rug',
+            fresh: !appeared.has(f.item.id),
+          }"
           role="img"
           :aria-label="`${f.item.name}，可以拖`"
           :style="{
@@ -266,6 +272,7 @@ onBeforeUnmount(() => {
           @pointerup="onUp"
           @pointercancel="onUp"
           @lostpointercapture="onUp"
+          @animationend="appeared.add(f.item.id)"
         >
           <FurnitureArt :art="f.item.art" />
         </div>
@@ -356,6 +363,9 @@ onBeforeUnmount(() => {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   cursor: grab;
+}
+/* 只有第一次出現時蹦出來；放下、換順序都不再播（不然放下時會彈一下） */
+.furn.fresh {
   animation: pop-in 0.3s var(--ease-pop);
 }
 .furn.rug {
@@ -436,6 +446,9 @@ onBeforeUnmount(() => {
   .walker,
   .walker.walking .pet-btn :deep(svg) {
     transition: none;
+    animation: none;
+  }
+  .furn.fresh {
     animation: none;
   }
 }
