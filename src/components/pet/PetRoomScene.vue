@@ -91,24 +91,15 @@ function toRoom(cx: number, cy: number): { x: number; y: number } {
 }
 
 let raf = 0
-/** 用手指時要先按住一下才拿起來，這樣在大件家具上滑也能捲動房間；滑鼠直接拿 */
-const HOLD_MS = 220
-let hold: { pointerId: number; f: Shown; x: number; y: number; timer: number } | null = null
-
+/**
+ * 手指或滑鼠一碰到家具就拿起來。
+ * 以前手指要先按住一下，但 iPad 上常常在那之前就被當成捲動，家具完全拿不起來；
+ * 現在家具上不能捲房間（touch-action: none），要捲就滑空白的地方。
+ */
 function onDown(e: PointerEvent, f: Shown): void {
-  if (e.button > 0 || drag.value || hold || !props.movable.includes(f.item.id)) return
-  if (e.pointerType === 'mouse') {
-    e.preventDefault()
-    pickUp(e.pointerId, f, e.clientX, e.clientY, e.currentTarget as Element)
-    return
-  }
-  const el = e.currentTarget as Element
-  const h = { pointerId: e.pointerId, f, x: e.clientX, y: e.clientY, timer: 0 }
-  h.timer = window.setTimeout(() => {
-    hold = null
-    pickUp(h.pointerId, h.f, h.x, h.y, el)
-  }, HOLD_MS)
-  hold = h
+  if (e.button > 0 || drag.value || !props.movable.includes(f.item.id)) return
+  e.preventDefault()
+  pickUp(e.pointerId, f, e.clientX, e.clientY, e.currentTarget as Element)
 }
 function pickUp(pointerId: number, f: Shown, cx: number, cy: number, el: Element): void {
   try {
@@ -132,16 +123,7 @@ function pickUp(pointerId: number, f: Shown, cx: number, cy: number, el: Element
   cancelAnimationFrame(raf)
   raf = requestAnimationFrame(tick)
 }
-function cancelHold(): void {
-  if (hold) clearTimeout(hold.timer)
-  hold = null
-}
 function onMove(e: PointerEvent): void {
-  if (hold?.pointerId === e.pointerId) {
-    // 還沒拿起來就滑動了：當成要捲房間
-    if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancelHold()
-    return
-  }
   const d = drag.value
   if (!d || d.pointerId !== e.pointerId) return
   d.cx = e.clientX
@@ -170,7 +152,6 @@ function tick(): void {
   raf = requestAnimationFrame(tick)
 }
 function onUp(e: PointerEvent): void {
-  if (hold?.pointerId === e.pointerId) cancelHold()
   const d = drag.value
   if (!d || d.pointerId !== e.pointerId) return
   cancelAnimationFrame(raf)
@@ -252,7 +233,6 @@ function blockScroll(e: TouchEvent): void {
   if (drag.value) e.preventDefault()
 }
 onBeforeUnmount(() => {
-  cancelHold()
   scroller.value?.removeEventListener('touchmove', blockScroll)
   clearTimeout(walkTimer)
   cancelAnimationFrame(raf)
@@ -370,8 +350,8 @@ onBeforeUnmount(() => {
 .furn {
   position: absolute;
   transform: translate(-50%, -100%);
-  /* 在家具上左右滑還是能捲房間；按住一下才會拿起來 */
-  touch-action: pan-x;
+  /* 碰到就拿起來，瀏覽器不要把手勢拿去捲動 */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
