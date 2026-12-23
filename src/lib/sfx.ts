@@ -97,4 +97,9 @@ export const sfx = {
       tone(f, i * 0.11, 0.35, 'triangle', 0.22),
     ),
   lock: () => tone(180, 0, 0.2, 'sawtooth', 0.08),
+  /** 時鐘噹噹 */
+  ding: () => {
+    tone(880, 0, 0.5, 'sine', 0.18)
+    tone(660, 0.35, 0.6, 'sine', 0.18)
+  },
 }

@@ -11,8 +11,8 @@ const props = withDefaults(
     hat?: HatItem
     /** 穿著的衣服，可以好幾件（每個位置一件） */
     outfits?: readonly OutfitItem[]
-    /** hop：跳一下；idle：慢慢呼吸 */
-    mood?: 'idle' | 'hop'
+    /** hop：跳一下；idle：慢慢呼吸；sleep：閉眼睡覺；happy：瞇眼開心；roll：打滾 */
+    mood?: 'idle' | 'hop' | 'sleep' | 'happy' | 'roll'
   }>(),
   { hat: undefined, outfits: () => [], mood: 'idle' },
 )
@@ -117,7 +117,15 @@ const BODY =
     <path :d="BODY" :fill="`url(#${shine})`" />
 
     <!-- 臉 -->
-    <g class="eyes">
+    <g v-if="mood === 'sleep'" class="eyes-shut">
+      <path d="M48 86Q58 94 68 86" />
+      <path d="M92 86Q102 94 112 86" />
+    </g>
+    <g v-else-if="mood === 'happy' || mood === 'roll'" class="eyes-shut">
+      <path d="M48 90Q58 77 68 90" />
+      <path d="M92 90Q102 77 112 90" />
+    </g>
+    <g v-else class="eyes">
       <ellipse cx="58" cy="84" rx="11" ry="13" fill="#fff" />
       <ellipse cx="102" cy="84" rx="11" ry="13" fill="#fff" />
       <circle cx="60" cy="87" r="7.5" fill="#3a2a4a" />
@@ -169,6 +177,41 @@ const BODY =
 }
 .pet.hop {
   animation: hop 0.6s var(--ease-pop);
+}
+.eyes-shut {
+  fill: none;
+  stroke: #3a2a4a;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.pet.sleep {
+  animation: breathe 3.8s ease-in-out infinite;
+}
+.pet.happy {
+  animation: bob 0.8s ease-in-out infinite alternate;
+}
+.pet.roll {
+  animation: roll 1.6s ease-in-out infinite;
+}
+@keyframes bob {
+  from {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+  to {
+    transform: translateY(-5px) scale(0.98, 1.02);
+  }
+}
+@keyframes roll {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-28deg) translateX(-6px);
+  }
+  75% {
+    transform: rotate(28deg) translateX(6px);
+  }
 }
 .eyes {
   animation: blink 4.4s infinite;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
 import { DEFAULT_ROOM, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from '@/data/petRoom'
-import { clampSpot } from '@/lib/petRoom'
+import { actionFor, clampSpot, furnitureAt, petSpot, restSpot, type PetAction } from '@/lib/petRoom'
 import { sfx } from '@/lib/sfx'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -11,7 +11,9 @@ import PetAvatar from './PetAvatar.vue'
 import FurnitureArt from './FurnitureArt.vue'
 
 // 小屋：一個比畫面寬、可以左右滑的長房間。家具用手指拖曳換位置；
-// 寵物自己在地板上走來走去（只在目前看得到的範圍裡走，才不會走丟），點牠會跳一下、說一句話
+// 寵物自己在地板上走來走去（只在目前看得到的範圍裡走，才不會走丟），點牠會跳一下、說一句話。
+// 寵物也可以拖：拖到家具上放開，牠就在那裡玩（床上睡覺、桌邊吃點心…），點牠或拖走就醒來。
+// 點家具也有反應（落地燈開關燈、時鐘噹噹響…）
 const props = defineProps<{
   kind: PetKind
   look: PetState
@@ -57,8 +59,14 @@ interface Drag {
   y: number
   cx: number
   cy: number
+  sx: number
+  sy: number
+  /** 手指有沒有真的移動；沒移動就是「點一下」 */
+  moved: boolean
 }
 const drag = ref<Drag | null>(null)
+/** 手指移動超過這麼多 px 才算拖曳，不然是點一下 */
+const TAP_SLOP = 8
 /** 已經播過出場動畫的家具 */
 const appeared = reactive(new Set<string>())
 
@@ -99,7 +107,7 @@ let raf = 0
  * 現在家具上不能捲房間（touch-action: none），要捲就滑空白的地方。
  */
 function onDown(e: PointerEvent, f: Shown): void {
-  if (e.button > 0 || drag.value || !props.movable.includes(f.item.id)) return
+  if (e.button > 0 || drag.value || carrying.value || !props.movable.includes(f.item.id)) return
   e.preventDefault()
   pickUp(e.pointerId, f, e.clientX, e.clientY, e.currentTarget as Element)
 }
@@ -120,8 +128,10 @@ function pickUp(pointerId: number, f: Shown, cx: number, cy: number, el: Element
     y: f.y,
     cx,
     cy,
+    sx: cx,
+    sy: cy,
+    moved: false,
   }
-  sfx.tap()
   cancelAnimationFrame(raf)
   raf = requestAnimationFrame(tick)
 }
@@ -130,7 +140,11 @@ function onMove(e: PointerEvent): void {
   if (!d || d.pointerId !== e.pointerId) return
   d.cx = e.clientX
   d.cy = e.clientY
-  follow()
+  if (!d.moved && Math.hypot(d.cx - d.sx, d.cy - d.sy) > TAP_SLOP) {
+    d.moved = true
+    sfx.tap()
+  }
+  if (d.moved) follow()
 }
 function follow(): void {
   const d = drag.value
@@ -140,27 +154,61 @@ function follow(): void {
   d.x = spot.x
   d.y = spot.y
 }
-/** 拖到畫面邊邊時，房間自己捲過去 */
+/** 拖到畫面邊邊時，房間自己捲過去（拖家具、拖寵物都是） */
 function tick(): void {
-  const d = drag.value
+  const d = drag.value?.moved ? drag.value : null
+  const p = carrying.value?.moved ? carrying.value : null
   const sc = scroller.value
-  if (!d || !sc) return
+  if (!drag.value && !carrying.value) return
+  if (!sc || (!d && !p)) {
+    raf = requestAnimationFrame(tick)
+    return
+  }
+  const cx = (d ?? p)!.cx
   const r = sc.getBoundingClientRect()
   const edge = r.width * 0.12
   const step = r.width * 0.02
-  if (d.cx < r.left + edge) sc.scrollLeft -= step
-  else if (d.cx > r.right - edge) sc.scrollLeft += step
-  follow()
+  if (cx < r.left + edge) sc.scrollLeft -= step
+  else if (cx > r.right - edge) sc.scrollLeft += step
+  if (d) follow()
+  else carry()
   raf = requestAnimationFrame(tick)
 }
-function onUp(e: PointerEvent): void {
+/** cancelled：系統手勢打斷（pointercancel／沒有 pointerup 就失去 capture），沒移動也不算點一下 */
+function onUp(e: PointerEvent, cancelled = false): void {
   const d = drag.value
   if (!d || d.pointerId !== e.pointerId) return
   cancelAnimationFrame(raf)
+  drag.value = null
+  if (!d.moved) {
+    if (!cancelled) poke(d.item)
+    return
+  }
   emit('place', d.id, d.x, d.y)
   sfx.pop()
-  drag.value = null
 }
+
+// ── 點家具的反應 ──
+const lampOff = ref(false)
+/** 剛被點的家具（播一次小動畫） */
+const poked = ref<string | null>(null)
+let pokeTimer = 0
+function poke(item: FurnitureItem): void {
+  if (item.art === 'lamp') {
+    lampOff.value = !lampOff.value
+    sfx.tap()
+  } else if (item.art === 'clock') sfx.ding()
+  else sfx.pop()
+  // 先拿掉再加回去，連點同一件也會重播
+  poked.value = null
+  clearTimeout(pokeTimer)
+  requestAnimationFrame(() => {
+    poked.value = item.id
+    pokeTimer = window.setTimeout(() => (poked.value = null), 1800)
+  })
+}
+/** 關燈時房間暗下來（落地燈收起來就自動亮回來） */
+const dark = computed(() => lampOff.value && furniture.value.some((f) => f.item.art === 'lamp'))
 
 // ── 左右捲動 ──
 const atStart = ref(true)
@@ -200,6 +248,12 @@ function viewRange(): [number, number] {
   return lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2]
 }
 function walk(): void {
+  if (busy.value) return
+  if (carrying.value) {
+    // 手指還按著（可能只是點一下）：等一下再走，不要讓散步停掉
+    walkTimer = window.setTimeout(walk, 500)
+    return
+  }
   const [lo, hi] = viewRange()
   const span = Math.min(hi - lo, 30)
   const x = Math.min(hi, Math.max(lo, pet.x + (Math.random() - 0.5) * 2 * span))
@@ -215,7 +269,151 @@ function walk(): void {
 }
 function rest(): void {
   pet.walking = false
-  walkTimer = window.setTimeout(walk, 1500 + Math.random() * 2500)
+  clearTimeout(walkTimer)
+  if (!reduced) walkTimer = window.setTimeout(walk, 1500 + Math.random() * 2500)
+}
+
+// ── 拖寵物 ──
+interface Carry {
+  pointerId: number
+  sx: number
+  sy: number
+  cx: number
+  cy: number
+  offX: number
+  offY: number
+  moved: boolean
+}
+const carrying = ref<Carry | null>(null)
+/** 寵物正在家具上做的事；null 是在散步 */
+const busy = ref<PetAction | null>(null)
+/** 在哪件家具上做事（家具被搬走或收起來，寵物就醒來） */
+let busyAt: { id: string; x: number; y: number } | null = null
+function wake(): void {
+  busy.value = null
+  busyAt = null
+  rest()
+}
+watch(furniture, (list) => {
+  if (!busyAt) return
+  const at = busyAt
+  const f = list.find((x) => x.item.id === at.id)
+  if (!f || f.x !== at.x || f.y !== at.y) wake()
+})
+let jumpTimer = 0
+/** 拖寵物時，手指底下那件家具（亮框） */
+const target = ref<string | null>(null)
+/** 拖到沒有動作的家具上：自己跳一下 */
+const jumping = ref(false)
+/** 剛拖完放開時，跟著來的 click 不算「點一下」 */
+let ignoreClickUntil = 0
+const ICON: Record<PetAction, string> = {
+  sleep: '💤',
+  sit: '🎵',
+  roll: '✨',
+  eat: '🍪',
+  read: '📖',
+  hug: '❤️',
+  water: '💧',
+  hop: '',
+}
+const mood = computed(() => {
+  if (props.hop || jumping.value) return 'hop'
+  if (busy.value === 'sleep') return 'sleep'
+  if (busy.value === 'roll') return 'roll'
+  return busy.value ? 'happy' : 'idle'
+})
+
+function onPetDown(e: PointerEvent): void {
+  if (e.button > 0 || drag.value || carrying.value) return
+  try {
+    ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+  } catch {
+    return
+  }
+  // 走路中被抓：從牠現在真的在的地方算，不要跳到要走去的地方
+  const w = (e.currentTarget as Element).closest('.walker')?.getBoundingClientRect()
+  const foot = w ? toRoom(w.left + w.width / 2, w.bottom) : { x: pet.x, y: pet.y }
+  const p = toRoom(e.clientX, e.clientY)
+  carrying.value = {
+    pointerId: e.pointerId,
+    sx: e.clientX,
+    sy: e.clientY,
+    cx: e.clientX,
+    cy: e.clientY,
+    offX: foot.x - p.x,
+    offY: foot.y - p.y,
+    moved: false,
+  }
+}
+function onPetMove(e: PointerEvent): void {
+  const c = carrying.value
+  if (!c || c.pointerId !== e.pointerId) return
+  c.cx = e.clientX
+  c.cy = e.clientY
+  if (!c.moved && Math.hypot(c.cx - c.sx, c.cy - c.sy) > TAP_SLOP) {
+    // 拿起來：不管原本在睡覺還是在走，都先停下來
+    c.moved = true
+    clearTimeout(walkTimer)
+    busy.value = null
+    busyAt = null
+    pet.walking = false
+    pet.ms = 0
+    sfx.tap()
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(tick)
+  }
+  if (c.moved) carry()
+}
+function carry(): void {
+  const c = carrying.value
+  if (!c) return
+  const p = toRoom(c.cx, c.cy)
+  const half = (PET_H * (160 / 170)) / 2 / ROOM_RATIO
+  const nx = Math.min(100 - half, Math.max(half, p.x + c.offX))
+  if (Math.abs(nx - pet.x) > 0.3) pet.face = nx > pet.x ? 1 : -1
+  pet.x = nx
+  pet.y = Math.min(99, Math.max(PET_H + 2, p.y + c.offY))
+  target.value = furnitureAt(furniture.value, p.x, p.y)?.item.id ?? null
+}
+function onPetUp(e: PointerEvent): void {
+  const c = carrying.value
+  if (!c || c.pointerId !== e.pointerId) return
+  carrying.value = null
+  if (!c.moved) return // 點一下：交給 click（滑鼠、手指、鍵盤都會觸發）
+  cancelAnimationFrame(raf)
+  ignoreClickUntil = performance.now() + 400
+  const f = furniture.value.find((x) => x.item.id === target.value)
+  target.value = null
+  sfx.pop()
+  pet.ms = 250
+  if (!f) {
+    Object.assign(pet, petSpot(pet.x, pet.y))
+    rest()
+    return
+  }
+  const spot = restSpot(f)
+  if (Math.abs(f.x - spot.x) > 1) pet.face = f.x > spot.x ? 1 : -1
+  Object.assign(pet, spot)
+  const act = actionFor(f.item)
+  if (act === 'sleep') pet.face = 1 // 躺下時頭朝左邊的枕頭
+  if (act === 'hop') {
+    jumping.value = false
+    clearTimeout(jumpTimer)
+    requestAnimationFrame(() => {
+      jumping.value = true
+      jumpTimer = window.setTimeout(() => (jumping.value = false), 700)
+    })
+    rest()
+  } else {
+    busy.value = act
+    busyAt = { id: f.item.id, x: f.x, y: f.y }
+  }
+}
+function onPetClick(): void {
+  if (performance.now() < ignoreClickUntil) return
+  if (busy.value) wake() // 醒來，等一下再去散步
+  emit('tapPet')
 }
 
 let ro: ResizeObserver | undefined
@@ -232,11 +430,13 @@ onMounted(() => {
   if (!reduced) walkTimer = window.setTimeout(walk, 1200)
 })
 function blockScroll(e: TouchEvent): void {
-  if (drag.value) e.preventDefault()
+  if (drag.value || carrying.value) e.preventDefault()
 }
 onBeforeUnmount(() => {
   scroller.value?.removeEventListener('touchmove', blockScroll)
   clearTimeout(walkTimer)
+  clearTimeout(pokeTimer)
+  clearTimeout(jumpTimer)
   cancelAnimationFrame(raf)
   ro?.disconnect()
 })
@@ -254,7 +454,10 @@ onBeforeUnmount(() => {
           :key="f.item.id"
           class="furn"
           :class="{
-            lifted: drag?.id === f.item.id,
+            lifted: drag?.moved && drag.id === f.item.id,
+            target: target === f.item.id,
+            poke: poked === f.item.id,
+            [`art-${f.item.art}`]: true,
             rug: f.item.place === 'rug',
             fresh: !appeared.has(f.item.id),
           }"
@@ -270,16 +473,24 @@ onBeforeUnmount(() => {
           @pointerdown="onDown($event, f)"
           @pointermove="onMove"
           @pointerup="onUp"
-          @pointercancel="onUp"
-          @lostpointercapture="onUp"
+          @pointercancel="onUp($event, true)"
+          @lostpointercapture="onUp($event, true)"
           @animationend="appeared.add(f.item.id)"
         >
           <FurnitureArt :art="f.item.art" />
+          <span
+            v-if="poked === f.item.id && f.item.art === 'window'"
+            class="cloud"
+            aria-hidden="true"
+            >☁️</span
+          >
         </div>
+
+        <div v-if="dark" class="night" aria-hidden="true" />
 
         <div
           class="walker"
-          :class="{ walking: pet.walking }"
+          :class="{ walking: pet.walking, carried: carrying?.moved }"
           :style="{
             left: `${pet.x}%`,
             top: `${pet.y}%`,
@@ -288,6 +499,14 @@ onBeforeUnmount(() => {
             transitionDuration: `${pet.ms}ms`,
           }"
         >
+          <span
+            v-if="busy && ICON[busy]"
+            :key="busy"
+            class="doing"
+            :class="{ 'by-head': busy === 'sleep' }"
+            aria-hidden="true"
+            >{{ ICON[busy] }}</span
+          >
           <div v-if="saying" :key="saying.text" class="bubble" aria-live="polite">
             <ZhuyinText :text="saying.text" :zy="saying.zy" />
           </div>
@@ -296,9 +515,17 @@ onBeforeUnmount(() => {
             type="button"
             :aria-label="`${look.name}，點一下`"
             :style="{ transform: `scaleX(${pet.face})` }"
-            @click="$emit('tapPet')"
+            @pointerdown="onPetDown"
+            @pointermove="onPetMove"
+            @pointerup="onPetUp"
+            @pointercancel="onPetUp"
+            @lostpointercapture="onPetUp"
+            @click="onPetClick"
           >
-            <PetAvatar :pet="kind" :hat="hat" :outfits="outfits" :mood="hop ? 'hop' : 'idle'" />
+            <!-- 睡覺時整隻轉 90 度躺下，頭靠枕頭 -->
+            <div class="pose" :class="{ lying: mood === 'sleep' }">
+              <PetAvatar :pet="kind" :hat="hat" :outfits="outfits" :mood="mood" />
+            </div>
           </button>
         </div>
       </div>
@@ -376,6 +603,104 @@ onBeforeUnmount(() => {
   filter: drop-shadow(0 10px 8px rgba(43, 27, 94, 0.25));
   animation: none;
 }
+.furn.target {
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff)
+    drop-shadow(0 0 10px rgba(124, 92, 214, 0.7));
+}
+.furn.target :deep(svg) {
+  transform: scale(1.05);
+  transform-origin: 50% 100%;
+  transition: transform 0.15s;
+}
+.furn.poke :deep(svg) {
+  animation: jiggle 0.5s var(--ease-pop);
+  transform-origin: 50% 100%;
+}
+.furn.poke.art-clock :deep(svg) {
+  animation: swing 0.9s ease-in-out;
+  transform-origin: 50% 0%;
+}
+.furn.poke.art-bunting :deep(svg) {
+  animation: flutter 1s ease-in-out;
+  transform-origin: 50% 0%;
+}
+.furn.poke.art-window :deep(svg) {
+  animation: none;
+}
+.cloud {
+  position: absolute;
+  top: 12%;
+  left: 8%;
+  font-size: 22px;
+  pointer-events: none;
+  animation: drift 1.7s ease-in-out forwards;
+}
+@keyframes jiggle {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.1, 0.9);
+  }
+  60% {
+    transform: scale(0.95, 1.06);
+  }
+}
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(10deg);
+  }
+  45% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes flutter {
+  0%,
+  100% {
+    transform: skewX(0deg) scaleY(1);
+  }
+  25% {
+    transform: skewX(8deg) scaleY(1.1);
+  }
+  60% {
+    transform: skewX(-6deg) scaleY(0.95);
+  }
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(260%);
+  }
+}
+.night {
+  position: absolute;
+  inset: 0;
+  z-index: 2900;
+  background: rgba(40, 28, 84, 0.4);
+  pointer-events: none;
+  animation: fade-in 0.4s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 .furn.lifted :deep(svg) {
   transform: scale(1.06) translateY(-3%);
   transform-origin: 50% 100%;
@@ -399,7 +724,46 @@ onBeforeUnmount(() => {
     transform: rotate(4deg) translateY(-3%);
   }
 }
+.walker.carried {
+  filter: drop-shadow(0 10px 8px rgba(43, 27, 94, 0.25));
+}
+.doing {
+  position: absolute;
+  right: -4%;
+  top: -6%;
+  z-index: 2;
+  font-size: 28px;
+  line-height: 1;
+  pointer-events: none;
+  animation: float-up 1.6s ease-in-out infinite;
+}
+@keyframes float-up {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.pose {
+  transition: transform 0.3s var(--ease-pop);
+}
+.pose.lying {
+  transform: translate(4%, 40%) rotate(-90deg) scale(0.82);
+}
+/* 躺著睡時頭在左下，💤 跟著放在頭上 */
+.doing.by-head {
+  right: auto;
+  left: 0;
+  top: 38%;
+}
 .pet-btn {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   display: block;
   width: 100%;
   height: 100%;
@@ -448,7 +812,10 @@ onBeforeUnmount(() => {
     transition: none;
     animation: none;
   }
-  .furn.fresh {
+  .furn.fresh,
+  .furn.poke :deep(svg),
+  .doing,
+  .cloud {
     animation: none;
   }
 }

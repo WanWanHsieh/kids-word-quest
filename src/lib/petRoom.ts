@@ -1,6 +1,6 @@
 import type { PetState, PlacedFurniture, ProgressData } from './progressStorage'
 import type { FurnitureItem, ShopItem } from '@/types/pet'
-import { getItem, ROOM_RATIO } from '@/data/petRoom'
+import { FLOOR_TOP, getItem, PET_H, ROOM_RATIO } from '@/data/petRoom'
 
 /** 過關拿幾顆星：第一次 3 顆，重玩已經過關的單元 1 顆 */
 export function clearReward(prevStars: number | undefined): number {
@@ -140,4 +140,88 @@ export function previewLook(pet: PetState, item: ShopItem | undefined, at?: Spot
   else if (item.category === 'background') look.background = item.id
   else look.furniture.push(placeNew(item, at))
   return look
+}
+
+// ── 寵物跟家具玩（2026-12-23 使用者要求）──
+/** 寵物被拖到家具上時做的事；沒列到的家具開心跳一下 */
+export type PetAction = 'sleep' | 'sit' | 'roll' | 'eat' | 'read' | 'hug' | 'water' | 'hop'
+const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
+  bed: 'sleep',
+  sofa: 'sit',
+  rug: 'roll',
+  table: 'eat',
+  bookshelf: 'read',
+  bear: 'hug',
+  plant: 'water',
+}
+export function actionFor(item: FurnitureItem): PetAction {
+  return FURNITURE_ACTION[item.art] ?? 'hop'
+}
+
+export interface FurnitureSpot {
+  item: FurnitureItem
+  x: number
+  y: number
+}
+
+/** 家具在房間裡佔的範圍（房間 %）；地毯的 y 是中間，其他是底部 */
+function box(f: FurnitureSpot): { l: number; r: number; t: number; b: number } {
+  const hw = f.item.w / 2 / ROOM_RATIO
+  const rug = f.item.place === 'rug'
+  return {
+    l: f.x - hw,
+    r: f.x + hw,
+    t: rug ? f.y - f.item.h / 2 : f.y - f.item.h,
+    b: rug ? f.y + f.item.h / 2 : f.y,
+  }
+}
+
+/** 手指底下是哪件家具：疊在一起時拿畫在最前面的（越下面越前面，地毯最後） */
+export function furnitureAt(
+  list: readonly FurnitureSpot[],
+  x: number,
+  y: number,
+): FurnitureSpot | null {
+  let best: FurnitureSpot | null = null
+  let bestDepth = -1
+  for (const f of list) {
+    const b = box(f)
+    if (x < b.l || x > b.r || y < b.t || y > b.b) continue
+    const d = f.item.place === 'rug' ? 0 : 1 + f.y
+    if (d > bestDepth) {
+      best = f
+      bestDepth = d
+    }
+  }
+  return best
+}
+
+/** 寵物腳底能站的範圍：地板上、整隻在房間裡 */
+export function petSpot(x: number, y: number): { x: number; y: number } {
+  const half = (PET_H * (160 / 170)) / 2 / ROOM_RATIO
+  return {
+    x: Math.min(100 - half, Math.max(half, x)),
+    y: Math.min(99, Math.max(FLOOR_TOP + PET_H * 0.6, y)),
+  }
+}
+
+/** 寵物在這件家具玩的時候站哪裡（腳底，房間 %） */
+export function restSpot(f: FurnitureSpot): { x: number; y: number } {
+  const hw = f.item.w / 2 / ROOM_RATIO
+  const { h } = f.item
+  switch (f.item.art) {
+    case 'bed':
+      return petSpot(f.x - hw * 0.15, f.y - h * 0.3) // 躺在床墊上，頭靠左邊的枕頭
+    case 'sofa':
+      return petSpot(f.x, f.y - h * 0.25) // 坐在坐墊上
+    case 'rug':
+      return petSpot(f.x, f.y + h * 0.2)
+    case 'table':
+      return petSpot(f.x - hw * 0.7, f.y + 2) // 站在桌子旁邊
+    case 'bear':
+    case 'plant':
+      return petSpot(f.x + hw + 4, f.y + 1)
+    default:
+      return petSpot(f.x, f.y + 2) // 牆上的東西：站在下面
+  }
 }

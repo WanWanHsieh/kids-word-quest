@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProgress, migrate, starsFromRecords, VERSION } from './progressStorage'
 import {
+  actionFor,
+  furnitureAt,
+  petSpot,
+  restSpot,
   addStars,
   buyItem,
   clampSpot,
@@ -396,5 +400,40 @@ describe('寵物小屋清單', () => {
   it('四類都有商品，送的禮物在清單裡', () => {
     for (const c of CATEGORIES) expect(SHOP.some((i) => i.category === c.id)).toBe(true)
     expect(getItem(GIFT_ITEM_ID)).toBeDefined()
+  })
+})
+
+describe('寵物跟家具玩', () => {
+  const furn = (id: string, x?: number, y?: number) => {
+    const item = getItem(id)
+    if (item?.category !== 'furniture') throw new Error(id)
+    return { item, x: x ?? item.x, y: y ?? item.y }
+  }
+
+  it('床睡覺、桌子吃點心，沒列到的家具跳一下', () => {
+    expect(actionFor(furn('furn-bed').item)).toBe('sleep')
+    expect(actionFor(furn('furn-table').item)).toBe('eat')
+    expect(actionFor(furn('furn-rug').item)).toBe('roll')
+    expect(actionFor(furn('furn-lamp').item)).toBe('hop')
+  })
+
+  it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {
+    const rug = furn('furn-rug', 50, 90)
+    const bed = furn('furn-bed', 50, 96)
+    expect(furnitureAt([rug, bed], 50, 90)?.item.id).toBe('furn-bed')
+    expect(furnitureAt([bed, rug], 50, 90)?.item.id).toBe('furn-bed')
+    expect(furnitureAt([rug], 50, 90)?.item.id).toBe('furn-rug')
+    expect(furnitureAt([rug, bed], 5, 60)).toBeNull()
+  })
+
+  it('寵物站的位置都在地板上、不超出房間', () => {
+    for (const id of ['furn-bed', 'furn-bear', 'furn-clock', 'furn-table']) {
+      for (const x of [0, 50, 100]) {
+        const s = restSpot(furn(id, x))
+        expect(s).toEqual(petSpot(s.x, s.y))
+      }
+    }
+    expect(petSpot(-10, 10)).toEqual(petSpot(0, 0))
+    expect(petSpot(-10, 10).y).toBeGreaterThan(FLOOR_TOP)
   })
 })
