@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
             <div ref="blob" class="blob pic-blob" :class="{ tapped }">
               <WordPicture :pic="word.pic" />
             </div>
-            <div class="word">
+            <div class="word" :class="{ long: word.en.length > 10 }">
               <!-- KK 放在字母正下方，跟字母對齊置中（不算右邊的喇叭） -->
               <span class="en">
                 <span>{{ word.en }}</span>
@@ -332,6 +332,12 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 10px;
   flex-wrap: wrap;
+  /* 左邊補一塊跟喇叭一樣寬的空白，英文字才會在卡片正中間（KK、中文也一樣置中） */
+  padding-left: calc(0.715em + 10px);
+}
+/* 長單字（grandmother、police officers…）字小一點，喇叭才不會被擠到下一行 */
+.word.long {
+  font-size: clamp(28px, 8.4cqw, 40px);
 }
 .en {
   display: flex;
