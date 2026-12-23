@@ -16,6 +16,10 @@ export interface SpeechEngine {
   speak(text: string): Promise<SpeakOutcome>
   speakSequence(texts: readonly string[], onIndex: (index: number) => void): Promise<SpeakOutcome>
   stop(): void
+  /** 目前可以選的英文聲音（好聽的排前面） */
+  voices(): SpeechSynthesisVoice[]
+  /** 大人選的聲音（voiceURI）；null＝自動挑 */
+  setPreferredVoice(uri: string | null): void
 }
 
 /** 朗讀速度略慢，方便幼兒聽清（ui.md 第 9 節） */
@@ -30,16 +34,121 @@ function normalizeLang(lang: string): string {
   return lang.replace('_', '-').toLowerCase()
 }
 
-/** 選聲：en-US → en-GB → 任一 en-* */
+/**
+ * iPhone／iPad／Mac 內建的搞怪聲音和機器人腔聲音（lang 都是 en-US，常排在清單最前面）。
+ * 用名字的第一個詞比對，例如「Eddy (English (US))」→ eddy。
+ */
+const ODD_VOICES = new Set([
+  'albert',
+  'bad',
+  'bahh',
+  'bells',
+  'boing',
+  'bubbles',
+  'cellos',
+  'deranged',
+  'good',
+  'hysterical',
+  'jester',
+  'junior',
+  'organ',
+  'pipe',
+  'princess',
+  'ralph',
+  'fred',
+  'kathy',
+  'superstar',
+  'trinoids',
+  'whisper',
+  'wobble',
+  'zarvox',
+  // iOS 17 起的 Eloquence 聲音，聽起來像舊式機器人
+  'eddy',
+  'flo',
+  'grandma',
+  'grandpa',
+  'reed',
+  'rocko',
+  'sandy',
+  'shelley',
+])
+
+/** 聽起來自然、適合小孩的美式聲音（各平台常見的） */
+const NICE_VOICES = new Set([
+  'samantha',
+  'ava',
+  'allison',
+  'susan',
+  'zoe',
+  'nicky',
+  'evan',
+  'nathan',
+  'tom',
+  'joelle',
+  'noelle',
+  'aria',
+  'jenny',
+  'ana',
+  'michelle',
+])
+
+function firstWord(name: string): string {
+  return (name.trim().split(/[\s(]/)[0] ?? '').toLowerCase()
+}
+
+function isEnglish(v: SpeechSynthesisVoice): boolean {
+  return normalizeLang(v.lang).startsWith('en')
+}
+
+export function isOddVoice(v: SpeechSynthesisVoice): boolean {
+  return ODD_VOICES.has(firstWord(v.name ?? ''))
+}
+
+/** 分數越高越好：高品質版 > 常見好聽的名字 > 美式 > 英式 */
+function voiceScore(v: SpeechSynthesisVoice): number {
+  const name = `${v.name ?? ''} ${v.voiceURI ?? ''}`.toLowerCase()
+  const lang = normalizeLang(v.lang)
+  let score = 0
+  if (name.includes('premium')) score += 40
+  else if (name.includes('enhanced')) score += 30
+  else if (/natural|neural|online/.test(name)) score += 30
+  else if (name.includes('google')) score += 20
+  if (NICE_VOICES.has(firstWord(v.name ?? ''))) score += 15
+  if (lang === 'en-us') score += 10
+  else if (lang === 'en-gb') score += 5
+  return score
+}
+
+/** 可以選的英文聲音：拿掉搞怪聲音，好聽的排前面（同分照原順序） */
+export function listEnglishVoices(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
+  const seen = new Set<string>()
+  return voices
+    .filter((v) => isEnglish(v) && !isOddVoice(v))
+    .filter((v) => {
+      const key = v.voiceURI || v.name
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .map((v, i) => ({ v, i, s: voiceScore(v) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.v)
+}
+
+/**
+ * 選聲：大人在設定選過的聲音 → 清單裡最好聽的 → 都是搞怪聲音時才退而求其次。
+ * preferred 是 voiceURI；找不到（換了裝置、聲音被刪）就自動挑。
+ */
 export function pickEnglishVoice(
   voices: readonly SpeechSynthesisVoice[],
+  preferred?: string | null,
 ): SpeechSynthesisVoice | undefined {
-  const english = voices.filter((v) => normalizeLang(v.lang).startsWith('en'))
-  return (
-    english.find((v) => normalizeLang(v.lang) === 'en-us') ??
-    english.find((v) => normalizeLang(v.lang) === 'en-gb') ??
-    english[0]
-  )
+  const usable = listEnglishVoices(voices)
+  if (preferred) {
+    const chosen = usable.find((v) => (v.voiceURI || v.name) === preferred)
+    if (chosen) return chosen
+  }
+  return usable[0] ?? voices.find(isEnglish)
 }
 
 export function createSpeechEngine(env: SpeechEnv = {}): SpeechEngine {
@@ -49,6 +158,7 @@ export function createSpeechEngine(env: SpeechEnv = {}): SpeechEngine {
   const pending = new Set<(outcome: SpeakOutcome) => void>()
   /** 保留 utterance 參照直到結束，避免 Chrome 回收 utterance 導致 onend 不觸發 */
   const active = new Set<SpeechSynthesisUtterance>()
+  let preferred: string | null = null
 
   function getSynth(): SpeechSynthesis | null {
     if (env.synth !== undefined) return env.synth
@@ -146,7 +256,7 @@ export function createSpeechEngine(env: SpeechEnv = {}): SpeechEngine {
 
       try {
         const u = new Utterance(text)
-        const voice = pickEnglishVoice(getVoices(synth))
+        const voice = pickEnglishVoice(getVoices(synth), preferred)
         if (voice) u.voice = voice
         u.lang = voice?.lang ?? 'en-US'
         u.rate = SPEECH_RATE
@@ -209,5 +319,14 @@ export function createSpeechEngine(env: SpeechEnv = {}): SpeechEngine {
     begin(getSynth())
   }
 
-  return { detect, speak, speakSequence, stop }
+  function voices(): SpeechSynthesisVoice[] {
+    const synth = getSynth()
+    return synth ? listEnglishVoices(getVoices(synth)) : []
+  }
+
+  function setPreferredVoice(uri: string | null): void {
+    preferred = uri
+  }
+
+  return { detect, speak, speakSequence, stop, voices, setPreferredVoice }
 }

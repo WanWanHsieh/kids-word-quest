@@ -3,6 +3,7 @@ import {
   NOT_STARTED_MS,
   SPEECH_RATE,
   createSpeechEngine,
+  listEnglishVoices,
   pickEnglishVoice,
   type SpeechEnv,
 } from './speechEngine'
@@ -81,6 +82,51 @@ describe('pickEnglishVoice', () => {
     expect(pickEnglishVoice([voice('en-AU'), voice('en-GB'), voice('en-US')])?.lang).toBe('en-US')
     expect(pickEnglishVoice([voice('zh-TW'), voice('en-AU'), voice('en-GB')])?.lang).toBe('en-GB')
     expect(pickEnglishVoice([voice('zh-TW'), voice('en-AU')])?.lang).toBe('en-AU')
+  })
+
+  it('跳過 iPad 的搞怪聲音和機器人腔，改挑好聽的', () => {
+    const list = [
+      voice('en-US', 'Albert'),
+      voice('en-US', 'Bad News'),
+      voice('en-US', 'Eddy (English (US))'),
+      voice('en-US', 'Fred'),
+      voice('en-US', 'Samantha'),
+    ]
+    expect(pickEnglishVoice(list)?.name).toBe('Samantha')
+    expect(listEnglishVoices(list).map((v) => v.name)).toEqual(['Samantha'])
+  })
+
+  it('高品質版排在一般版前面；美式排在英式前面', () => {
+    const list = [
+      voice('en-GB', 'Daniel'),
+      voice('en-US', 'Samantha'),
+      voice('en-US', 'Ava (Enhanced)'),
+      voice('en-US', 'Zoe (Premium)'),
+    ]
+    expect(listEnglishVoices(list).map((v) => v.name)).toEqual([
+      'Zoe (Premium)',
+      'Ava (Enhanced)',
+      'Samantha',
+      'Daniel',
+    ])
+  })
+
+  it('大人選過的聲音優先；找不到就自動挑', () => {
+    const list = [voice('en-US', 'Samantha'), voice('en-GB', 'Daniel')]
+    expect(pickEnglishVoice(list, 'Daniel')?.name).toBe('Daniel')
+    expect(pickEnglishVoice(list, 'Gone')?.name).toBe('Samantha')
+    // 搞怪聲音就算被記住也不會選到
+    expect(pickEnglishVoice([...list, voice('en-US', 'Bells')], 'Bells')?.name).toBe('Samantha')
+  })
+
+  it('只有搞怪聲音時，退而求其次照樣念', () => {
+    expect(pickEnglishVoice([voice('zh-TW'), voice('en-US', 'Albert')])?.name).toBe('Albert')
+  })
+
+  it('同一個聲音重複出現只列一次', () => {
+    expect(
+      listEnglishVoices([voice('en-US', 'Samantha'), voice('en-US', 'Samantha')]),
+    ).toHaveLength(1)
   })
 
   it('支援 Android 的 en_US 寫法；沒有英文語音回 undefined', () => {

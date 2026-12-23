@@ -15,11 +15,46 @@ import {
   type ParsedBackup,
 } from '@/lib/backup'
 import { sfx } from '@/lib/sfx'
+import { useSpeech } from '@/composables/useSpeech'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 
 // 設定：音效開關、備份紀錄、從檔案還原（給大人用，還原前一定先確認）
 const emit = defineEmits<{ close: []; backedUp: [] }>()
 const progress = useProgressStore()
+const speech = useSpeech()
+
+// 英文聲音：iPad 清單裡有搞怪聲音，讓大人自己挑一個聽起來順的
+const voiceList = ref<SpeechSynthesisVoice[]>(speech.voices())
+const voiceValue = computed(() => {
+  const id = speech.voiceId.value
+  return id && voiceList.value.some((v) => voiceKey(v) === id) ? id : ''
+})
+let voiceTimer: ReturnType<typeof setInterval> | undefined
+
+function voiceKey(v: SpeechSynthesisVoice): string {
+  return v.voiceURI || v.name
+}
+
+/** 「Samantha (English (US))」「Microsoft Zira - English (United States)」→「Samantha · US」 */
+function voiceLabel(v: SpeechSynthesisVoice): string {
+  const name = v.name.replace(/\s*(-\s*English|\(English).*$/i, '').trim()
+  const region = v.lang.replace('_', '-').split('-')[1]?.toUpperCase()
+  return region ? `${name} · ${region}` : name
+}
+
+function refreshVoices(): void {
+  voiceList.value = speech.voices()
+}
+
+function onVoice(e: Event): void {
+  const id = (e.target as HTMLSelectElement).value
+  speech.setVoice(id || null)
+  tryVoice()
+}
+
+function tryVoice(): void {
+  void speech.speak('Hello! Apple, banana, pencil case.')
+}
 
 const last = ref(loadLastBackup())
 const lastDays = computed(() => daysSince(last.value))
@@ -110,8 +145,20 @@ watch(pending, () => nextTick(() => panel.value?.focus()))
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   panel.value?.focus()
+  // iPad 的聲音清單常常晚一點才載好
+  if (voiceList.value.length === 0) {
+    let tries = 0
+    voiceTimer = setInterval(() => {
+      refreshVoices()
+      if (voiceList.value.length > 0 || ++tries >= 8) clearInterval(voiceTimer)
+    }, 250)
+  }
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  clearInterval(voiceTimer)
+  speech.stop()
+})
 </script>
 
 <template>
@@ -180,6 +227,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               zy="ㄍㄨㄢ"
             /><ZhuyinText v-else text="開" zy="ㄎㄞ" />
           </button>
+
+          <div v-if="voiceList.length > 0" class="voice">
+            <label class="voice-title" for="voice-select">
+              <ZhuyinText text="英文聲音" zy="ㄧㄥ ㄨㄣˊ ㄕㄥ ㄧㄣ" />
+            </label>
+            <div class="voice-row">
+              <select id="voice-select" class="voice-select" :value="voiceValue" @change="onVoice">
+                <option value="">⭐ Auto</option>
+                <option v-for="v in voiceList" :key="voiceKey(v)" :value="voiceKey(v)">
+                  {{ voiceLabel(v) }}
+                </option>
+              </select>
+              <button class="btn btn-secondary try" aria-label="試聽英文聲音" @click="tryVoice">
+                <span aria-hidden="true">🔊</span>
+                <ZhuyinText text="試聽" zy="ㄕˋ ㄊㄧㄥ" />
+              </button>
+            </div>
+          </div>
 
           <button class="btn btn-primary" :disabled="busy" @click="backup">
             <span aria-hidden="true">💾</span>
@@ -317,5 +382,39 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .close {
   margin-top: 4px;
+}
+.voice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.voice-title {
+  font-size: 20px;
+}
+.voice-row {
+  display: flex;
+  gap: 8px;
+}
+.voice-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0 14px;
+  border: 3px solid var(--line, #d8d0e8);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+}
+.voice-select:focus-visible {
+  outline: 4px solid var(--plate-violet);
+  outline-offset: 2px;
+}
+.body .btn.try {
+  width: auto;
+  flex: none;
+  padding: 0 16px;
+  font-size: 21px;
 }
 </style>
