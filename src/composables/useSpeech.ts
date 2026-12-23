@@ -15,8 +15,6 @@ export function useSpeech() {
     status,
     ready: () => detecting,
     speak: (text: string) => engine.speak(text),
-    speakSequence: (texts: readonly string[], onIndex: (index: number) => void) =>
-      engine.speakSequence(texts, onIndex),
     stop: () => engine.stop(),
   }
 }
