@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import type { ItemCategory, ShopItem } from '@/types/pet'
 import { CATEGORIES, SHOP } from '@/data/petRoom'
-import { isEquipped, shortBy } from '@/lib/petRoom'
+import { isEquipped, shortBy, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
@@ -13,8 +13,9 @@ import FurnitureArt from './FurnitureArt.vue'
 // 星星商店：分四類；點一下先試穿／預覽（selected），再按下面的按鈕買或穿上
 const selected = defineModel<ShopItem | undefined>('selected')
 /** 新家具擺在房間的哪附近（目前畫面中間，房間寬度 %） */
-const props = defineProps<{ at?: number }>()
-const spot = (): { x: number } | undefined => (props.at === undefined ? undefined : { x: props.at })
+// at：買下或擺出家具時放哪裡（畫面中間，或試擺時拖到的位置）
+const props = defineProps<{ at?: Spot }>()
+const spot = (): Spot | undefined => props.at
 const progress = useProgressStore()
 
 const tab = ref<ItemCategory>('hat')

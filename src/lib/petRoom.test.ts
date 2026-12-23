@@ -211,6 +211,20 @@ describe('孵蛋與打扮', () => {
     expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-clock'])
   })
 
+  it('試擺時拖到的位置，買下後就放在那裡', () => {
+    const d = emptyProgress()
+    addStars(d, 30)
+    hatchPet(d, 'dino', '豆豆')
+    const pet = d.pet
+    if (!pet) throw new Error('應該已經孵出寵物')
+    const spot = { x: 30, y: 40 }
+    const look = previewLook(pet, item('furn-bear'), spot)
+    expect(look.furniture.find((f) => f.id === 'furn-bear')).toEqual({ id: 'furn-bear', ...spot })
+    buyItem(d, item('furn-bear'))
+    equip(d, item('furn-bear'), spot)
+    expect(d.pet?.furniture.find((f) => f.id === 'furn-bear')).toEqual({ id: 'furn-bear', ...spot })
+  })
+
   it('家具可以放任何地方，但整件不出房間', () => {
     const sofa = clampSpot(furn('furn-sofa'), -20, 10)
     expect(sofa.y).toBeLessThan(FLOOR_TOP)

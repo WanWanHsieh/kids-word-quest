@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ShopItem } from '@/types/pet'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES } from '@/data/petRoom'
-import { previewLook } from '@/lib/petRoom'
+import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -23,9 +23,24 @@ const nameZy = computed(() => PET_NAMES.find((n) => n.text === pet.value?.name)?
 const selected = ref<ShopItem | undefined>()
 /** 目前畫面中間在房間的哪裡（房間寬度 %）：試擺、新買的家具放這附近 */
 const viewX = ref(50)
-const look = computed(() =>
-  pet.value ? previewLook(pet.value, selected.value, { x: viewX.value }) : null,
-)
+/** 試擺中的家具被拖到哪裡（換選別的就作廢）；買下時就放在這裡 */
+const trySpot = ref<{ id: string; x: number; y: number } | null>(null)
+watch(selected, () => (trySpot.value = null))
+const at = computed<Spot>(() => {
+  const t = trySpot.value
+  return t && t.id === selected.value?.id ? { x: t.x, y: t.y } : { x: viewX.value }
+})
+const look = computed(() => (pet.value ? previewLook(pet.value, selected.value, at.value) : null))
+/** 擺出來的家具，加上正在試擺的那件，都可以拖 */
+const movable = computed(() => {
+  const ids = pet.value?.furniture.map((f) => f.id) ?? []
+  const s = selected.value
+  return s?.category === 'furniture' && !ids.includes(s.id) ? [...ids, s.id] : ids
+})
+function onPlace(id: string, x: number, y: number): void {
+  if (pet.value?.furniture.some((f) => f.id === id)) progress.placeFurniture(id, x, y)
+  else trySpot.value = { id, x, y }
+}
 
 // 商店平常收起來，房間才大；點「商店」從下面滑上來
 const shopOpen = ref(false)
@@ -96,16 +111,16 @@ onBeforeUnmount(() => clearTimeout(timer))
         :look="look"
         :hop="hop"
         :saying="saying"
-        :movable="pet.furniture.map((f) => f.id)"
+        :movable="movable"
         @tap-pet="say"
-        @place="progress.placeFurniture"
+        @place="onPlace"
         @view="viewX = $event"
       />
       <div v-if="shopOpen" class="drawer">
         <button class="round-btn close" type="button" aria-label="收起商店" @click="closeShop">
           ✕
         </button>
-        <PetShop v-model:selected="selected" class="shop-panel" :at="viewX" />
+        <PetShop v-model:selected="selected" class="shop-panel" :at="at" />
       </div>
       <button v-else class="btn btn-primary shop-btn" type="button" @click="openShop">
         <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />

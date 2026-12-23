@@ -78,9 +78,13 @@ export function clampSpot(item: FurnitureItem, x: number, y: number): { x: numbe
   return { x: clamp(x, half, 100 - half), y: clamp(y, item.h + 1, 99) }
 }
 
-/** 家具第一次擺出來的位置；at 有給 x 時放在那附近（例如畫面正中間） */
-function placeNew(item: FurnitureItem, at?: { x: number }): PlacedFurniture {
-  return { id: item.id, ...clampSpot(item, at?.x ?? item.x, item.y) }
+/** 家具擺出來時放哪裡：at 有給就放那裡（畫面正中間，或試擺時拖到的位置），沒給 y 用預設高度 */
+export interface Spot {
+  x: number
+  y?: number
+}
+function placeNew(item: FurnitureItem, at?: Spot): PlacedFurniture {
+  return { id: item.id, ...clampSpot(item, at?.x ?? item.x, at?.y ?? item.y) }
 }
 
 /** 拖曳家具：移到新位置（會限制在能放的地方），並移到同一層最前面 */
@@ -93,7 +97,7 @@ export function moveFurniture(data: ProgressData, id: string, x: number, y: numb
 }
 
 /** 穿上／脫下、擺出來／收起來（切換）；沒買過的不能用。回傳切換後是不是在用 */
-export function equip(data: ProgressData, item: ShopItem, at?: { x: number }): boolean {
+export function equip(data: ProgressData, item: ShopItem, at?: Spot): boolean {
   const pet = data.pet
   if (!pet || !data.owned.includes(item.id)) return false
   const on = !isEquipped(pet, item)
@@ -128,11 +132,7 @@ function wearOutfit(outfits: readonly string[], item: ShopItem, on: boolean): st
 }
 
 /** 試穿：把選中的商品疊在目前的樣子上（不存檔） */
-export function previewLook(
-  pet: PetState,
-  item: ShopItem | undefined,
-  at?: { x: number },
-): PetState {
+export function previewLook(pet: PetState, item: ShopItem | undefined, at?: Spot): PetState {
   if (!item || isEquipped(pet, item)) return pet
   const look = { ...pet, furniture: [...pet.furniture] }
   if (item.category === 'hat') look.hat = item.id

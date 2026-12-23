@@ -10,6 +10,7 @@ import {
   moveFurniture,
   hatchPet,
   type BuyResult,
+  type Spot,
 } from '@/lib/petRoom'
 import type { ShopItem } from '@/types/pet'
 
@@ -66,8 +67,8 @@ export const useProgressStore = defineStore('progress', () => {
     hatchPet(data.value, kind, name, gift)
   }
 
-  /** at：家具第一次擺出來時放在哪附近（房間寬度 %） */
-  function toggleItem(item: ShopItem, at?: { x: number }): boolean {
+  /** at：家具擺出來時放哪裡（房間 %） */
+  function toggleItem(item: ShopItem, at?: Spot): boolean {
     return equip(data.value, item, at)
   }
 
