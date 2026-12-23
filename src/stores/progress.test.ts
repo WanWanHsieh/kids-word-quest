@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
 import tep02 from '@/data/books/tep02'
 import { migrate, STORAGE_KEY } from '@/lib/progressStorage'
+import { addDays, dayKey } from '@/lib/review'
 import { unitStates, useProgressStore } from './progress'
 
 describe('關卡狀態', () => {
@@ -35,6 +37,33 @@ describe('進度儲存', () => {
     await Promise.resolve()
     expect(localStorage.getItem(STORAGE_KEY)).toContain('"wallet":4')
     expect(localStorage.getItem(STORAGE_KEY)).toContain('day-1')
+  })
+
+  it('間隔複習：舊紀錄打開時補排程並存起來；過關排到明天；複習答對往後排', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 4,
+        books: { tep02: { 'day-1': { stars: 3, mistakes: [], plays: 1 } } },
+      }),
+    )
+    const p = useProgressStore()
+    const tomorrow = addDays(dayKey(), 1)
+    const day1 = tep02.units[0]!.words.map((w) => w.id)
+    expect(day1.every((id) => p.scheduleOf('tep02')[id]?.due === tomorrow)).toBe(true)
+    // 補的排程要馬上存起來，不然明天打開又會重排到「明天」
+    await nextTick()
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+    expect(saved.schedule.tep02[day1[0]!]).toEqual({ step: 0, due: tomorrow })
+
+    p.completeUnit('tep02', 'day-2', [])
+    const day2 = tep02.units[1]!.words.map((w) => w.id)
+    expect(day2.every((id) => p.scheduleOf('tep02')[id]?.step === 0)).toBe(true)
+
+    // 到期了才複習
+    p.scheduleOf('tep02')[day1[0]!]!.due = dayKey()
+    p.completeReview('tep02', [day1[0]!], [])
+    expect(p.scheduleOf('tep02')[day1[0]!]).toEqual({ step: 1, due: addDays(dayKey(), 3) })
   })
 
   it('第一次過關錢包加 3、重玩加 1；地圖總星數不變', () => {

@@ -23,7 +23,14 @@ export function useUnit(bookId: MaybeRefOrGetter<string>, unitId: MaybeRefOrGett
   const unit = computed(() => {
     const b = book.value
     if (!b) return undefined
-    return isReview.value ? buildReviewUnit(b, progress.recordsOf(b.id)) : b.units[unitIndex.value]
+    return isReview.value
+      ? buildReviewUnit(
+          b,
+          progress.recordsOf(b.id),
+          progress.scheduleOf(b.id),
+          session.reviewDay || undefined,
+        )
+      : b.units[unitIndex.value]
   })
 
   /** 直接打開網址（沒從地圖進來）時，補建這一關的遊玩順序 */

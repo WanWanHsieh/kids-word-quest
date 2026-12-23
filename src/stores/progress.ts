@@ -18,7 +18,9 @@ import {
   type Spot,
 } from '@/lib/petRoom'
 import type { ShopItem } from '@/types/pet'
-import { applyReview, type ReviewOutcome } from '@/lib/review'
+import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
+import { getBook, getBooks } from '@/data/books'
+import type { ReviewSchedule } from '@/lib/progressStorage'
 
 /** 複習完給幾顆星（給少一點，免得故意答錯來刷星星） */
 export const REVIEW_STARS = 1
@@ -41,7 +43,22 @@ export function unitStates(book: Book, records: Record<string, UnitRecord> = {})
 export const useProgressStore = defineStore('progress', () => {
   const data = ref(loadProgress())
 
+  /** 這本書的間隔複習排程（只讀；畫面的 computed 會呼叫，不能在這裡改資料） */
+  function scheduleOf(bookId: string): ReviewSchedule {
+    return data.value.schedule[bookId] ?? {}
+  }
+  /** 要改排程時用：沒有就建一個 */
+  function scheduleFor(bookId: string): ReviewSchedule {
+    return (data.value.schedule[bookId] ??= {})
+  }
+  /** 過關的字還沒排複習的補排（舊紀錄、還原舊備份、剛過關都會走這裡） */
+  function seedAll(): void {
+    for (const b of getBooks()) seedSchedule(b, recordsOf(b.id), scheduleFor(b.id))
+  }
+
   watch(data, (v) => saveProgress(v), { deep: true })
+  // 補排程要在 watch 之後，才會存起來（不然每天打開都重排到「明天」，永遠不會到期）
+  seedAll()
 
   function recordsOf(bookId: string): Record<string, UnitRecord> {
     return data.value.books[bookId] ?? {}
@@ -65,6 +82,8 @@ export const useProgressStore = defineStore('progress', () => {
       plays: (prev?.plays ?? 0) + 1,
     }
     addStars(data.value, gained)
+    const b = getBook(bookId)
+    if (b) seedSchedule(b, book, scheduleFor(bookId))
     return gained
   }
 
@@ -74,7 +93,12 @@ export const useProgressStore = defineStore('progress', () => {
     practiced: readonly string[],
     missed: readonly string[],
   ): ReviewOutcome {
-    const out = applyReview((data.value.books[bookId] ??= {}), practiced, missed)
+    const out = applyReview(
+      (data.value.books[bookId] ??= {}),
+      practiced,
+      missed,
+      scheduleFor(bookId),
+    )
     addStars(data.value, REVIEW_STARS)
     return out
   }
@@ -100,6 +124,7 @@ export const useProgressStore = defineStore('progress', () => {
   /** 用備份換掉目前的紀錄（備份已經過 migrate 整理） */
   function restore(next: ProgressData): void {
     data.value = next
+    seedAll()
   }
 
   function toggleMuted(): void {
@@ -109,6 +134,7 @@ export const useProgressStore = defineStore('progress', () => {
   return {
     data,
     recordsOf,
+    scheduleOf,
     totalStars,
     completeUnit,
     completeReview,

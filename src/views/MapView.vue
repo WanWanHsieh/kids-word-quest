@@ -14,7 +14,7 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
-import { buildReviewUnit, pendingReview, REVIEW_UNIT_ID } from '@/lib/review'
+import { buildReviewUnit, dayKey, pendingReview, REVIEW_SIZE, REVIEW_UNIT_ID } from '@/lib/review'
 import { loadLastBackup, needsBackup } from '@/lib/backup'
 import SettingsPanel from '@/components/SettingsPanel.vue'
 
@@ -42,9 +42,19 @@ const myHat = computed(() => {
   return it?.category === 'hat' ? it : undefined
 })
 const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
-// 複習島：有答錯過的字才出現，數字是還要複習幾個字
+// 複習島：數字是今天要複習幾個字（答錯的＋排程到期的）。一次最多複習 REVIEW_SIZE 個，
+// 數字也最多顯示這麼多，免得看到很大的數字有壓力（2026-12-23 使用者決定）
 const reviewCount = computed(() =>
-  book.value ? pendingReview(book.value, progress.recordsOf(book.value.id)).length : 0,
+  book.value
+    ? Math.min(
+        REVIEW_SIZE,
+        pendingReview(
+          book.value,
+          progress.recordsOf(book.value.id),
+          progress.scheduleOf(book.value.id),
+        ).length,
+      )
+    : 0,
 )
 // 設定（音效、備份、還原）；超過 7 天沒備份，設定按鈕上有提醒
 const settingsOpen = ref(false)
@@ -71,8 +81,10 @@ const reviewHint = ref(false)
 let hintTimer = 0
 async function goReview(ev: Event): Promise<void> {
   const b = book.value
-  const unit = b && buildReviewUnit(b, progress.recordsOf(b.id))
+  const today = dayKey()
+  const unit = b && buildReviewUnit(b, progress.recordsOf(b.id), progress.scheduleOf(b.id), today)
   if (!b) return
+  session.reviewDay = today
   if (!unit) {
     sfx.lock()
     reviewHint.value = true

@@ -14,6 +14,11 @@ export const useSessionStore = defineStore('session', () => {
   const gained = ref(0)
   /** 複習島這次的結果（學會了／再練練） */
   const review = ref<ReviewOutcome | null>(null)
+  /**
+   * 從地圖按進複習島的那天（YYYY-MM-DD）。學習卡、遊戲、獎勵都用這天挑字，
+   * 玩到跨過午夜也是同一批字（不然沒練到的字會被當成答對往後排）
+   */
+  const reviewDay = ref('')
 
   function start(book: string, unit: string, games: readonly string[]): void {
     bookId.value = book
@@ -32,5 +37,16 @@ export const useSessionStore = defineStore('session', () => {
     return i >= 0 ? queue.value[i + 1] : undefined
   }
 
-  return { bookId, unitId, queue, mistakes, recorded, gained, review, start, finishGame }
+  return {
+    bookId,
+    unitId,
+    queue,
+    mistakes,
+    recorded,
+    gained,
+    review,
+    reviewDay,
+    start,
+    finishGame,
+  }
 })

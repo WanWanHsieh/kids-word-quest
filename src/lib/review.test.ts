@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest'
 import tep02 from '@/data/books/tep02'
 import { buildRounds } from '@/games/listen-pick/rounds'
 import { gamesForUnit } from '@/games'
-import type { UnitRecord } from './progressStorage'
-import { applyReview, buildReviewUnit, pendingReview, REVIEW_SIZE } from './review'
+import { migrate, type ReviewSchedule, type UnitRecord } from './progressStorage'
+import {
+  addDays,
+  applyReview,
+  buildReviewUnit,
+  dayKey,
+  NEW_PER_DAY,
+  pendingReview,
+  REVIEW_SIZE,
+  seedSchedule,
+} from './review'
 
 const day = (i: number) => tep02.units[i]!
 const ids = (i: number) => day(i).words.map((w) => w.id)
@@ -115,5 +124,108 @@ describe('複習完', () => {
     const records = { [day(0).id]: rec([a[0]!, a[1]!]) }
     applyReview(records, [a[0]!], [])
     expect(records[day(0).id]!.mistakes).toEqual([a[1]])
+  })
+})
+
+describe('間隔複習', () => {
+  const TODAY = '2026-12-23'
+
+  it('日期：本機日期、跨月跨年都對', () => {
+    expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05')
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02')
+    expect(addDays('2027-02-28', 1)).toBe('2027-03-01')
+  })
+
+  it('補排程：過關的字從明天起每天最多 5 個，沒過關的不排，已排的不動', () => {
+    const records = { [day(0).id]: rec([]), [day(1).id]: rec([]), [day(2).id]: rec([], 0) }
+    const schedule: ReviewSchedule = { [ids(1)[0]!]: { step: 2, due: '2027-01-01' } }
+    seedSchedule(tep02, records, schedule, TODAY)
+    const seeded = [...ids(0), ...ids(1).slice(1)]
+    seeded.forEach((id, i) => {
+      expect(schedule[id]).toEqual({
+        step: 0,
+        due: addDays(TODAY, 1 + Math.floor(i / NEW_PER_DAY)),
+      })
+    })
+    expect(schedule[ids(1)[0]!]).toEqual({ step: 2, due: '2027-01-01' })
+    expect(ids(2).some((id) => schedule[id])).toBe(false)
+  })
+
+  it('到期才出題；答錯過的字排在前面', () => {
+    const records = { [day(0).id]: rec([ids(0)[3]!]) }
+    const schedule: ReviewSchedule = {}
+    seedSchedule(tep02, records, schedule, TODAY)
+    // 今天還沒有到期的：只有錯字
+    expect(pendingReview(tep02, records, schedule, TODAY).map((w) => w.id)).toEqual([ids(0)[3]])
+    // 明天：錯字先，再來是到期的其他字
+    const tomorrow = pendingReview(tep02, records, schedule, addDays(TODAY, 1)).map((w) => w.id)
+    expect(tomorrow[0]).toBe(ids(0)[3])
+    expect(tomorrow).toHaveLength(ids(0).length)
+  })
+
+  it('答對往後排 3、7、14、30 天，第 5 次答對就記住了；答錯從頭隔天再來', () => {
+    const w = ids(0)[0]!
+    const records = { [day(0).id]: rec([]) }
+    const schedule: ReviewSchedule = { [w]: { step: 0, due: TODAY } }
+    let t = TODAY
+    for (const gap of [3, 7, 14, 30]) {
+      applyReview(records, [w], [], schedule, t)
+      expect(schedule[w]!.due).toBe(addDays(t, gap))
+      t = schedule[w]!.due
+    }
+    applyReview(records, [w], [], schedule, t)
+    expect(schedule[w]).toEqual({ step: 5, due: '' })
+    expect(pendingReview(tep02, records, schedule, addDays(t, 400))).toEqual([])
+
+    schedule[w] = { step: 3, due: TODAY }
+    applyReview(records, [w], [w], schedule, TODAY)
+    expect(schedule[w]).toEqual({ step: 0, due: addDays(TODAY, 1) })
+  })
+
+  it('今天答錯、再答對：只拿掉錯字，還是明天複習', () => {
+    const w = ids(0)[0]!
+    const records = { [day(0).id]: rec([w]) }
+    const schedule: ReviewSchedule = { [w]: { step: 2, due: TODAY } }
+    applyReview(records, [w], [w], schedule, TODAY)
+    expect(records[day(0).id]!.mistakes).toEqual([w])
+    expect(schedule[w]).toEqual({ step: 0, due: addDays(TODAY, 1) })
+    applyReview(records, [w], [], schedule, TODAY)
+    expect(records[day(0).id]!.mistakes).toEqual([])
+    expect(schedule[w]).toEqual({ step: 0, due: addDays(TODAY, 1) })
+  })
+
+  it('日期被調到很遠的未來排的字，拉回最晚 30 天後', () => {
+    const schedule: ReviewSchedule = { x: { step: 1, due: '2099-01-01' } }
+    seedSchedule(tep02, {}, schedule, TODAY)
+    expect(schedule.x!.due).toBe(addDays(TODAY, 30))
+  })
+
+  it('存檔：排程裡的 __proto__ 不收', () => {
+    const out = migrate(
+      JSON.parse(
+        '{"version":5,"schedule":{"__proto__":{"a":{"step":1,"due":"2027-01-01"}},' +
+          '"tep02":{"__proto__":{"step":1,"due":"2027-01-01"},"b":{"step":0,"due":"2027-01-02"}}}}',
+      ),
+    ).schedule
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+    expect(Object.keys(out)).toEqual(['tep02'])
+    expect(Object.getPrototypeOf(out.tep02)).toBe(Object.prototype)
+    expect(Object.keys(out.tep02!)).toEqual(['b'])
+  })
+
+  it('存檔：舊版沒有排程是空的；壞掉的排程丟掉', () => {
+    expect(migrate({ version: 4, books: {} }).schedule).toEqual({})
+    const out = migrate({
+      version: 5,
+      schedule: {
+        tep02: {
+          a: { step: 1, due: '2027-01-01' },
+          b: { step: 9, due: 'x' },
+          c: { step: 1, due: 'tomorrow' },
+          d: { step: -1, due: '2027-01-01' },
+        },
+      },
+    }).schedule
+    expect(out).toEqual({ tep02: { a: { step: 1, due: '2027-01-01' }, b: { step: 5, due: '' } } })
   })
 })

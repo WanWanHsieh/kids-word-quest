@@ -2,7 +2,7 @@ import { getItem } from '@/data/petRoom'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 4
+export const VERSION = 5
 
 export interface UnitRecord {
   stars: number
@@ -10,6 +10,20 @@ export interface UnitRecord {
   mistakes: string[]
   plays: number
 }
+
+/**
+ * 間隔複習（v5，2026-12-23）：一個字的複習排程。
+ * step：已經複習答對幾次；due：下次該複習的日期（YYYY-MM-DD，本機日期）。
+ * step 到 REVIEW_INTERVALS 的長度就算記住了，due 是空字串
+ */
+export interface ReviewEntry {
+  step: number
+  due: string
+}
+/** 一本書裡每個字的排程：schedule[wordId] */
+export type ReviewSchedule = Record<string, ReviewEntry>
+/** 每次答對後隔幾天再複習（第 1 次是過關後隔天） */
+export const REVIEW_INTERVALS = [1, 3, 7, 14, 30] as const
 
 /** 擺出來的家具和它的位置（x：房間寬度 %，y：房間高度 %，物品底部中央） */
 export interface PlacedFurniture {
@@ -44,10 +58,21 @@ export interface ProgressData {
   /** 買過的商品 id */
   owned: string[]
   pet: PetState | null
+  /** 間隔複習排程：schedule[bookId][wordId]（v5 起） */
+  schedule: Record<string, ReviewSchedule>
 }
 
 export function emptyProgress(): ProgressData {
-  return { version: VERSION, books: {}, muted: false, wallet: 0, earned: 0, owned: [], pet: null }
+  return {
+    version: VERSION,
+    books: {},
+    muted: false,
+    wallet: 0,
+    earned: 0,
+    owned: [],
+    pet: null,
+    schedule: {},
+  }
 }
 
 /** 從過關紀錄換算拿過的星星：第一次過關 3 顆，之後每重玩一次 1 顆（v1 → v2 用） */
@@ -128,7 +153,29 @@ export function migrate(raw: unknown): ProgressData {
   data.earned = Math.max(isV1 ? fromRecords : (count(raw.earned) ?? 0), data.wallet)
   data.owned = strings(raw.owned)
   data.pet = migratePet(raw.pet)
+  // v4 以前沒有排程：留空，由 progress store 依過關紀錄補排（要用到書的單字表）
+  data.schedule = migrateSchedule(raw.schedule)
   return data
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
+
+function migrateSchedule(raw: unknown): Record<string, ReviewSchedule> {
+  const out: Record<string, ReviewSchedule> = {}
+  if (!isRecord(raw)) return out
+  for (const [bookId, words] of Object.entries(raw)) {
+    if (!isRecord(words) || bookId === '__proto__') continue
+    const book: ReviewSchedule = {}
+    for (const [wordId, e] of Object.entries(words)) {
+      if (!isRecord(e) || wordId === '__proto__') continue
+      const step = count(e.step)
+      if (step === undefined) continue
+      if (step >= REVIEW_INTERVALS.length) book[wordId] = { step: REVIEW_INTERVALS.length, due: '' }
+      else if (typeof e.due === 'string' && DAY_KEY.test(e.due)) book[wordId] = { step, due: e.due }
+    }
+    out[bookId] = book
+  }
+  return out
 }
 
 function migrateBooks(books: unknown, data: ProgressData): void {
