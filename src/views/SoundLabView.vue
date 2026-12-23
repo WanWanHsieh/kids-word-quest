@@ -4,6 +4,7 @@
 // 在 iPhone 上實際聽、挑最像的，再把結果抄回 data/phonics/sounds.ts 的 say。
 import { computed, ref } from 'vue'
 import { useSpeech } from '@/composables/useSpeech'
+import { hiss, type HissKind } from '@/lib/sfx'
 import { SOUNDS } from '@/data/phonics/sounds'
 import { PHONICS_BY_BOOK } from '@/data/phonics'
 import { parsePhonics } from '@/data/phonics/parse'
@@ -11,28 +12,28 @@ import type { SoundId } from '@/types/phonics'
 
 const speech = useSpeech()
 
-// 每個音的候選拼法（第一個不一定是目前用的；目前用的另外標「現在」）
+// 每個音的候選拼法（目前用的另外標「now」）；「~」開頭＝合成的吹氣音（顯示 synth）
 const CANDIDATES: Record<SoundId, readonly string[]> = {
   b: ['buh', 'b', 'bh', 'bah'],
   d: ['duh', 'd', 'deh', 'dd'],
-  f: ['fff', 'ff', 'ffff', 'fuh', 'f', 'phh'],
+  f: ['~f', 'fff', 'ff', 'ffff', 'fuh', 'f', 'phh'],
   g: ['guh', 'g', 'gh', 'gah'],
-  h: ['huh', 'hh', 'hah', 'h'],
+  h: ['~h', 'huh', 'hh', 'hah', 'h'],
   k: ['kuh', 'k', 'kh', 'keh'],
   l: ['lll', 'll', 'luh', 'ull'],
   m: ['mmm', 'mm', 'muh', 'hmm'],
   n: ['nnn', 'nn', 'nuh', 'unn'],
   p: ['puh', 'p', 'pah', 'pp'],
   r: ['rrr', 'rr', 'ruh', 'er'],
-  s: ['sss', 'ss', 'ssss', 'suh', 's', 'tss'],
+  s: ['~s', 'sss', 'ss', 'ssss', 'suh', 's', 'tss'],
   t: ['tuh', 't', 'tah', 'tt'],
   v: ['vvv', 'vv', 'vuh', 'v'],
   w: ['wuh', 'wh', 'woo', 'w'],
   z: ['zzz', 'zz', 'zuh', 'z'],
   ks: ['ks', 'kss', 'kuhs', 'ecks', 'x'],
-  th: ['thh', 'th', 'thuh', 'thhh', 'thih', 'ith'],
+  th: ['~th', 'thh', 'th', 'thuh', 'thhh', 'thih', 'ith'],
   dh: ['thuh', 'the', 'thh', 'dhuh'],
-  sh: ['shh', 'sh', 'shhh', 'shuh'],
+  sh: ['~sh', 'shh', 'sh', 'shhh', 'shuh'],
   ch: ['chuh', 'ch', 'chh', 'cha'],
   j: ['juh', 'j', 'jh', 'jah'],
   ae: ['aah', 'aa', 'ae', 'ah', 'eah'],
@@ -89,6 +90,14 @@ const ids = [...FIRST, ...(Object.keys(SOUNDS) as SoundId[]).filter((id) => !FIR
 function play(text: string, tag: string): void {
   if (!text.trim()) return
   playing.value = tag
+  // 「~」開頭的是合成的吹氣音，不是語音
+  if (text.startsWith('~')) {
+    speech.stop()
+    void hiss(text.slice(1) as HissKind).then(() => {
+      if (playing.value === tag) playing.value = ''
+    })
+    return
+  }
   void speech.speak(text).then(() => {
     if (playing.value === tag) playing.value = ''
   })
@@ -152,7 +161,7 @@ async function copy(): Promise<void> {
             :class="{ on: playing === `${id}-${c}`, now: SOUNDS[id].say === c }"
             @click="play(c, `${id}-${c}`)"
           >
-            {{ c }}<small v-if="SOUNDS[id].say === c">now</small>
+            {{ c.startsWith('~') ? 'synth' : c }}<small v-if="SOUNDS[id].say === c">now</small>
           </button>
           <button
             class="star"
