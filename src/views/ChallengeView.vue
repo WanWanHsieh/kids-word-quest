@@ -558,6 +558,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 7px;
+  align-self: center;
   width: calc(100% - 28px);
   max-width: 420px;
   margin-top: 18px;
@@ -598,7 +599,8 @@ onBeforeUnmount(() => {
 
 .dlg-wrap {
   margin-top: auto;
-  padding: 40px 20px 20px;
+  /* 上面留給啵啵站的高度，才不會蓋到 ✓ 鍵 */
+  padding: 78px 20px 20px;
 }
 .challenge .dlg-bobo {
   width: 64px;
