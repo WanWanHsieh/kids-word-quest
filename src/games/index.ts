@@ -37,6 +37,8 @@ export function gamesForUnit(
 ): GameDefinition[] {
   const wanted = unit.games ? all.filter((g) => unit.games?.includes(g.id)) : [...all]
   return wanted.filter(
-    (g) => unit.words.length >= g.minWords && (!g.requiresSpeech || opts.speechAvailable),
+    (g) =>
+      unit.words.length + (unit.extras?.length ?? 0) >= g.minWords &&
+      (!g.requiresSpeech || opts.speechAvailable),
   )
 }

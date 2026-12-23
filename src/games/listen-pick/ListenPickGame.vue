@@ -89,7 +89,7 @@ function exit(): void {
 }
 
 onMounted(() => {
-  rounds.value = buildRounds(props.words)
+  rounds.value = buildRounds(props.words, 3, Math.random, props.extras)
   startRound()
 })
 onBeforeUnmount(() => {

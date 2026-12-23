@@ -14,6 +14,7 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
+import { buildReviewUnit, pendingReview, REVIEW_UNIT_ID } from '@/lib/review'
 
 const props = defineProps<{ bookId: string }>()
 const route = useRoute()
@@ -39,6 +40,31 @@ const myHat = computed(() => {
   return it?.category === 'hat' ? it : undefined
 })
 const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
+// 複習島：有答錯過的字才出現，數字是還要複習幾個字
+const reviewCount = computed(() =>
+  book.value ? pendingReview(book.value, progress.recordsOf(book.value.id)).length : 0,
+)
+async function goReview(ev: Event): Promise<void> {
+  const b = book.value
+  const unit = b && buildReviewUnit(b, progress.recordsOf(b.id))
+  if (!b || !unit) return
+  sfx.pop()
+  burstFrom(ev.currentTarget as Element, 10)
+  await speech.ready()
+  const games = gamesForUnit(unit, { speechAvailable: speech.status.value === 'available' })
+  session.start(
+    b.id,
+    unit.id,
+    games.map((g) => g.id),
+  )
+  timers.push(
+    window.setTimeout(
+      () => router.push({ name: 'learn', params: { bookId: b.id, unitId: REVIEW_UNIT_ID } }),
+      350,
+    ),
+  )
+}
+
 function goPetRoom(): void {
   sfx.pop()
   void router.push({ name: 'pet' })
@@ -185,6 +211,18 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       </button>
     </div>
 
+    <!-- 複習島：浮在地圖左下角，有答錯過的字才出現 -->
+    <button
+      v-if="reviewCount > 0"
+      class="review-btn"
+      :aria-label="`複習島，還有 ${reviewCount} 個字要複習`"
+      @click="goReview"
+    >
+      <span class="isle" aria-hidden="true">🏝️</span>
+      <ZhuyinText text="複習島" zy="ㄈㄨˋ ㄒㄧˊ ㄉㄠˇ" />
+      <b class="count" aria-hidden="true">{{ reviewCount }}</b>
+    </button>
+
     <div ref="scroller" class="scroll">
       <div class="inner" :style="{ height: `${height}px` }">
         <svg class="road" :width="width" :height="height" aria-hidden="true">
@@ -278,6 +316,45 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   margin: 22px 16px 0;
   padding: 0 8px 0 22px;
   z-index: 10;
+}
+.review-btn {
+  position: absolute;
+  left: 14px;
+  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 18px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 68px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 4px var(--menu-violet-deep),
+    0 6px 0 4px rgba(0, 0, 0, 0.12);
+  font-size: 24px;
+  color: var(--text);
+  transition: transform 0.15s var(--ease-pop);
+}
+.review-btn:active {
+  transform: translateY(3px);
+}
+.review-btn .isle {
+  font-size: 34px;
+  line-height: 1;
+}
+/* 還要複習幾個字：紫底白字 */
+.review-btn .count {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--menu-violet-deep);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 34px;
+  text-align: center;
 }
 .viol .ttl {
   text-align: left;

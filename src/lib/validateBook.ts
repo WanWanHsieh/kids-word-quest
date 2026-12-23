@@ -1,3 +1,4 @@
+import { REVIEW_UNIT_ID } from './review'
 import type { Book } from '@/types/content'
 import { countHan } from './zhuyin'
 
@@ -13,6 +14,7 @@ export function validateBook(book: Book): string[] {
   const wordIds = new Set<string>()
   for (const unit of book.units) {
     if (unitIds.has(unit.id)) at(unit.id, '單元 id 重複')
+    if (unit.id === REVIEW_UNIT_ID) at(unit.id, '單元 id 不能用 review（複習島用掉了）')
     unitIds.add(unit.id)
     if (unit.words.length === 0) at(unit.id, '單元沒有單字')
     const pics = new Set<string>()

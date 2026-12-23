@@ -1,27 +1,45 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUnit } from '@/composables/useUnit'
 import { useSpeech } from '@/composables/useSpeech'
-import { useProgressStore } from '@/stores/progress'
+import { REVIEW_STARS, useProgressStore } from '@/stores/progress'
 import { prefersReducedMotion } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 
 const props = defineProps<{ bookId: string; unitId: string }>()
-const { unit, unitIndex, session, goMap } = useUnit(
+const { book, unit, unitIndex, isReview, session, goMap } = useUnit(
   () => props.bookId,
   () => props.unitId,
 )
 const progress = useProgressStore()
 const speech = useSpeech()
 
-const TITLE: [string, string][] = [
-  ['過', 'ㄍㄨㄛˋ'],
-  ['關', 'ㄍㄨㄢ'],
-  ['啦', '˙ㄌㄚ'],
-  ['！', ''],
-]
+const TITLE: [string, string][] = isReview.value
+  ? [
+      ['複', 'ㄈㄨˋ'],
+      ['習', 'ㄒㄧˊ'],
+      ['完', 'ㄨㄢˊ'],
+      ['成', 'ㄔㄥˊ'],
+      ['！', ''],
+    ]
+  : [
+      ['過', 'ㄍㄨㄛˋ'],
+      ['關', 'ㄍㄨㄢ'],
+      ['啦', '˙ㄌㄚ'],
+      ['！', ''],
+    ]
+const titleText = TITLE.map(([ch]) => ch).join('')
+
+/** 複習島的結果：學會了／再練練（從 session 拿，重新整理後就不顯示） */
+const reviewLists = computed(() => {
+  const r = session.review
+  const all = book.value?.units.flatMap((u) => u.words) ?? []
+  const pick = (ids: readonly string[]) =>
+    ids.map((id) => all.find((w) => w.id === id)).filter((w) => w !== undefined)
+  return r ? { learned: pick(r.learned), again: pick(r.again) } : null
+})
 const CONFETTI = ['#F8E028', '#C8A8F8', '#B8D858', '#F8C890', '#fff', '#F8A800']
 const confetti = prefersReducedMotion()
   ? []
@@ -39,14 +57,22 @@ let firstClear = false
 const gained = ref(0)
 onMounted(() => {
   const same = session.bookId === props.bookId && session.unitId === props.unitId
-  if (unit.value && same && !session.recorded) {
+  if (isReview.value && unit.value && same && !session.recorded) {
+    session.review = progress.completeReview(
+      props.bookId,
+      unit.value.words.map((w) => w.id),
+      session.mistakes,
+    )
+    session.gained = REVIEW_STARS
+    session.recorded = true
+  } else if (!isReview.value && unit.value && same && !session.recorded) {
     firstClear = !progress.recordsOf(props.bookId)[props.unitId]?.stars
     session.gained = progress.completeUnit(props.bookId, props.unitId, session.mistakes)
     session.recorded = true
   }
   if (same && session.gained) gained.value = session.gained
   sfx.win()
-  ;[...Array(gained.value || 3).keys()].forEach((i) =>
+  ;[...Array(gained.value || (isReview.value ? 0 : 3)).keys()].forEach((i) =>
     timers.push(window.setTimeout(() => sfx.star(i), 1000 + i * 350)),
   )
   timers.push(window.setTimeout(() => void speech.speak('Good job!'), 1400))
@@ -80,7 +106,7 @@ function next(): void {
       />
     </div>
 
-    <h1 class="headline wine-bar no-scallop" aria-label="過關啦！">
+    <h1 class="headline wine-bar no-scallop" :aria-label="titleText">
       <span v-for="([ch, zy], i) in TITLE" :key="i" :style="{ animationDelay: `${i * 0.12}s` }">
         <ZhuyinText v-if="zy" :text="ch" :zy="zy" />
         <template v-else>{{ ch }}</template>
@@ -90,15 +116,39 @@ function next(): void {
     <div
       class="stars3"
       :class="{ one: gained === 1 }"
-      :aria-label="gained ? `得到 ${gained} 顆星` : '過關'"
+      :aria-label="gained ? `得到 ${gained} 顆星` : titleText"
     >
-      <span v-for="k in gained || 3" :key="k" aria-hidden="true">⭐</span>
+      <span v-for="k in gained || (isReview ? 0 : 3)" :key="k" aria-hidden="true">⭐</span>
       <b v-if="gained" class="plus" aria-hidden="true">+{{ gained }}</b>
     </div>
 
     <BoboMascot class="reward-mascot" size="big" mood="dance" />
 
-    <div v-if="unit" class="sum card-frame">
+    <template v-if="isReview">
+      <div v-if="reviewLists?.learned.length" class="sum card-frame">
+        <div class="wine-bar">
+          <ZhuyinText text="學會了" zy="ㄒㄩㄝˊ ㄏㄨㄟˋ ˙ㄌㄜ" />
+        </div>
+        <div class="mint chips">
+          <span v-for="w in reviewLists.learned" :key="w.id" class="chip">
+            <i v-if="w.pic.kind === 'emoji'" aria-hidden="true">{{ w.pic.char }}</i
+            >{{ w.en }}
+          </span>
+        </div>
+      </div>
+      <div v-if="reviewLists?.again.length" class="sum card-frame">
+        <div class="wine-bar">
+          <ZhuyinText text="再練練" zy="ㄗㄞˋ ㄌㄧㄢˋ ㄌㄧㄢˋ" />
+        </div>
+        <div class="mint chips">
+          <span v-for="w in reviewLists.again" :key="w.id" class="chip">
+            <i v-if="w.pic.kind === 'emoji'" aria-hidden="true">{{ w.pic.char }}</i
+            >{{ w.en }}
+          </span>
+        </div>
+      </div>
+    </template>
+    <div v-else-if="unit" class="sum card-frame">
       <div class="wine-bar">
         <ZhuyinText text="今天學會了" zy="ㄐㄧㄣ ㄊㄧㄢ ㄒㄩㄝˊ ㄏㄨㄟˋ ˙ㄌㄜ" />
       </div>
@@ -111,7 +161,11 @@ function next(): void {
     </div>
 
     <div class="bottom col">
-      <button class="btn btn-primary" aria-label="回地圖，前往下一關" @click="next">
+      <button
+        class="btn btn-primary"
+        :aria-label="isReview ? '回地圖' : '回地圖，前往下一關'"
+        @click="next"
+      >
         <ZhuyinText text="回地圖" zy="ㄏㄨㄟˊ ㄉㄧˋ ㄊㄨˊ" />
       </button>
     </div>

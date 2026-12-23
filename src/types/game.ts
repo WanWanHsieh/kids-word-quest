@@ -6,6 +6,8 @@ export type SpeechStatus = 'checking' | 'available' | 'unavailable'
 /** 每個玩法拿到的輸入：這一關的單字 */
 export interface GameProps {
   words: readonly Word[]
+  /** 只當干擾選項、不出題的字（可不理會） */
+  extras?: readonly Word[]
 }
 
 /** 玩法結束時回報：答對題數、答錯過的單字 id（之後做複習關用） */

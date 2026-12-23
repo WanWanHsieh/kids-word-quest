@@ -36,6 +36,8 @@ export interface Unit {
   /** 地圖上顯示的編號，例如 "1"；可跳號（書上沒有 Day 11） */
   label: string
   words: readonly Word[]
+  /** 只當干擾選項、不出題的字（複習島字太少時補的） */
+  extras?: readonly Word[]
   /** 只用指定的玩法；省略＝所有單字數足夠的玩法 */
   games?: readonly string[]
 }

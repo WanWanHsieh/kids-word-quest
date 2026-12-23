@@ -12,7 +12,7 @@ const word = (id: string): Word => ({
   zh: '字',
   zy: 'ㄗˋ',
   ex: id,
-  pic: { kind: 'emoji', char: '⭐' },
+  pic: { kind: 'emoji', char: `⭐${id}` },
 })
 const unit = (n: number, games?: string[]): Unit => ({
   id: 'u',

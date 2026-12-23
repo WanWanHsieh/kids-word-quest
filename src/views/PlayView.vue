@@ -31,6 +31,7 @@ function onFinish(result: GameResult): void {
     :is="GameComponent"
     v-if="GameComponent && unit"
     :words="unit.words"
+    :extras="unit.extras"
     @finish="onFinish"
     @exit="goMap()"
   />

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import type { ReviewOutcome } from '@/lib/review'
 
 /** 正在玩的這一關：要依序玩哪些玩法、累積答錯的字 */
 export const useSessionStore = defineStore('session', () => {
@@ -11,6 +12,8 @@ export const useSessionStore = defineStore('session', () => {
   const recorded = ref(false)
   /** 這一關過關拿到幾顆可用星星（3 或 1） */
   const gained = ref(0)
+  /** 複習島這次的結果（學會了／再練練） */
+  const review = ref<ReviewOutcome | null>(null)
 
   function start(book: string, unit: string, games: readonly string[]): void {
     bookId.value = book
@@ -19,6 +22,7 @@ export const useSessionStore = defineStore('session', () => {
     mistakes.value = []
     recorded.value = false
     gained.value = 0
+    review.value = null
   }
 
   /** 交出一個玩法的結果，回傳下一個玩法 id；沒有了就回傳 undefined */
@@ -28,5 +32,5 @@ export const useSessionStore = defineStore('session', () => {
     return i >= 0 ? queue.value[i + 1] : undefined
   }
 
-  return { bookId, unitId, queue, mistakes, recorded, gained, start, finishGame }
+  return { bookId, unitId, queue, mistakes, recorded, gained, review, start, finishGame }
 })

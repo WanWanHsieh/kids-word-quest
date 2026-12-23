@@ -13,6 +13,10 @@ import {
   type Spot,
 } from '@/lib/petRoom'
 import type { ShopItem } from '@/types/pet'
+import { applyReview, type ReviewOutcome } from '@/lib/review'
+
+/** 複習完給幾顆星（給少一點，免得故意答錯來刷星星） */
+export const REVIEW_STARS = 1
 
 export type UnitState = 'done' | 'current' | 'locked'
 
@@ -59,6 +63,17 @@ export const useProgressStore = defineStore('progress', () => {
     return gained
   }
 
+  /** 複習島結束：練過且沒答錯的字離開錯字清單，給 REVIEW_STARS 顆星 */
+  function completeReview(
+    bookId: string,
+    practiced: readonly string[],
+    missed: readonly string[],
+  ): ReviewOutcome {
+    const out = applyReview((data.value.books[bookId] ??= {}), practiced, missed)
+    addStars(data.value, REVIEW_STARS)
+    return out
+  }
+
   function buy(item: ShopItem): BuyResult {
     return buyItem(data.value, item)
   }
@@ -86,6 +101,7 @@ export const useProgressStore = defineStore('progress', () => {
     recordsOf,
     totalStars,
     completeUnit,
+    completeReview,
     buy,
     hatch,
     toggleItem,
