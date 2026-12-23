@@ -55,6 +55,28 @@ const SKIRT_STARS = [
   [30, 150, 2.2],
   [132, 152, 2.2],
 ] as const
+
+/** 草莓背心的籽（交錯排） */
+const SEEDS = [0, 1, 2, 3].flatMap((r) =>
+  Array.from({ length: 8 }, (_, i) => ({ x: 30 + (r % 2) * 7 + i * 14, y: 122 + r * 8 })),
+)
+/** 草莓背心領口的葉子 */
+const BERRY_LEAVES = Array.from({ length: 8 }, (_, i) => {
+  const t = i / 7
+  const u = 1 - t
+  return {
+    x: u * u * 44 + 2 * u * t * 80 + t * t * 116,
+    y: u * u * 113 + 2 * u * t * 131 + t * t * 113,
+  }
+})
+/** 愛心項鍊鍊子上的小金珠 */
+const CHAIN_BEADS = [0.15, 0.3, 0.7, 0.85].map(neckPoint)
+/** 公主裙下擺的蕾絲（沿著下擺弧線） */
+const LACE = Array.from({ length: 14 }, (_, i) => {
+  const x = 16 + i * 10
+  const d = (x - 80) / 66
+  return { x, y: 161 - 3 * (1 - d * d) }
+})
 </script>
 
 <script lang="ts">
@@ -65,6 +87,14 @@ export const OUTFIT_LAYERS: Record<OutfitShape, readonly OutfitLayer[]> = {
   cape: ['back', 'front'],
   angel: ['back'],
   butterfly: ['back'],
+  fairy: ['back'],
+  backpack: ['back', 'front'],
+  raincoat: ['back', 'body'],
+  berry: ['body'],
+  shorts: ['body'],
+  princess: ['body'],
+  bell: ['front'],
+  heart: ['front'],
   shirt: ['body'],
   sweater: ['body'],
   sailor: ['body'],
@@ -82,6 +112,14 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
   cape: '10 98 140 62',
   angel: '-12 44 184 110',
   butterfly: '-12 44 184 110',
+  fairy: '-14 14 188 146',
+  backpack: '4 88 152 66',
+  raincoat: '4 20 152 136',
+  berry: '10 100 140 56',
+  shorts: '12 116 136 46',
+  princess: '0 114 160 56',
+  bell: '36 100 88 48',
+  heart: '36 100 88 52',
   shirt: '10 100 140 56',
   sweater: '10 100 140 56',
   sailor: '10 100 140 56',
@@ -195,6 +233,273 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
         <circle cx="20" cy="136" r="4.2" fill="#fff" opacity=".9" />
         <circle cx="4" cy="88" r="2.6" fill="#fff" opacity=".9" />
       </g>
+    </template>
+
+    <!-- 仙女翅膀：半透明、尖尖長長，上大下小，有白色葉脈和亮晶晶 -->
+    <template v-else-if="shape === 'fairy'">
+      <g v-for="m in [1, -1]" :key="m" :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'">
+        <path
+          d="M52 100C40 62 10 18 -4 24C-12 42 10 84 50 106Z"
+          :fill="color"
+          opacity=".72"
+          stroke="#fff"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M52 112C36 118 8 138 14 152C24 160 44 138 54 120Z"
+          :fill="color"
+          opacity=".72"
+          stroke="#fff"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <path d="M52 100C40 62 10 18 -4 24C-12 42 10 84 50 106Z" :fill="`url(#${fade})`" />
+        <g fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".85">
+          <path d="M50 102C36 76 16 46 2 30" />
+          <path d="M36 78C26 74 16 68 8 58" />
+          <path d="M52 116C40 126 28 138 20 148" />
+        </g>
+        <polygon :points="star(12, 46, 3.4)" fill="#fff" />
+        <circle cx="26" cy="68" r="1.6" fill="#fff" />
+        <circle cx="4" cy="34" r="1.3" fill="#fff" />
+        <circle cx="30" cy="136" r="1.5" fill="#fff" />
+      </g>
+    </template>
+
+    <!-- 小書包：書包在背後兩邊露出來，前面是兩條背帶和金色扣環 -->
+    <template v-else-if="shape === 'backpack'">
+      <g v-if="on('back')">
+        <rect x="14" y="92" width="132" height="56" rx="22" :fill="color" />
+        <rect x="8" y="116" width="16" height="26" rx="7" :fill="color" />
+        <rect x="136" y="116" width="16" height="26" rx="7" :fill="color" />
+        <rect x="8" y="116" width="16" height="26" rx="7" fill="#3a2a4a" opacity=".12" />
+        <rect x="136" y="116" width="16" height="26" rx="7" fill="#3a2a4a" opacity=".12" />
+        <rect x="14" y="92" width="132" height="56" rx="22" :fill="`url(#${gloss})`" />
+      </g>
+      <g v-if="on('front')">
+        <g
+          v-for="m in [1, -1]"
+          :key="m"
+          :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'"
+        >
+          <path
+            d="M40 112Q42 128 46 146"
+            fill="none"
+            :stroke="color"
+            stroke-width="8"
+            stroke-linecap="round"
+          />
+          <path
+            d="M40 112Q42 128 46 146"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.3"
+            stroke-dasharray="2 2.5"
+            opacity=".8"
+          />
+          <rect
+            x="38"
+            y="126"
+            width="10"
+            height="6"
+            rx="2"
+            fill="#f8d048"
+            stroke="#fff"
+            stroke-width="1.2"
+          />
+        </g>
+      </g>
+    </template>
+
+    <!-- 雨衣：黃色雨衣，帽兜在頭後面露一圈，前襟有牛角扣和口袋 -->
+    <template v-else-if="shape === 'raincoat'">
+      <g v-if="on('back')">
+        <path d="M22 106C8 70 28 22 80 20C132 22 152 70 138 106Z" :fill="color" />
+        <path
+          d="M22 106C8 70 28 22 80 20C132 22 152 70 138 106"
+          fill="none"
+          stroke="#fff"
+          stroke-width="3"
+          opacity=".6"
+        />
+        <path d="M22 106C8 70 28 22 80 20C132 22 152 70 138 106Z" :fill="`url(#${gloss})`" />
+      </g>
+      <g v-if="on('body')">
+        <clipPath :id="clip">
+          <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V110H24Z" />
+        </clipPath>
+        <ellipse cx="30" cy="108" rx="8" ry="7" :fill="color" transform="rotate(24 30 108)" />
+        <ellipse cx="130" cy="108" rx="8" ry="7" :fill="color" transform="rotate(-24 130 108)" />
+        <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+          <path d="M22 108Q80 120 138 108V152H22Z" :fill="color" />
+          <path d="M80 120V152" stroke="#3a2a4a" stroke-width="2" opacity=".18" />
+          <rect x="32" y="136" width="16" height="5" rx="2.5" fill="#fff" opacity=".7" />
+          <rect x="112" y="136" width="16" height="5" rx="2.5" fill="#fff" opacity=".7" />
+          <path d="M22 108Q80 120 138 108V152H22Z" :fill="`url(#${gloss})`" />
+        </g>
+        <path
+          d="M56 112L80 122L68 130Z M104 112L80 122L92 130Z"
+          :fill="color"
+          stroke="#fff"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        />
+        <rect
+          v-for="y in [128, 136, 144]"
+          :key="y"
+          x="76"
+          :y="y"
+          width="8"
+          height="3.6"
+          rx="1.8"
+          fill="#fff"
+        />
+      </g>
+    </template>
+
+    <!-- 草莓背心：紅色背心、一顆顆小籽，領口一圈綠葉子 -->
+    <template v-else-if="shape === 'berry'">
+      <clipPath :id="clip">
+        <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V112H24Z" />
+      </clipPath>
+      <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="color" />
+        <ellipse
+          v-for="(d, i) in SEEDS"
+          :key="i"
+          :cx="d.x"
+          :cy="d.y"
+          rx="1.3"
+          ry="2"
+          fill="#fff3a0"
+          opacity=".95"
+        />
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="`url(#${gloss})`" />
+      </g>
+      <path
+        d="M44 113Q80 131 116 113"
+        fill="none"
+        stroke="#7cc46a"
+        stroke-width="5"
+        stroke-linecap="round"
+      />
+      <ellipse
+        v-for="(l, i) in BERRY_LEAVES"
+        :key="`b${i}`"
+        :cx="l.x"
+        :cy="l.y + 4"
+        rx="3.6"
+        ry="6.5"
+        fill="#6cbf5c"
+        stroke="#fff"
+        stroke-width=".8"
+      />
+    </template>
+
+    <!-- 牛仔短褲：兩條褲管、白色車線、反折褲腳、金色釦子 -->
+    <template v-else-if="shape === 'shorts'">
+      <path
+        d="M30 124Q80 138 130 124L138 152Q112 157 86 153L80 143L74 153Q48 157 22 152Z"
+        :fill="color"
+      />
+      <path d="M22 148Q48 153 74 149L74 153Q48 157 22 152Z" fill="#fff" opacity=".4" />
+      <path d="M86 149Q112 153 138 148L138 152Q112 157 86 153Z" fill="#fff" opacity=".4" />
+      <g
+        fill="none"
+        stroke="#fff"
+        stroke-width="1.2"
+        stroke-dasharray="2 2.5"
+        stroke-linecap="round"
+        opacity=".85"
+      >
+        <path d="M30 130Q80 144 130 130" />
+        <path d="M80 136V142" />
+        <path d="M100 136Q108 139 116 135" />
+        <path d="M44 135Q52 139 60 136" />
+      </g>
+      <path
+        d="M30 124Q80 138 130 124L138 152Q112 157 86 153L80 143L74 153Q48 157 22 152Z"
+        :fill="`url(#${gloss})`"
+      />
+      <circle cx="80" cy="133" r="2.4" fill="#f8d048" stroke="#fff" stroke-width="1" />
+    </template>
+
+    <!-- 公主裙：兩層長蓬裙、白色蕾絲下擺、珍珠垂墜線、腰帶蝴蝶結 -->
+    <template v-else-if="shape === 'princess'">
+      <path
+        d="M30 126Q80 140 130 126Q150 146 156 164Q118 170 80 167Q42 170 4 164Q10 146 30 126Z"
+        :fill="color"
+        opacity=".6"
+      />
+      <circle v-for="(c, i) in LACE" :key="i" :cx="c.x" :cy="c.y" r="5" fill="#fff" opacity=".7" />
+      <path
+        d="M31 126Q80 140 129 126Q144 144 147 160Q114 166 80 163Q46 166 13 160Q16 144 31 126Z"
+        :fill="color"
+      />
+      <g fill="none" stroke="#fff" stroke-width="2.2" opacity=".75" stroke-linecap="round">
+        <path d="M34 134Q57 152 80 142Q103 152 126 134" />
+        <path d="M24 150Q52 162 80 156Q108 162 136 150" />
+      </g>
+      <g fill="#fbf6ee" stroke="#e6dccb" stroke-width=".7">
+        <circle cx="34" cy="134" r="2.6" />
+        <circle cx="80" cy="142" r="2.6" />
+        <circle cx="126" cy="134" r="2.6" />
+      </g>
+      <path
+        d="M31 126Q80 140 129 126Q144 144 147 160Q114 166 80 163Q46 166 13 160Q16 144 31 126Z"
+        :fill="`url(#${gloss})`"
+      />
+      <path d="M30 122Q80 136 130 122L130 129Q80 143 30 129Z" fill="#fff" opacity=".95" />
+      <path d="M80 133L68 126Q64 133 68 140Z" :fill="color" stroke="#fff" stroke-width="1.5" />
+      <path d="M80 133L92 126Q96 133 92 140Z" :fill="color" stroke="#fff" stroke-width="1.5" />
+      <circle cx="80" cy="133" r="3.8" :fill="color" stroke="#fff" stroke-width="1.5" />
+    </template>
+
+    <!-- 鈴鐺項圈：紅色項圈，中間掛一顆金色小鈴鐺 -->
+    <template v-else-if="shape === 'bell'">
+      <path
+        d="M44 111Q80 136 116 111"
+        fill="none"
+        :stroke="color"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <path
+        d="M44 111Q80 136 116 111"
+        fill="none"
+        stroke="#fff"
+        stroke-width="1.4"
+        stroke-dasharray="2 4"
+        stroke-linecap="round"
+        opacity=".7"
+      />
+      <circle cx="80" cy="126" r="2.4" fill="none" stroke="#d8a830" stroke-width="1.6" />
+      <circle cx="80" cy="135" r="8.5" fill="#f8d048" />
+      <path d="M71.5 134H88.5" stroke="#c89828" stroke-width="1.6" />
+      <circle cx="80" cy="139" r="2.1" fill="#a87820" />
+      <path d="M80 140V143.5" stroke="#a87820" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="76.5" cy="131.5" r="2.4" fill="#fff" opacity=".8" />
+    </template>
+
+    <!-- 愛心項鍊：細細的金鍊子加小金珠，中間一顆大愛心 -->
+    <template v-else-if="shape === 'heart'">
+      <path d="M44 111Q80 136 116 111" fill="none" stroke="#f8d048" stroke-width="1.8" />
+      <circle v-for="(b, i) in CHAIN_BEADS" :key="i" :cx="b.x" :cy="b.y" r="1.8" fill="#f8d048" />
+      <circle cx="80" cy="126" r="2.4" fill="none" stroke="#f8d048" stroke-width="1.6" />
+      <path
+        d="M80 147l-9.5-9.5a5.3 5.3 0 0 1 9.5-5.8a5.3 5.3 0 0 1 9.5 5.8Z"
+        :fill="color"
+        stroke="#fff"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M80 147l-9.5-9.5a5.3 5.3 0 0 1 9.5-5.8a5.3 5.3 0 0 1 9.5 5.8Z"
+        :fill="`url(#${gloss})`"
+      />
+      <ellipse cx="75" cy="134" rx="2.2" ry="1.5" fill="#fff" opacity=".9" />
+      <polygon :points="star(93, 128, 3)" fill="#fff" />
     </template>
 
     <!-- 條紋衣：圓領、口袋、短袖；身體部分照身體剪 -->

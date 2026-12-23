@@ -35,6 +35,14 @@ export type OutfitShape =
   | 'plaid'
   | 'angel'
   | 'butterfly'
+  | 'bell'
+  | 'heart'
+  | 'berry'
+  | 'raincoat'
+  | 'shorts'
+  | 'princess'
+  | 'backpack'
+  | 'fairy'
 
 interface ItemBase {
   /** 全清單唯一，存進進度 */
