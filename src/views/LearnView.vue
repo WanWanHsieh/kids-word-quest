@@ -369,8 +369,10 @@ onBeforeUnmount(() => {
   background: var(--surface);
   box-shadow: inset 0 0 0 3px var(--surface-hi);
   border-radius: var(--radius-pill);
-  padding: 0 24px;
-  --zy-size: 0.52em;
+  /* 上下留白：三個注音疊起來、加上輕聲點，都要留在框框裡 */
+  padding: 10px 28px;
+  line-height: 1.2;
+  --zy-size: 0.5em;
 }
 .kk {
   max-height: 0;
