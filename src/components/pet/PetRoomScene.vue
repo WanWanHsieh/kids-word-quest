@@ -288,15 +288,15 @@ const carrying = ref<Carry | null>(null)
 /** 寵物正在家具上做的事；null 是在散步 */
 const busy = ref<PetAction | null>(null)
 /** 在哪件家具上做事（家具被搬走或收起來，寵物就醒來） */
-let busyAt: { id: string; x: number; y: number } | null = null
+const busyAt = ref<{ id: string; x: number; y: number } | null>(null)
 function wake(): void {
   busy.value = null
-  busyAt = null
+  busyAt.value = null
   rest()
 }
 watch(furniture, (list) => {
-  if (!busyAt) return
-  const at = busyAt
+  if (!busyAt.value) return
+  const at = busyAt.value
   const f = list.find((x) => x.item.id === at.id)
   if (!f || f.x !== at.x || f.y !== at.y) wake()
 })
@@ -315,6 +315,9 @@ const ICON: Record<PetAction, string> = {
   read: '📖',
   hug: '❤️',
   water: '💧',
+  study: '✏️',
+  cook: '🍳',
+  vacuum: '✨',
   hop: '',
 }
 const mood = computed(() => {
@@ -356,7 +359,7 @@ function onPetMove(e: PointerEvent): void {
     c.moved = true
     clearTimeout(walkTimer)
     busy.value = null
-    busyAt = null
+    busyAt.value = null
     pet.walking = false
     pet.ms = 0
     sfx.tap()
@@ -392,7 +395,8 @@ function onPetUp(e: PointerEvent): void {
     rest()
     return
   }
-  const spot = restSpot(f)
+  // 站旁邊的家具會挑看得到的那一邊
+  const spot = restSpot(f, viewRange())
   if (Math.abs(f.x - spot.x) > 1) pet.face = f.x > spot.x ? 1 : -1
   Object.assign(pet, spot)
   const act = actionFor(f.item)
@@ -407,7 +411,7 @@ function onPetUp(e: PointerEvent): void {
     rest()
   } else {
     busy.value = act
-    busyAt = { id: f.item.id, x: f.x, y: f.y }
+    busyAt.value = { id: f.item.id, x: f.x, y: f.y }
   }
 }
 function onPetClick(): void {
@@ -458,6 +462,7 @@ onBeforeUnmount(() => {
             target: target === f.item.id,
             poke: poked === f.item.id,
             [`art-${f.item.art}`]: true,
+            'in-use': busyAt?.id === f.item.id,
             rug: f.item.place === 'rug',
             fresh: !appeared.has(f.item.id),
           }"
@@ -477,7 +482,10 @@ onBeforeUnmount(() => {
           @lostpointercapture="onUp($event, true)"
           @animationend="appeared.add(f.item.id)"
         >
-          <FurnitureArt :art="f.item.art" />
+          <FurnitureArt
+            :art="f.item.art"
+            :active="busyAt?.id === f.item.id || poked === f.item.id"
+          />
           <span
             v-if="poked === f.item.id && f.item.art === 'window'"
             class="cloud"
@@ -490,7 +498,11 @@ onBeforeUnmount(() => {
 
         <div
           class="walker"
-          :class="{ walking: pet.walking, carried: carrying?.moved }"
+          :class="{
+            walking: pet.walking,
+            carried: carrying?.moved,
+            vacuuming: busy === 'vacuum',
+          }"
           :style="{
             left: `${pet.x}%`,
             top: `${pet.y}%`,
@@ -748,6 +760,20 @@ onBeforeUnmount(() => {
 }
 .pose {
   transition: transform 0.3s var(--ease-pop);
+}
+/* 吸地板：寵物和吸塵器一起左右推。
+   用 translate 屬性（不是 transform）：寵物面向左時 pet-btn 有 scaleX(-1)，translate 不會被鏡像，兩個才同方向 */
+.walker.vacuuming .pet-btn,
+.furn.in-use.art-vacuum :deep(svg) {
+  animation: push 1.1s ease-in-out infinite alternate;
+}
+@keyframes push {
+  from {
+    translate: -12% 0;
+  }
+  to {
+    translate: 12% 0;
+  }
 }
 .pose.lying {
   transform: translate(4%, 40%) rotate(-90deg) scale(0.82);

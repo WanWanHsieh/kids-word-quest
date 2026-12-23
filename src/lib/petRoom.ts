@@ -144,7 +144,8 @@ export function previewLook(pet: PetState, item: ShopItem | undefined, at?: Spot
 
 // ── 寵物跟家具玩（2026-12-23 使用者要求）──
 /** 寵物被拖到家具上時做的事；沒列到的家具開心跳一下 */
-export type PetAction = 'sleep' | 'sit' | 'roll' | 'eat' | 'read' | 'hug' | 'water' | 'hop'
+export type PetAction =
+  'sleep' | 'sit' | 'roll' | 'eat' | 'read' | 'hug' | 'water' | 'study' | 'cook' | 'vacuum' | 'hop'
 const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bed: 'sleep',
   sofa: 'sit',
@@ -153,6 +154,10 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bookshelf: 'read',
   bear: 'hug',
   plant: 'water',
+  chair: 'sit',
+  desk: 'study',
+  kitchen: 'cook',
+  vacuum: 'vacuum',
 }
 export function actionFor(item: FurnitureItem): PetAction {
   return FURNITURE_ACTION[item.art] ?? 'hop'
@@ -214,8 +219,46 @@ function nearSpot(x: number, y: number): { x: number; y: number } {
   return { x: s.x, y: Math.min(99, Math.max(PET_H + 2, y)) }
 }
 
-/** 寵物在這件家具玩的時候站哪裡（腳底，房間 %） */
-export function restSpot(f: FurnitureSpot): { x: number; y: number } {
+/**
+ * 站在家具旁邊的：預設站哪一邊（-1 左、1 右）、離家具中心多遠（hw＝家具半寬）、腳往下多少
+ */
+const BESIDE: Partial<
+  Record<FurnitureItem['art'], { side: -1 | 1; gap: (hw: number) => number; dy: number }>
+> = {
+  table: { side: -1, gap: (hw) => hw * 0.7, dy: 2 },
+  desk: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  kitchen: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  vacuum: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
+  plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },
+}
+
+/**
+ * 站旁邊：先看預設那一邊；那邊會碰到房間邊緣（被擠過去擋住家具），
+ * 或另一邊比較靠近目前畫面（view：看得到的範圍，房間 %），就站另一邊
+ */
+function besideSpot(f: FurnitureSpot, view?: readonly [number, number]): { x: number; y: number } {
+  const b = BESIDE[f.item.art]!
+  const gap = b.gap(f.item.w / 2 / ROOM_RATIO)
+  const at = (dir: number) => {
+    const raw = f.x + dir * gap
+    const s = nearSpot(raw, f.y + b.dy)
+    return { s, squeezed: Math.abs(s.x - raw) > 0.01 }
+  }
+  const main = at(b.side)
+  const other = at(-b.side)
+  const outside = (v: number): number => (view ? Math.max(0, view[0] - v, v - view[1]) : 0)
+  if (other.squeezed) return main.s
+  if (main.squeezed || outside(other.s.x) < outside(main.s.x)) return other.s
+  return main.s
+}
+
+/** 寵物在這件家具玩的時候站哪裡（腳底，房間 %）；view 是目前看得到的範圍（房間 %） */
+export function restSpot(
+  f: FurnitureSpot,
+  view?: readonly [number, number],
+): { x: number; y: number } {
+  if (BESIDE[f.item.art]) return besideSpot(f, view)
   const hw = f.item.w / 2 / ROOM_RATIO
   const { h } = f.item
   switch (f.item.art) {
@@ -225,11 +268,8 @@ export function restSpot(f: FurnitureSpot): { x: number; y: number } {
       return nearSpot(f.x, f.y - h * 0.25) // 坐在坐墊上
     case 'rug':
       return nearSpot(f.x, f.y + h * 0.2)
-    case 'table':
-      return nearSpot(f.x - hw * 0.7, f.y + 2) // 站在桌子旁邊
-    case 'bear':
-    case 'plant':
-      return nearSpot(f.x + hw + 4, f.y + 1)
+    case 'chair':
+      return nearSpot(f.x, f.y - h * 0.2) // 坐在椅墊上
     default:
       return petSpot(f.x, f.y + 2) // 牆上的東西：站在下面
   }

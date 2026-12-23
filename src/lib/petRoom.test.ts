@@ -23,6 +23,7 @@ import {
   getItem,
   getOutfits,
   PETS,
+  ROOM_RATIO,
   SHOP,
 } from '@/data/petRoom'
 import { countHan } from './zhuyin'
@@ -415,6 +416,10 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-table').item)).toBe('eat')
     expect(actionFor(furn('furn-rug').item)).toBe('roll')
     expect(actionFor(furn('furn-lamp').item)).toBe('hop')
+    expect(actionFor(furn('furn-chair').item)).toBe('sit')
+    expect(actionFor(furn('furn-desk').item)).toBe('study')
+    expect(actionFor(furn('furn-kitchen').item)).toBe('cook')
+    expect(actionFor(furn('furn-vacuum').item)).toBe('vacuum')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {
@@ -436,6 +441,24 @@ describe('寵物跟家具玩', () => {
     }
     const clock = restSpot(furn('furn-clock'))
     expect(clock).toEqual(petSpot(clock.x, clock.y))
+  })
+
+  it('新家具：站旁邊的會避開房間邊緣，也會挑看得到的那一邊', () => {
+    const hw = (id: string) => furn(id).item.w / 2 / ROOM_RATIO
+    for (const id of ['furn-desk', 'furn-kitchen', 'furn-vacuum']) {
+      // 平常站左邊，不擋住家具
+      const mid = furn(id, 50)
+      expect(restSpot(mid).x).toBeCloseTo(50 - hw(id) - 4.5)
+      // 貼著房間最左邊：左邊擠不下，改站右邊
+      const edge = furn(id, hw(id))
+      expect(restSpot(edge).x).toBeCloseTo(edge.x + hw(id) + 4.5)
+      // 左邊在畫面外、右邊看得到：站右邊
+      expect(restSpot(mid, [52, 80]).x).toBeGreaterThan(50)
+    }
+    // 椅子坐上去
+    const chair = furn('furn-chair', 50, 90)
+    expect(restSpot(chair).x).toBe(50)
+    expect(restSpot(chair).y).toBeLessThan(90)
   })
 
   it('床推到牆邊時，寵物還是睡在床上，不會被拉到地板', () => {

@@ -4,7 +4,11 @@ import type { FurnitureArtId } from '@/types/pet'
 
 // 家具（原創手寫 SVG）：跟寵物同一套畫法——圓角、沒有輪廓線，
 // 用亮面（shine）＋暗面（shade）兩層漸層做立體感。viewBox 的寬高比要跟清單檔的 w:h 一樣
-const props = defineProps<{ art: FurnitureArtId }>()
+const props = defineProps<{
+  art: FurnitureArtId
+  /** 寵物正在用、或剛被點：書桌的筆會動、小廚房冒煙 */
+  active?: boolean
+}>()
 
 const uid = useId()
 const shine = `f-shine-${uid}`
@@ -25,12 +29,22 @@ const VIEW: Record<FurnitureArtId, string> = {
   bookshelf: '0 0 100 170',
   bunting: '0 0 200 56',
   lamp: '0 0 60 180',
+  chair: '0 0 80 120',
+  desk: '0 0 120 100',
+  kitchen: '0 0 110 130',
+  vacuum: '0 0 50 110',
 }
 const view = computed(() => VIEW[props.art])
 </script>
 
 <template>
-  <svg class="furn-art" :viewBox="view" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <svg
+    class="furn-art"
+    :class="{ active }"
+    :viewBox="view"
+    preserveAspectRatio="xMidYMax meet"
+    aria-hidden="true"
+  >
     <defs>
       <radialGradient :id="shine" cx="32%" cy="22%" r="75%">
         <stop offset="0" stop-color="#fff" stop-opacity=".55" />
@@ -270,10 +284,117 @@ const view = computed(() => VIEW[props.art])
       <path d="M12 44L18 8Q30 2 42 8L48 44Q30 50 12 44Z" :fill="S" />
       <path d="M12 44L18 8Q30 2 42 8L48 44Q30 50 12 44Z" :fill="D" />
     </g>
+
+    <!-- 椅子 -->
+    <g v-else-if="art === 'chair'">
+      <ellipse cx="40" cy="116" rx="34" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="14" y="66" width="8" height="50" rx="4" fill="#b07860" />
+      <rect x="58" y="66" width="8" height="50" rx="4" fill="#b07860" />
+      <rect x="12" y="6" width="56" height="56" rx="20" fill="#f8c860" />
+      <rect x="21" y="16" width="38" height="34" rx="14" fill="#fbe0a0" />
+      <rect x="4" y="56" width="72" height="18" rx="9" fill="#f0a848" />
+      <rect x="12" y="6" width="56" height="56" rx="20" :fill="S" />
+      <rect x="4" y="56" width="72" height="18" rx="9" :fill="D" />
+    </g>
+
+    <!-- 書桌：筆記本、筆筒，寫功課時鉛筆會動 -->
+    <g v-else-if="art === 'desk'">
+      <ellipse cx="60" cy="96" rx="56" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="8" y="38" width="10" height="58" rx="5" fill="#9a6a50" />
+      <rect x="62" y="40" width="48" height="56" rx="8" fill="#c88a6a" />
+      <rect x="68" y="48" width="36" height="18" rx="5" fill="#d89c7c" />
+      <rect x="68" y="70" width="36" height="18" rx="5" fill="#d89c7c" />
+      <circle cx="86" cy="57" r="3" fill="#fff4e0" />
+      <circle cx="86" cy="79" r="3" fill="#fff4e0" />
+      <rect x="2" y="30" width="116" height="14" rx="7" fill="#e0a888" />
+      <rect x="16" y="20" width="38" height="12" rx="3" fill="#fff" />
+      <rect x="20" y="23" width="30" height="2" rx="1" fill="#a8d0f0" />
+      <rect x="20" y="27" width="22" height="2" rx="1" fill="#a8d0f0" />
+      <rect x="86" y="12" width="16" height="20" rx="5" fill="#88b8f0" />
+      <rect x="88" y="2" width="4" height="14" rx="2" fill="#f8c860" />
+      <rect x="95" y="5" width="4" height="11" rx="2" fill="#f08aa8" />
+      <g class="pen">
+        <rect
+          x="46"
+          y="2"
+          width="5"
+          height="22"
+          rx="2.5"
+          fill="#f8c860"
+          transform="rotate(28 48 24)"
+        />
+      </g>
+      <rect x="2" y="30" width="116" height="14" rx="7" :fill="S" />
+      <rect x="62" y="40" width="48" height="56" rx="8" :fill="D" />
+    </g>
+
+    <!-- 小廚房：爐子＋鍋子，煮飯時冒煙 -->
+    <g v-else-if="art === 'kitchen'">
+      <ellipse cx="55" cy="126" rx="52" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="4" y="40" width="102" height="86" rx="14" fill="#f4f2fa" />
+      <rect x="16" y="70" width="78" height="44" rx="10" fill="#d8d4e8" />
+      <rect x="26" y="78" width="58" height="22" rx="8" fill="#6a6488" />
+      <rect x="40" y="104" width="30" height="5" rx="2.5" fill="#a8a4c0" />
+      <circle cx="24" cy="55" r="5" fill="#f08aa8" />
+      <circle cx="40" cy="55" r="5" fill="#f8c860" />
+      <rect x="0" y="32" width="110" height="12" rx="6" fill="#c8c4dc" />
+      <ellipse cx="30" cy="33" rx="14" ry="3.5" fill="#505068" />
+      <ellipse cx="80" cy="33" rx="16" ry="3.5" fill="#505068" />
+      <path d="M58 33V17Q58 13 62 13H98Q102 13 102 17V33Z" fill="#f87878" />
+      <ellipse cx="80" cy="13" rx="23" ry="4" fill="#f8a0a0" />
+      <circle cx="80" cy="8" r="3.5" fill="#d85858" />
+      <g class="steam" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round">
+        <path d="M70 2Q66 -6 70 -14Q74 -22 70 -30" />
+        <path d="M88 2Q84 -6 88 -14Q92 -22 88 -30" />
+      </g>
+      <rect x="4" y="40" width="102" height="86" rx="14" :fill="S" />
+      <path d="M58 33V17Q58 13 62 13H98Q102 13 102 17V33Z" :fill="S" />
+      <rect x="4" y="40" width="102" height="86" rx="14" :fill="D" />
+    </g>
+
+    <!-- 吸塵器 -->
+    <g v-else-if="art === 'vacuum'">
+      <ellipse cx="25" cy="106" rx="23" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="22" y="8" width="6" height="60" rx="3" fill="#a8a4c0" />
+      <rect x="12" y="2" width="26" height="9" rx="4.5" fill="#505068" />
+      <rect x="7" y="46" width="36" height="46" rx="15" fill="#a87bff" />
+      <circle cx="25" cy="64" r="8" fill="#e9dcff" />
+      <rect x="1" y="90" width="48" height="14" rx="7" fill="#6a4ad0" />
+      <rect x="7" y="46" width="36" height="46" rx="15" :fill="S" />
+      <rect x="1" y="90" width="48" height="14" rx="7" :fill="D" />
+    </g>
   </svg>
 </template>
 
 <style scoped>
+.steam {
+  opacity: 0;
+}
+.active .steam {
+  opacity: 0.9;
+  animation: steam 1.4s ease-in-out infinite;
+}
+.active .pen {
+  animation: write 0.35s ease-in-out infinite alternate;
+}
+@keyframes steam {
+  from {
+    transform: translateY(4px);
+    opacity: 0.3;
+  }
+  to {
+    transform: translateY(-6px);
+    opacity: 0.9;
+  }
+}
+@keyframes write {
+  from {
+    transform: translate(-3px, 0);
+  }
+  to {
+    transform: translate(4px, 1px);
+  }
+}
 .furn-art {
   display: block;
   width: 100%;
