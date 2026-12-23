@@ -22,6 +22,7 @@ const words = computed(() => unit.value?.words ?? [])
 const index = ref(0)
 const dir = ref<'r' | 'l'>('r')
 const showKK = ref(false)
+const showPhonics = ref(false)
 const cardKey = ref(0)
 const mascotMood = ref<'idle' | 'jump'>('idle')
 const word = computed(() => words.value[index.value])
@@ -35,6 +36,7 @@ function show(i: number, d: 'r' | 'l'): void {
   index.value = i
   dir.value = d
   showKK.value = false
+  showPhonics.value = false
   cardKey.value++
   mascotMood.value = 'jump'
   window.setTimeout(() => (mascotMood.value = 'idle'), 800)
@@ -145,7 +147,9 @@ onBeforeUnmount(() => {
               class="blob pic-blob"
               :class="{ tapped }"
               :style="
-                phonics ? { '--blob-room': phonics === 'sight' ? '575px' : '635px' } : undefined
+                phonics && showPhonics
+                  ? { '--blob-room': phonics === 'sight' ? '575px' : '635px' }
+                  : undefined
               "
             >
               <WordPicture :pic="word.pic" />
@@ -157,7 +161,7 @@ onBeforeUnmount(() => {
             <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
             <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
             <div class="kk" :class="{ show: showKK }">[{{ word.kk }}]</div>
-            <PhonicsRow v-if="phonics" :phonics="phonics" :word="word.en" />
+            <PhonicsRow v-if="phonics && showPhonics" :phonics="phonics" :word="word.en" />
           </div>
         </div>
       </div>
@@ -174,6 +178,15 @@ onBeforeUnmount(() => {
         @click="(sfx.tap(), (showKK = !showKK))"
       >
         KK
+      </button>
+      <button
+        v-if="phonics"
+        class="kkbtn abc"
+        :aria-pressed="showPhonics"
+        aria-label="顯示自然發音"
+        @click="(sfx.tap(), (showPhonics = !showPhonics))"
+      >
+        abc
       </button>
     </div>
 
@@ -431,6 +444,9 @@ onBeforeUnmount(() => {
   font-size: 22px;
   font-weight: 800;
   flex: none;
+}
+.abc {
+  font-size: 20px;
 }
 .kkbtn[aria-pressed='true'] {
   background: var(--sun);

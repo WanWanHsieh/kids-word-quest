@@ -45,6 +45,12 @@ const router = createRouter({
       name: 'pet',
       component: () => import('@/views/PetRoomView.vue'),
     },
+    {
+      // 給家長的發音試聽頁，畫面上沒有入口
+      path: '/sound-lab',
+      name: 'sound-lab',
+      component: () => import('@/views/SoundLabView.vue'),
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
