@@ -18,6 +18,7 @@ import {
   type Spot,
 } from '@/lib/petRoom'
 import { CHALLENGE_STARS } from '@/lib/challenge'
+import { useParentStore } from './parent'
 import type { ShopItem } from '@/types/pet'
 import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
 import { getBook, getBooks } from '@/data/books'
@@ -85,6 +86,8 @@ export const useProgressStore = defineStore('progress', () => {
       ...(prev?.crown ? { crown: true as const } : {}),
     }
     addStars(data.value, gained)
+    // 第一次過這關：算進家長模式的「今天過了幾關」
+    if (!(prev?.stars ?? 0)) useParentStore().noteClear()
     const b = getBook(bookId)
     if (b) seedSchedule(b, book, scheduleFor(bookId))
     return gained

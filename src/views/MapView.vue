@@ -5,6 +5,7 @@ import { getBook } from '@/data/books'
 import { gamesForUnit } from '@/games'
 import { useProgressStore, unitStates } from '@/stores/progress'
 import { useSessionStore } from '@/stores/session'
+import { useParentStore } from '@/stores/parent'
 import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
@@ -23,6 +24,14 @@ const route = useRoute()
 const router = useRouter()
 const progress = useProgressStore()
 const session = useSessionStore()
+const parent = useParentStore()
+/** 家長模式：今天新關卡過到上限了（下一關顯示 🌙，明天再來） */
+// 平板整晚停在地圖：每分鐘看一次日期，換日 🌙 就會自己拿掉
+const todayKey = ref(dayKey())
+const dayTimer = window.setInterval(() => (todayKey.value = dayKey()), 60_000)
+const restToday = computed(() => !parent.canStartNew(todayKey.value))
+const restHint = ref(false)
+let restTimer = 0
 const speech = useSpeech()
 
 const book = computed(() => getBook(props.bookId))
@@ -201,6 +210,8 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   clearTimeout(hintTimer)
+  clearTimeout(restTimer)
+  clearInterval(dayTimer)
   ro?.disconnect()
   timers.forEach((t) => clearTimeout(t))
 })
@@ -215,6 +226,13 @@ async function tapNode(i: number, ev: Event): Promise<void> {
     shaking.value = -1
     await nextTick()
     shaking.value = i
+    return
+  }
+  if (states.value[i] === 'current' && !parent.canStartNew()) {
+    sfx.lock()
+    restHint.value = true
+    clearTimeout(restTimer)
+    restTimer = window.setTimeout(() => (restHint.value = false), 3200)
     return
   }
   sfx.pop()
@@ -319,6 +337,17 @@ async function startUnit(i: number): Promise<void> {
       <b v-if="reviewCount > 0" class="count" aria-hidden="true">{{ reviewCount }}</b>
     </button>
     <Transition name="hint">
+      <p v-if="restHint" class="review-hint rest-hint" role="status">
+        <span class="line"
+          ><span aria-hidden="true">🌙 </span
+          ><ZhuyinText
+            text="今天的冒險完成了，"
+            zy="ㄐㄧㄣ ㄊㄧㄢ ˙ㄉㄜ ㄇㄠˋ ㄒㄧㄢˇ ㄨㄢˊ ㄔㄥˊ ˙ㄌㄜ"
+        /></span>
+        <span class="line"><ZhuyinText text="明天再來！" zy="ㄇㄧㄥˊ ㄊㄧㄢ ㄗㄞˋ ㄌㄞˊ" /></span>
+      </p>
+    </Transition>
+    <Transition name="hint">
       <p v-if="reviewHint" class="review-hint" role="status">
         <ZhuyinText text="還沒有要複習的字" zy="ㄏㄞˊ ㄇㄟˊ ㄧㄡˇ ㄧㄠˋ ㄈㄨˋ ㄒㄧˊ ˙ㄉㄜ ㄗˋ" />
       </p>
@@ -389,7 +418,14 @@ async function startUnit(i: number): Promise<void> {
           v-for="(u, i) in units"
           :key="u.id"
           class="node"
-          :class="[states[i], { pop: popIndex === i, shake: shaking === i }]"
+          :class="[
+            states[i],
+            {
+              pop: popIndex === i,
+              shake: shaking === i,
+              rest: states[i] === 'current' && restToday,
+            },
+          ]"
           :style="{ left: `${points[i]?.x}px`, top: `${points[i]?.y}px` }"
           :aria-label="`第 ${u.label} 關${states[i] === 'locked' ? '，還沒打開' : ''}${crowned[i] ? '，拿到皇冠' : ''}`"
           @click="tapNode(i, $event)"
@@ -400,6 +436,9 @@ async function startUnit(i: number): Promise<void> {
           </template>
           <template v-else>
             {{ u.label }}
+            <span v-if="states[i] === 'current' && restToday" class="moon" aria-hidden="true"
+              >🌙</span
+            >
             <template v-if="states[i] === 'done'">
               <span class="chk" aria-hidden="true">✓</span>
               <span class="badge" aria-hidden="true"
@@ -544,6 +583,31 @@ async function startUnit(i: number): Promise<void> {
   position: absolute;
   top: -18px;
   right: -12px;
+}
+.rest-hint {
+  right: 14px;
+  padding: 8px 18px;
+  border-radius: 24px;
+  text-align: center;
+}
+.rest-hint .line {
+  display: block;
+}
+/* 今天到上限：下一關掛一個深藍圓底的月亮 */
+.moon {
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  right: -20px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #3b3f7a;
+  box-shadow: 0 0 0 3px var(--surface-hi);
+  font-size: 26px;
+  line-height: 1;
 }
 .review-hint {
   position: absolute;

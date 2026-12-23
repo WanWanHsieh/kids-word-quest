@@ -5,6 +5,7 @@ import tep02 from '@/data/books/tep02'
 import { migrate, STORAGE_KEY } from '@/lib/progressStorage'
 import { addDays, dayKey } from '@/lib/review'
 import { unitStates, useProgressStore } from './progress'
+import { useParentStore } from './parent'
 
 describe('關卡狀態', () => {
   it('沒有進度時只有第一關打開', () => {
@@ -87,6 +88,18 @@ describe('進度儲存', () => {
     p.completeUnit('tep02', 'day-1', [])
     expect(p.recordsOf('tep02')['day-1']!.crown).toBe(true)
     expect(p.completeChallenge('tep02', 'day-1', [])).toBe(0)
+  })
+
+  it('家長模式：第一次過關才算進今天的關數，重玩不算；到上限就不能開新關', () => {
+    const parent = useParentStore()
+    parent.setPin('1234')
+    parent.setLimit(1)
+    const p = useProgressStore()
+    expect(parent.canStartNew()).toBe(true)
+    p.completeUnit('tep02', 'day-1', [])
+    p.completeUnit('tep02', 'day-1', [])
+    expect(parent.clearedToday()).toBe(1)
+    expect(parent.canStartNew()).toBe(false)
   })
 
   it('第一次過關錢包加 3、重玩加 1；地圖總星數不變', () => {

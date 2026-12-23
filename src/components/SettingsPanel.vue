@@ -17,6 +17,7 @@ import {
 import { sfx } from '@/lib/sfx'
 import { useSpeech } from '@/composables/useSpeech'
 import ZhuyinText from '@/components/ZhuyinText.vue'
+import ParentLock from '@/components/ParentLock.vue'
 
 // 設定：音效開關、備份紀錄、從檔案還原（給大人用，還原前一定先確認）
 const emit = defineEmits<{ close: []; backedUp: [] }>()
@@ -66,6 +67,12 @@ const pending = ref<ParsedBackup | null>(null)
 const busy = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
+/** 家長模式（要密碼）開著 */
+const parentOpen = ref(false)
+function openParent(): void {
+  sfx.tap()
+  parentOpen.value = true
+}
 
 const preview = computed(() => {
   const p = pending.value
@@ -138,10 +145,11 @@ function toggleSound(): void {
 function onKey(e: KeyboardEvent): void {
   if (e.key !== 'Escape') return
   if (pending.value) cancelRestore()
+  else if (parentOpen.value) parentOpen.value = false
   else emit('close')
 }
 // 換畫面（設定 ↔ 還原確認）時，焦點回到面板，不要掉到後面
-watch(pending, () => nextTick(() => panel.value?.focus()))
+watch([pending, parentOpen], () => nextTick(() => panel.value?.focus()))
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   panel.value?.focus()
@@ -162,13 +170,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="veil" @click.self="pending ? cancelRestore() : emit('close')">
+  <div
+    class="veil"
+    @click.self="pending ? cancelRestore() : parentOpen ? (parentOpen = false) : emit('close')"
+  >
     <section
       ref="panel"
       class="card-frame panel"
       role="dialog"
       aria-modal="true"
-      :aria-label="pending ? '要用這個備份嗎？' : '設定'"
+      :aria-label="pending ? '要用這個備份嗎？' : parentOpen ? '家長模式' : '設定'"
       tabindex="-1"
     >
       <!-- 還原前確認 -->
@@ -209,6 +220,8 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </template>
+
+      <ParentLock v-else-if="parentOpen" @back="parentOpen = false" />
 
       <!-- 設定 -->
       <template v-else>
@@ -293,6 +306,11 @@ onBeforeUnmount(() => {
               zy="ㄓㄜˋ ㄅㄨˊ ㄕˋ ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ ˙ㄉㄜ ㄅㄟˋ ㄈㄣˋ"
             />
           </p>
+
+          <button class="btn btn-secondary" @click="openParent">
+            <span aria-hidden="true">🔒</span>
+            <ZhuyinText text="家長模式" zy="ㄐㄧㄚ ㄓㄤˇ ㄇㄛˊ ㄕˋ" />
+          </button>
 
           <button class="btn btn-secondary close" @click="emit('close')">
             <ZhuyinText text="關閉" zy="ㄍㄨㄢ ㄅㄧˋ" />
