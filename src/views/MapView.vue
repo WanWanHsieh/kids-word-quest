@@ -44,10 +44,20 @@ const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
 const reviewCount = computed(() =>
   book.value ? pendingReview(book.value, progress.recordsOf(book.value.id)).length : 0,
 )
+/** 沒有要複習的字時，按鈕上方冒一個小提示 */
+const reviewHint = ref(false)
+let hintTimer = 0
 async function goReview(ev: Event): Promise<void> {
   const b = book.value
   const unit = b && buildReviewUnit(b, progress.recordsOf(b.id))
-  if (!b || !unit) return
+  if (!b) return
+  if (!unit) {
+    sfx.lock()
+    reviewHint.value = true
+    clearTimeout(hintTimer)
+    hintTimer = window.setTimeout(() => (reviewHint.value = false), 2600)
+    return
+  }
   sfx.pop()
   burstFrom(ev.currentTarget as Element, 10)
   await speech.ready()
@@ -151,6 +161,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  clearTimeout(hintTimer)
   ro?.disconnect()
   timers.forEach((t) => clearTimeout(t))
 })
@@ -211,17 +222,23 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       </button>
     </div>
 
-    <!-- 複習島：浮在地圖左下角，有答錯過的字才出現 -->
+    <!-- 複習島：一直浮在地圖左下角；數字是還要複習幾個字，沒有字時點了會提示 -->
     <button
-      v-if="reviewCount > 0"
       class="review-btn"
-      :aria-label="`複習島，還有 ${reviewCount} 個字要複習`"
+      :aria-label="
+        reviewCount > 0 ? `複習島，還有 ${reviewCount} 個字要複習` : '複習島，還沒有要複習的字'
+      "
       @click="goReview"
     >
       <span class="isle" aria-hidden="true">🏝️</span>
       <ZhuyinText text="複習島" zy="ㄈㄨˋ ㄒㄧˊ ㄉㄠˇ" />
-      <b class="count" aria-hidden="true">{{ reviewCount }}</b>
+      <b v-if="reviewCount > 0" class="count" aria-hidden="true">{{ reviewCount }}</b>
     </button>
+    <Transition name="hint">
+      <p v-if="reviewHint" class="review-hint" role="status">
+        <ZhuyinText text="還沒有要複習的字" zy="ㄏㄞˊ ㄇㄟˊ ㄧㄡˇ ㄧㄠˋ ㄈㄨˋ ㄒㄧˊ ˙ㄉㄜ ㄗˋ" />
+      </p>
+    </Transition>
 
     <div ref="scroller" class="scroll">
       <div class="inner" :style="{ height: `${height}px` }">
@@ -338,6 +355,37 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 }
 .review-btn:active {
   transform: translateY(3px);
+}
+.review-hint {
+  position: absolute;
+  left: 14px;
+  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 100px);
+  z-index: 21;
+  margin: 0;
+  padding: 6px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px var(--menu-violet-deep);
+  font-size: 22px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.hint-enter-active,
+.hint-leave-active {
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease-pop);
+}
+.hint-enter-from,
+.hint-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint-enter-active,
+  .hint-leave-active {
+    transition: none;
+  }
 }
 .review-btn .isle {
   font-size: 34px;
