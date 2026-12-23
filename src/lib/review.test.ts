@@ -216,7 +216,7 @@ describe('間隔複習', () => {
   it('存檔：舊版沒有排程是空的；壞掉的排程丟掉', () => {
     expect(migrate({ version: 4, books: {} }).schedule).toEqual({})
     const out = migrate({
-      version: 5,
+      version: 6,
       schedule: {
         tep02: {
           a: { step: 1, due: '2027-01-01' },

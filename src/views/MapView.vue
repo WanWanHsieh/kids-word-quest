@@ -30,6 +30,11 @@ const units = computed(() => book.value?.units ?? [])
 const states = computed(() =>
   book.value ? unitStates(book.value, progress.recordsOf(book.value.id)) : [],
 )
+/** 困難拼字挑戰全對過的關卡 */
+const crowned = computed(() => {
+  const recs = book.value ? progress.recordsOf(book.value.id) : {}
+  return units.value.map((u) => recs[u.id]?.crown === true)
+})
 const currentIndex = computed(() => {
   const i = states.value.indexOf('current')
   return i >= 0 ? i : units.value.length - 1
@@ -214,6 +219,48 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   }
   sfx.pop()
   burstFrom(ev.currentTarget as Element, 10)
+  // 過關的格子：問要再玩一次還是拼字大挑戰
+  if (states.value[i] === 'done') {
+    choiceFrom = ev.currentTarget as HTMLElement
+    choiceAt.value = i
+    void nextTick(() => choiceEl.value?.querySelector<HTMLElement>('.choice-btn')?.focus())
+    return
+  }
+  await startUnit(i)
+}
+
+/** 過關格子跳出的選單：第幾關（-1 是沒打開） */
+const choiceAt = ref(-1)
+const choiceUnit = computed(() => units.value[choiceAt.value])
+const choiceEl = ref<HTMLElement | null>(null)
+/** 關掉選單時焦點回到點的那一格 */
+let choiceFrom: HTMLElement | null = null
+function closeChoice(): void {
+  choiceAt.value = -1
+}
+function cancelChoice(): void {
+  closeChoice()
+  choiceFrom?.focus()
+}
+async function replay(): Promise<void> {
+  const i = choiceAt.value
+  sfx.pop()
+  closeChoice()
+  await startUnit(i)
+}
+function goChallenge(): void {
+  const u = choiceUnit.value
+  const b = book.value
+  if (!u || !b) return
+  sfx.pop()
+  closeChoice()
+  void router.push({ name: 'challenge', params: { bookId: b.id, unitId: u.id } })
+}
+
+async function startUnit(i: number): Promise<void> {
+  const unit = units.value[i]
+  const b = book.value
+  if (!unit || !b) return
   await speech.ready()
   const games = gamesForUnit(unit, { speechAvailable: speech.status.value === 'available' })
   session.start(
@@ -277,6 +324,41 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       </p>
     </Transition>
 
+    <!-- 過關的格子：再玩一次，或拼字大挑戰（全部拼對多拿 1 顆星） -->
+    <Transition name="hint">
+      <div
+        v-if="choiceUnit"
+        class="choice-mask"
+        @click.self="cancelChoice"
+        @keydown.esc="cancelChoice"
+      >
+        <div
+          ref="choiceEl"
+          class="choice card-frame"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="`第 ${choiceUnit.label} 關`"
+        >
+          <div class="wine-bar choice-title">
+            {{ choiceUnit.label }}
+            <span aria-hidden="true">⭐⭐⭐<template v-if="crowned[choiceAt]">👑</template></span>
+          </div>
+          <div class="choice-btns">
+            <button class="btn choice-btn" @click="replay">
+              <span aria-hidden="true">🔁</span>
+              <ZhuyinText text="再玩一次" zy="ㄗㄞˋ ㄨㄢˊ ㄧˊ ㄘˋ" />
+            </button>
+            <button class="btn btn-primary choice-btn" @click="goChallenge">
+              <span aria-hidden="true">🔥</span>
+              <ZhuyinText text="拼字大挑戰" zy="ㄆㄧㄣ ㄗˋ ㄉㄚˋ ㄊㄧㄠˇ ㄓㄢˋ" />
+              <b v-if="!crowned[choiceAt]" class="plus1" aria-label="多拿 1 顆星">⭐+1</b>
+            </button>
+          </div>
+          <button class="round-btn choice-close" aria-label="關掉" @click="cancelChoice">✕</button>
+        </div>
+      </div>
+    </Transition>
+
     <div ref="scroller" class="scroll">
       <div class="inner" :style="{ height: `${height}px` }">
         <svg class="road" :width="width" :height="height" aria-hidden="true">
@@ -309,7 +391,7 @@ async function tapNode(i: number, ev: Event): Promise<void> {
           class="node"
           :class="[states[i], { pop: popIndex === i, shake: shaking === i }]"
           :style="{ left: `${points[i]?.x}px`, top: `${points[i]?.y}px` }"
-          :aria-label="`第 ${u.label} 關${states[i] === 'locked' ? '，還沒打開' : ''}`"
+          :aria-label="`第 ${u.label} 關${states[i] === 'locked' ? '，還沒打開' : ''}${crowned[i] ? '，拿到皇冠' : ''}`"
           @click="tapNode(i, $event)"
           @animationend="shaking === i && (shaking = -1)"
         >
@@ -320,7 +402,9 @@ async function tapNode(i: number, ev: Event): Promise<void> {
             {{ u.label }}
             <template v-if="states[i] === 'done'">
               <span class="chk" aria-hidden="true">✓</span>
-              <span class="badge" aria-hidden="true">⭐⭐⭐</span>
+              <span class="badge" aria-hidden="true"
+                >⭐⭐⭐<template v-if="crowned[i]">👑</template></span
+              >
             </template>
           </template>
         </button>
@@ -411,6 +495,55 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   font-weight: 800;
   line-height: 24px;
   text-align: center;
+}
+.choice-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(88, 88, 88, 0.35);
+}
+.choice {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+}
+.choice-title {
+  font-size: 26px;
+  text-align: center;
+}
+.choice-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 20px;
+}
+.choice-btn {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 24px;
+  --zy-size: 0.45em;
+}
+.choice-btn:not(.btn-primary) {
+  background: var(--surface-hi);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+}
+.plus1 {
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hi);
+  color: var(--text);
+  font-size: 16px;
+}
+.choice-close {
+  position: absolute;
+  top: -18px;
+  right: -12px;
 }
 .review-hint {
   position: absolute;

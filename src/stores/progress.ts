@@ -17,6 +17,7 @@ import {
   type BuyResult,
   type Spot,
 } from '@/lib/petRoom'
+import { CHALLENGE_STARS } from '@/lib/challenge'
 import type { ShopItem } from '@/types/pet'
 import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
 import { getBook, getBooks } from '@/data/books'
@@ -80,6 +81,8 @@ export const useProgressStore = defineStore('progress', () => {
       stars: 3,
       mistakes: [...new Set([...(prev?.mistakes ?? []), ...mistakes])],
       plays: (prev?.plays ?? 0) + 1,
+      // 重玩不能把 👑 洗掉（不然可以一直重刷挑戰的星星）
+      ...(prev?.crown ? { crown: true as const } : {}),
     }
     addStars(data.value, gained)
     const b = getBook(bookId)
@@ -101,6 +104,24 @@ export const useProgressStore = defineStore('progress', () => {
     )
     addStars(data.value, REVIEW_STARS)
     return out
+  }
+
+  /**
+   * 困難拼字挑戰結束：拼不出來的字進錯字清單（之後在複習島先出）。
+   * 全部拼對、而且這關還沒有 👑 才給 👑 和 CHALLENGE_STARS 顆星（重刷不會再給）。
+   * 回傳這次加了幾顆星
+   */
+  function completeChallenge(bookId: string, unitId: string, missed: readonly string[]): number {
+    const rec = data.value.books[bookId]?.[unitId]
+    if (!rec || rec.stars <= 0) return 0
+    if (missed.length > 0) {
+      rec.mistakes = [...new Set([...rec.mistakes, ...missed])]
+      return 0
+    }
+    if (rec.crown) return 0
+    rec.crown = true
+    addStars(data.value, CHALLENGE_STARS)
+    return CHALLENGE_STARS
   }
 
   function buy(item: ShopItem): BuyResult {
@@ -138,6 +159,7 @@ export const useProgressStore = defineStore('progress', () => {
     totalStars,
     completeUnit,
     completeReview,
+    completeChallenge,
     buy,
     hatch,
     toggleItem,

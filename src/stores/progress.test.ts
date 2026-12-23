@@ -66,6 +66,29 @@ describe('進度儲存', () => {
     expect(p.scheduleOf('tep02')[day1[0]!]).toEqual({ step: 1, due: addDays(dayKey(), 3) })
   })
 
+  it('拼字大挑戰：全對第一次給 👑 和 1 顆星，重刷不再給；拼錯的字進錯字清單；沒過關不算', () => {
+    const p = useProgressStore()
+    expect(p.completeChallenge('tep02', 'day-1', [])).toBe(0)
+    expect(p.recordsOf('tep02')['day-1']).toBeUndefined()
+
+    p.completeUnit('tep02', 'day-1', [])
+    expect(p.completeChallenge('tep02', 'day-1', ['six'])).toBe(0)
+    expect(p.recordsOf('tep02')['day-1']!.mistakes).toEqual(['six'])
+    expect(p.recordsOf('tep02')['day-1']!.crown).toBeUndefined()
+
+    expect(p.completeChallenge('tep02', 'day-1', [])).toBe(1)
+    expect(p.recordsOf('tep02')['day-1']!.crown).toBe(true)
+    expect(p.data.wallet).toBe(4)
+    expect(p.data.earned).toBe(4)
+    expect(p.completeChallenge('tep02', 'day-1', [])).toBe(0)
+    expect(p.data.wallet).toBe(4)
+
+    // 重玩一次也還留著 👑，不能再刷星星
+    p.completeUnit('tep02', 'day-1', [])
+    expect(p.recordsOf('tep02')['day-1']!.crown).toBe(true)
+    expect(p.completeChallenge('tep02', 'day-1', [])).toBe(0)
+  })
+
   it('第一次過關錢包加 3、重玩加 1；地圖總星數不變', () => {
     const p = useProgressStore()
     expect(p.completeUnit('tep02', 'day-1', [])).toBe(3)

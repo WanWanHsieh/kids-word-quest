@@ -41,6 +41,12 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/book/:bookId/:unitId/challenge',
+      name: 'challenge',
+      component: () => import('@/views/ChallengeView.vue'),
+      props: true,
+    },
+    {
       path: '/pet',
       name: 'pet',
       component: () => import('@/views/PetRoomView.vue'),

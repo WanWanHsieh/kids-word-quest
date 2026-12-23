@@ -2,13 +2,15 @@ import { getItem } from '@/data/petRoom'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 5
+export const VERSION = 6
 
 export interface UnitRecord {
   stars: number
   /** 答錯過的單字 id（之後做複習關） */
   mistakes: string[]
   plays: number
+  /** 這關的困難拼字挑戰全部拼對過（v6，2026-12-23）；沒有就是還沒拿到 */
+  crown?: true
 }
 
 /**
@@ -193,6 +195,7 @@ function migrateBooks(books: unknown, data: ProgressData): void {
           : [],
         plays: Math.max(1, count(rec.plays) ?? 1),
       }
+      if (rec.crown === true) out[unitId].crown = true
     }
     data.books[bookId] = out
   }
