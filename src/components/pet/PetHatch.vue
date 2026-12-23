@@ -288,6 +288,8 @@ function confirm(): void {
 }
 .pet-card :deep(.pet) {
   width: 88%;
+  /* 兔耳朵畫在 viewBox 上方約 28 單位，留位置給它（% 以卡片寬為準） */
+  margin-top: 21%;
 }
 .chk {
   position: absolute;
