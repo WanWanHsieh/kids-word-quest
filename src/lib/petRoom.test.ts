@@ -194,7 +194,7 @@ describe('孵蛋與打扮', () => {
     expect(d.pet?.furniture).toEqual([{ id: 'furn-clock', x: 72, y: 44 }])
   })
 
-  it('拖曳家具：換位置、移到最前面；牆上的拖不到地板', () => {
+  it('拖曳家具：換位置、移到最前面；牆上的也能拖到地板', () => {
     const d = emptyProgress()
     addStars(d, 30)
     hatchPet(d, 'dino', '豆豆')
@@ -206,20 +206,21 @@ describe('孵蛋與打扮', () => {
     expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-clock'])
     const clock = d.pet?.furniture[1]
     expect(clock?.x).toBe(40)
-    expect(clock?.y).toBeLessThan(FLOOR_TOP)
+    expect(clock?.y).toBe(95)
     moveFurniture(d, 'furn-bear', 10, 10)
     expect(ids(d.pet?.furniture)).toEqual(['furn-plant', 'furn-clock'])
   })
 
-  it('家具位置限制：地上的不上牆、地毯貼地、左右不出房間', () => {
+  it('家具可以放任何地方，但整件不出房間', () => {
     const sofa = clampSpot(furn('furn-sofa'), -20, 10)
-    expect(sofa.y).toBeGreaterThan(FLOOR_TOP)
+    expect(sofa.y).toBeLessThan(FLOOR_TOP)
     expect(sofa.x).toBeGreaterThan(0)
-    const rug = clampSpot(furn('furn-rug'), 50, 20)
-    expect(rug.y).toBeGreaterThan(FLOOR_TOP)
-    const pic = clampSpot(furn('furn-picture'), 150, 0)
+    const pic = clampSpot(furn('furn-picture'), 150, 90)
     expect(pic.x).toBeLessThan(100)
-    expect(pic.y).toBeGreaterThan(0)
+    expect(pic.y).toBe(90)
+    const top = clampSpot(furn('furn-picture'), 50, 0)
+    expect(top.y).toBe(furn('furn-picture').h + 1)
+    expect(clampSpot(furn('furn-rug'), 50, 200).y).toBe(99)
   })
 
   it('沒買的東西不能穿', () => {

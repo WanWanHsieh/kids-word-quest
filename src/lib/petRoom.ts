@@ -1,6 +1,6 @@
 import type { PetState, PlacedFurniture, ProgressData } from './progressStorage'
 import type { FurnitureItem, ShopItem } from '@/types/pet'
-import { FLOOR_TOP, getItem, ROOM_RATIO } from '@/data/petRoom'
+import { getItem, ROOM_RATIO } from '@/data/petRoom'
 
 /** 過關拿幾顆星：第一次 3 顆，重玩已經過關的單元 1 顆 */
 export function clearReward(prevStars: number | undefined): number {
@@ -67,21 +67,15 @@ export function isEquipped(pet: PetState | null, item: ShopItem): boolean {
 }
 
 /**
- * 把家具的位置限制在能放的地方：牆上的只能在牆上、地上的只能在地板上，
- * 左右不超出房間。x、y 是物品底部中央（見 FurnitureItem）
+ * 家具可以拖到房間任何地方（2026-12-23 使用者要求），只限制整件不超出房間。
+ * x、y 是物品底部中央（見 FurnitureItem）
  */
 export function clampSpot(item: FurnitureItem, x: number, y: number): { x: number; y: number } {
   const half = item.w / 2 / ROOM_RATIO
-  const [lo, hi] =
-    item.place === 'wall'
-      ? [item.h + 4, FLOOR_TOP - 2]
-      : item.place === 'rug'
-        ? [FLOOR_TOP + item.h / 2 + 4, 99]
-        : [FLOOR_TOP + 6, 98]
   // 存到小數第一位就夠了
   const clamp = (v: number, a: number, b: number): number =>
     Math.round(Math.min(b, Math.max(a, v)) * 10) / 10
-  return { x: clamp(x, half, 100 - half), y: clamp(y, lo, hi) }
+  return { x: clamp(x, half, 100 - half), y: clamp(y, item.h + 1, 99) }
 }
 
 /** 家具第一次擺出來的位置；at 有給 x 時放在那附近（例如畫面正中間） */
