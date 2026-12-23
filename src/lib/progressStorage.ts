@@ -134,10 +134,11 @@ export function migrate(raw: unknown): ProgressData {
 function migrateBooks(books: unknown, data: ProgressData): void {
   if (!isRecord(books)) return
   for (const [bookId, units] of Object.entries(books)) {
-    if (!isRecord(units)) continue
+    // 還原的檔案來自外部：不收會改到原型的 key
+    if (!isRecord(units) || bookId === '__proto__') continue
     const out: Record<string, UnitRecord> = {}
     for (const [unitId, rec] of Object.entries(units)) {
-      if (!isRecord(rec) || typeof rec.stars !== 'number') continue
+      if (!isRecord(rec) || typeof rec.stars !== 'number' || unitId === '__proto__') continue
       out[unitId] = {
         stars: Math.max(0, Math.min(3, Math.round(rec.stars))),
         mistakes: Array.isArray(rec.mistakes)

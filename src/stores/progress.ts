@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type { Book } from '@/types/content'
-import { loadProgress, saveProgress, type UnitRecord } from '@/lib/progressStorage'
+import {
+  loadProgress,
+  saveProgress,
+  type ProgressData,
+  type UnitRecord,
+} from '@/lib/progressStorage'
 import {
   addStars,
   buyItem,
@@ -92,6 +97,11 @@ export const useProgressStore = defineStore('progress', () => {
     moveFurniture(data.value, id, x, y)
   }
 
+  /** 用備份換掉目前的紀錄（備份已經過 migrate 整理） */
+  function restore(next: ProgressData): void {
+    data.value = next
+  }
+
   function toggleMuted(): void {
     data.value.muted = !data.value.muted
   }
@@ -107,5 +117,6 @@ export const useProgressStore = defineStore('progress', () => {
     toggleItem,
     placeFurniture,
     toggleMuted,
+    restore,
   }
 })

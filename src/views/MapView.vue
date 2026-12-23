@@ -15,6 +15,8 @@ import FullscreenButton from '@/components/FullscreenButton.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
 import { buildReviewUnit, pendingReview, REVIEW_UNIT_ID } from '@/lib/review'
+import { loadLastBackup, needsBackup } from '@/lib/backup'
+import SettingsPanel from '@/components/SettingsPanel.vue'
 
 const props = defineProps<{ bookId: string }>()
 const route = useRoute()
@@ -44,6 +46,26 @@ const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
 const reviewCount = computed(() =>
   book.value ? pendingReview(book.value, progress.recordsOf(book.value.id)).length : 0,
 )
+// 設定（音效、備份、還原）；超過 7 天沒備份，設定按鈕上有提醒
+const settingsOpen = ref(false)
+const backupDue = ref(needsBackup(loadLastBackup()))
+function refreshBackup(): void {
+  backupDue.value = needsBackup(loadLastBackup())
+}
+function openSettings(): void {
+  sfx.pop()
+  settingsOpen.value = true
+}
+const settingsBtn = ref<HTMLButtonElement | null>(null)
+function closeSettings(): void {
+  settingsOpen.value = false
+  refreshBackup()
+  // 可能剛還原了紀錄：吉祥物和捲動位置跟著新的目前關卡
+  mascotAt.value = currentIndex.value
+  void nextTick(() => focus(currentIndex.value, false))
+  settingsBtn.value?.focus()
+}
+
 /** 沒有要複習的字時，按鈕上方冒一個小提示 */
 const reviewHint = ref(false)
 let hintTimer = 0
@@ -214,13 +236,15 @@ async function tapNode(i: number, ev: Event): Promise<void> {
       <button class="round-btn" aria-label="寵物小屋" @click="goPetRoom">🏠</button>
       <FullscreenButton />
       <button
-        class="round-btn"
-        :aria-label="progress.data.muted ? '打開音效' : '關掉音效'"
-        @click="progress.toggleMuted()"
+        ref="settingsBtn"
+        class="round-btn settings-btn"
+        :aria-label="backupDue ? '設定，該備份紀錄了' : '設定'"
+        @click="openSettings"
       >
-        {{ progress.data.muted ? '🔕' : '🔔' }}
+        ⚙️<b v-if="backupDue" class="dot" aria-hidden="true">!</b>
       </button>
     </div>
+    <SettingsPanel v-if="settingsOpen" @close="closeSettings" @backed-up="refreshBackup" />
 
     <!-- 複習島：一直浮在地圖左下角；數字是還要複習幾個字，沒有字時點了會提示 -->
     <button
@@ -355,6 +379,25 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 }
 .review-btn:active {
   transform: translateY(3px);
+}
+.settings-btn {
+  position: relative;
+}
+/* 該備份了：白底紅框的驚嘆號（不只靠顏色） */
+.settings-btn .dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--wine);
+  color: var(--wine);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
 }
 .review-hint {
   position: absolute;
