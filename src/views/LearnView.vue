@@ -141,12 +141,15 @@ onBeforeUnmount(() => {
               <WordPicture :pic="word.pic" />
             </div>
             <div class="word">
-              <span>{{ word.en }}</span>
+              <!-- KK 放在字母正下方，跟字母對齊置中（不算右邊的喇叭） -->
+              <span class="en">
+                <span>{{ word.en }}</span>
+                <span class="kk" :class="{ show: showKK }">[{{ word.kk }}]</span>
+              </span>
               <span class="spk" aria-hidden="true">🔊</span>
             </div>
             <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
             <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
-            <div class="kk" :class="{ show: showKK }">[{{ word.kk }}]</div>
           </div>
         </div>
       </div>
@@ -326,9 +329,14 @@ onBeforeUnmount(() => {
   line-height: 1.1;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   flex-wrap: wrap;
+}
+.en {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .spk {
   width: 1.3em;
@@ -339,6 +347,8 @@ onBeforeUnmount(() => {
   place-items: center;
   font-size: 0.55em;
   box-shadow: 0 3px 0 var(--sky-deep);
+  /* 跟第一行字（單字）的中線對齊 */
+  margin-top: 0.35em;
 }
 .alt-word {
   font-size: 22px;
@@ -358,6 +368,7 @@ onBeforeUnmount(() => {
 }
 .kk {
   max-height: 0;
+  line-height: 1.2;
   overflow: hidden;
   opacity: 0;
   font-size: 24px;
@@ -370,7 +381,7 @@ onBeforeUnmount(() => {
 .kk.show {
   max-height: 50px;
   opacity: 1;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .exrow {
   display: flex;
