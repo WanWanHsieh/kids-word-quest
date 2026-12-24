@@ -13,8 +13,18 @@ export function addStars(data: ProgressData, n: number): void {
   data.earned += n
 }
 
-/** 家長加減星星一次最多幾顆 */
+/** 家長加減星星的快速按鈕 */
 export const PARENT_STAR_STEPS = [1, 3, 5] as const
+/** 家長自己輸入數量時最多幾位數（999 顆） */
+export const STAR_INPUT_DIGITS = 3
+
+/** 家長輸入的數量：只留數字（全形也收），最多 3 位數 */
+export function cleanStarInput(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[^0-9]/g, '')
+    .slice(0, STAR_INPUT_DIGITS)
+}
 
 /**
  * 家長加減星星（2026-12-24）。加：跟過關拿到的一樣，可用和總共都加。

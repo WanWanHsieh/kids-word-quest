@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useParentStore } from '@/stores/parent'
 import { useProgressStore } from '@/stores/progress'
-import { PARENT_STAR_STEPS } from '@/lib/petRoom'
+import { cleanStarInput, PARENT_STAR_STEPS } from '@/lib/petRoom'
 import { forgotQuestion, LIMIT_OPTIONS, PIN_LENGTH } from '@/lib/parentLock'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
@@ -162,6 +162,22 @@ function changeStars(n: number): void {
   starPop.value = { n: got, key: ++popKey }
 }
 
+// 自己輸入數量：打完按「扣掉」或「加上」
+const amount = ref('')
+function onAmount(e: Event): void {
+  const el = e.target as HTMLInputElement
+  amount.value = cleanStarInput(el.value)
+  // 清掉的字如果讓值沒變，Vue 不會重畫，要自己寫回去
+  el.value = amount.value
+}
+function applyAmount(sign: 1 | -1): void {
+  const n = Number(amount.value)
+  if (!n) return
+  changeStars(sign * n)
+  // 清空，免得連按兩次多加
+  amount.value = ''
+}
+
 const today = computed(() => parent.clearedToday())
 const extraToday = computed(() =>
   parent.data.day === dayKey() && parent.data.limit > 0 ? parent.data.extra : 0,
@@ -292,6 +308,34 @@ const extraToday = computed(() =>
             @click="changeStars(n)"
           >
             +{{ n }}
+          </button>
+        </div>
+        <div class="own">
+          <input
+            class="amount"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="0"
+            aria-label="自己輸入幾顆星星"
+            :value="amount"
+            @input="onAmount"
+          />
+          <button
+            class="sbtn minus"
+            :aria-label="`扣掉 ${amount || 0} 顆星星`"
+            :disabled="!Number(amount) || progress.data.wallet === 0"
+            @click="applyAmount(-1)"
+          >
+            <ZhuyinText text="扣掉" zy="ㄎㄡˋ ㄉㄧㄠˋ" />
+          </button>
+          <button
+            class="sbtn plus"
+            :aria-label="`加上 ${amount || 0} 顆星星`"
+            :disabled="!Number(amount)"
+            @click="applyAmount(1)"
+          >
+            <ZhuyinText text="加上" zy="ㄐㄧㄚ ㄕㄤˋ" />
           </button>
         </div>
       </div>
@@ -490,6 +534,32 @@ const extraToday = computed(() =>
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
+}
+.own {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.own .sbtn {
+  font-weight: 400;
+  --zy-size: 0.45em;
+}
+.amount {
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-hi);
+  box-shadow: inset 0 0 0 3px var(--line);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text);
+  text-align: center;
+}
+.amount:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--menu-violet-deep);
 }
 .sbtn {
   height: 48px;

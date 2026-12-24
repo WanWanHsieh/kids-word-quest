@@ -8,6 +8,7 @@ import {
   addStars,
   adjustStars,
   buyItem,
+  cleanStarInput,
   clampSpot,
   clearReward,
   equip,
@@ -481,6 +482,15 @@ describe('寵物跟家具玩', () => {
 })
 
 describe('家長加減星星', () => {
+  it('自己輸入的數量：只留數字、最多 3 位數', () => {
+    expect(cleanStarInput('12')).toBe('12')
+    expect(cleanStarInput('１２')).toBe('12')
+    expect(cleanStarInput('-5')).toBe('5')
+    expect(cleanStarInput('1.5a')).toBe('15')
+    expect(cleanStarInput('12345')).toBe('123')
+    expect(cleanStarInput('abc')).toBe('')
+  })
+
   it('加：可用和總共都加；扣：最少扣到 0，總共不會少於可用的', () => {
     const d = emptyProgress()
     expect(adjustStars(d, 5)).toBe(5)
