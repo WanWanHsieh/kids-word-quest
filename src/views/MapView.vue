@@ -17,6 +17,8 @@ import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
 import { buildReviewUnit, dayKey, pendingReview, REVIEW_SIZE, REVIEW_UNIT_ID } from '@/lib/review'
 import { loadLastBackup, needsBackup } from '@/lib/backup'
+import { stickerPages } from '@/lib/stickers'
+import { hasNewStickers, stickerScore } from '@/lib/stickerSeen'
 import SettingsPanel from '@/components/SettingsPanel.vue'
 
 const props = defineProps<{ bookId: string }>()
@@ -123,6 +125,18 @@ async function goReview(ev: Event): Promise<void> {
   )
 }
 
+// 貼紙簿紅點：有還沒看過的貼紙（新拿到的、剛變閃亮的）；打開貼紙簿就消失
+const newStickers = computed(() => {
+  const b = book.value
+  if (!b) return false
+  const pages = stickerPages(
+    b,
+    progress.recordsOf(b.id),
+    progress.scheduleOf(b.id),
+    progress.shinyOf(b.id),
+  )
+  return hasNewStickers(b.id, stickerScore(pages))
+})
 function goStickers(): void {
   sfx.pop()
   void router.push({ name: 'stickers', params: { bookId: props.bookId } })
@@ -342,8 +356,13 @@ async function startUnit(i: number): Promise<void> {
       <b v-if="reviewCount > 0" class="count" aria-hidden="true">{{ reviewCount }}</b>
     </button>
     <!-- 貼紙簿：浮在地圖右下角；只放圖示，手機上才不會蓋到複習島 -->
-    <button class="review-btn sticker-btn" aria-label="貼紙簿" @click="goStickers">
+    <button
+      class="review-btn sticker-btn"
+      :aria-label="newStickers ? '貼紙簿，有新貼紙' : '貼紙簿'"
+      @click="goStickers"
+    >
       <span class="isle" aria-hidden="true">📔</span>
+      <i v-if="newStickers" class="new-dot" aria-hidden="true" />
     </button>
     <Transition name="hint">
       <p v-if="restHint" class="review-hint rest-hint" role="status">
@@ -529,6 +548,16 @@ async function startUnit(i: number): Promise<void> {
   min-height: 72px;
   padding: 0;
   justify-content: center;
+}
+.new-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e5383b;
+  box-shadow: 0 0 0 3px var(--surface);
 }
 .review-btn:active {
   transform: translateY(3px);

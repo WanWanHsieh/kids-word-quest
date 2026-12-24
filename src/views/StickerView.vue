@@ -7,6 +7,7 @@ import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import { countStickers, SHINY_STEPS, startPage, stickerPages, type Sticker } from '@/lib/stickers'
+import { markSeen, stickerScore } from '@/lib/stickerSeen'
 import WordSticker from '@/components/WordSticker.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 
@@ -77,6 +78,8 @@ function back(): void {
 }
 onMounted(() => {
   if (!book.value) void router.replace('/')
+  // 打開就算看過了，地圖上的紅點會消失
+  else markSeen(book.value.id, stickerScore(pages.value))
 })
 onBeforeUnmount(() => {
   clearTimeout(hintTimer)
