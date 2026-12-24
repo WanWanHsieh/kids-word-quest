@@ -14,6 +14,8 @@ export interface Gift {
   /** 卡片標題和內容 */
   title: DialogLine
   message: DialogLine
+  /** 署名：誰送的（可以不寫） */
+  sign?: DialogLine
 }
 
 export const GIFTS: readonly Gift[] = [
@@ -23,5 +25,6 @@ export const GIFTS: readonly Gift[] = [
     itemId: 'furn-xmas-tree',
     title: { text: '聖誕快樂！', zy: 'ㄕㄥˋ ㄉㄢˋ ㄎㄨㄞˋ ㄌㄜˋ' },
     message: { text: '送你一棵聖誕樹', zy: 'ㄙㄨㄥˋ ㄋㄧˇ ㄧˋ ㄎㄜ ㄕㄥˋ ㄉㄢˋ ㄕㄨˋ' },
+    sign: { text: '聖誕老公公送的', zy: 'ㄕㄥˋ ㄉㄢˋ ㄌㄠˇ ㄍㄨㄥ ˙ㄍㄨㄥ ㄙㄨㄥˋ ˙ㄉㄜ' },
   },
 ]

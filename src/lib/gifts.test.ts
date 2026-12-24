@@ -77,7 +77,7 @@ describe('禮物清單', () => {
     for (const g of GIFTS) {
       expect(g.from).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(getItem(g.itemId)).toBeDefined()
-      for (const l of [g.title, g.message])
+      for (const l of [g.title, g.message, ...(g.sign ? [g.sign] : [])])
         expect(l.zy.trim().split(/\s+/)).toHaveLength(countHan(l.text))
     }
   })

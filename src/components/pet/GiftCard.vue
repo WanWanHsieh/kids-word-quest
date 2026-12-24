@@ -28,7 +28,7 @@ onMounted(() => {
       class="gift card-frame"
       role="dialog"
       aria-modal="true"
-      :aria-label="`${gift.title.text}${gift.message.text}`"
+      :aria-label="`${gift.title.text}${gift.message.text}${gift.sign?.text ?? ''}`"
       @keydown.tab.prevent
     >
       <div class="wine-bar"><ZhuyinText :text="gift.title.text" :zy="gift.title.zy" /></div>
@@ -39,6 +39,9 @@ onMounted(() => {
         </div>
         <p class="msg mint">
           <ZhuyinText :text="gift.message.text" :zy="gift.message.zy" />
+          <span v-if="gift.sign" class="sign">
+            <ZhuyinText :text="gift.sign.text" :zy="gift.sign.zy" />
+          </span>
         </p>
         <button ref="okBtn" class="btn btn-primary ok" type="button" @click="emit('accept')">
           <ZhuyinText
@@ -102,6 +105,12 @@ onMounted(() => {
   padding: 10px 6px;
   font-size: 22px;
   text-align: center;
+}
+.sign {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  color: var(--accent-red);
 }
 .ok {
   width: 100%;
