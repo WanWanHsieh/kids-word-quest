@@ -18,6 +18,8 @@ import {
   type BuyResult,
   type Spot,
 } from '@/lib/petRoom'
+import { claimGift } from '@/lib/gifts'
+import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
 import { useParentStore } from './parent'
 import type { ShopItem } from '@/types/pet'
@@ -146,6 +148,11 @@ export const useProgressStore = defineStore('progress', () => {
     return equip(data.value, item, at)
   }
 
+  /** 收下禮物並擺出來；領過的回傳 false */
+  function acceptGift(gift: Gift, at?: Spot): boolean {
+    return claimGift(data.value, gift, at)
+  }
+
   /** 拖曳家具放到新位置 */
   function placeFurniture(id: string, x: number, y: number): void {
     moveFurniture(data.value, id, x, y)
@@ -173,6 +180,7 @@ export const useProgressStore = defineStore('progress', () => {
     buy,
     hatch,
     toggleItem,
+    acceptGift,
     placeFurniture,
     toggleMuted,
     restore,

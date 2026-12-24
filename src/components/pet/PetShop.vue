@@ -7,8 +7,7 @@ import { useProgressStore } from '@/stores/progress'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
-import PetOutfit, { OUTFIT_THUMB } from './PetOutfit.vue'
-import FurnitureArt from './FurnitureArt.vue'
+import ItemArt from './ItemArt.vue'
 
 // 星星商店：分四類；點一下先試穿／預覽（selected），再按下面的按鈕買或穿上
 const selected = defineModel<ShopItem | undefined>('selected')
@@ -19,7 +18,10 @@ const spot = (): Spot | undefined => props.at
 const progress = useProgressStore()
 
 const tab = ref<ItemCategory>('hat')
-const items = computed(() => SHOP.filter((i) => i.category === tab.value))
+/** 只送不賣的東西，收到之後才出現（可以收起來再擺） */
+const items = computed(() =>
+  SHOP.filter((i) => i.category === tab.value && (!i.giftOnly || owned(i))),
+)
 const pet = computed(() => progress.data.pet)
 const owned = (it: ShopItem): boolean => progress.data.owned.includes(it.id)
 const equipped = (it: ShopItem): boolean => isEquipped(pet.value, it)
@@ -110,20 +112,13 @@ async function act(ev: Event): Promise<void> {
         class="tile"
         :class="{ on: selected?.id === it.id }"
         :aria-pressed="selected?.id === it.id"
-        :aria-label="`${it.name}，${owned(it) ? '買過了' : `${it.price} 顆星`}`"
+        :aria-label="`${it.name}，${owned(it) ? '有了' : `${it.price} 顆星`}`"
         @click="pick(it)"
       >
-        <span class="art" aria-hidden="true">
-          <template v-if="it.category === 'hat'">{{ it.icon }}</template>
-          <FurnitureArt v-else-if="it.category === 'furniture'" class="furn-ico" :art="it.art" />
-          <svg v-else-if="it.category === 'outfit'" :viewBox="OUTFIT_THUMB[it.shape]">
-            <PetOutfit :shape="it.shape" :color="it.color" layer="all" />
-          </svg>
-          <span v-else class="swatch">
-            <i :style="{ background: it.wall }" /><i :style="{ background: it.floor }" />
-          </span>
-        </span>
-        <span class="name"><ZhuyinText :text="it.name" :zy="it.zy" /></span>
+        <span class="art"><ItemArt class="ico" :item="it" /></span>
+        <span class="name" :class="{ long: it.name.length > 3 }"
+          ><ZhuyinText :text="it.name" :zy="it.zy"
+        /></span>
         <span v-if="equipped(it)" class="chk" aria-hidden="true">✓</span>
         <span v-if="owned(it)" class="tag mine" aria-hidden="true"
           ><ZhuyinText text="有了" zy="ㄧㄡˇ ˙ㄌㄜ"
@@ -231,31 +226,17 @@ async function act(ev: Event): Promise<void> {
   height: 52px;
   display: grid;
   place-items: center;
-  font-size: 42px;
-  line-height: 1;
 }
-.art .furn-ico {
+.ico {
   width: 64px;
   height: 46px;
-}
-.art svg {
-  width: 64px;
-  height: 46px;
-}
-.swatch {
-  display: grid;
-  grid-template-rows: 7fr 3fr;
-  width: 60px;
-  height: 46px;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 0 0 2px var(--surface-hi);
-}
-.swatch i {
-  display: block;
 }
 .name {
   font-size: 18px;
+}
+/* 四個字以上（加注音）縮小一點，才不會跟隔壁疊在一起 */
+.name.long {
+  font-size: 13px;
 }
 .tag {
   padding: 0 10px;

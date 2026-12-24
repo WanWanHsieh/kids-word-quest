@@ -2,7 +2,7 @@ import { getItem } from '@/data/petRoom'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 6
+export const VERSION = 7
 
 export interface UnitRecord {
   stars: number
@@ -62,6 +62,8 @@ export interface ProgressData {
   pet: PetState | null
   /** 間隔複習排程：schedule[bookId][wordId]（v5 起） */
   schedule: Record<string, ReviewSchedule>
+  /** 領過的禮物 id（data/gifts.ts；v7 起，2026-12-24） */
+  gifts: string[]
 }
 
 export function emptyProgress(): ProgressData {
@@ -74,6 +76,7 @@ export function emptyProgress(): ProgressData {
     owned: [],
     pet: null,
     schedule: {},
+    gifts: [],
   }
 }
 
@@ -157,6 +160,7 @@ export function migrate(raw: unknown): ProgressData {
   data.pet = migratePet(raw.pet)
   // v4 以前沒有排程：留空，由 progress store 依過關紀錄補排（要用到書的單字表）
   data.schedule = migrateSchedule(raw.schedule)
+  data.gifts = strings(raw.gifts)
   return data
 }
 

@@ -39,11 +39,13 @@ export function shortBy(data: ProgressData, item: ShopItem): number {
   return Math.max(0, item.price - data.wallet)
 }
 
-export type BuyResult = 'bought' | 'owned' | 'short'
+/** gift：只能收禮拿到，不能買 */
+export type BuyResult = 'bought' | 'owned' | 'short' | 'gift'
 
 /** 買東西：只扣可用星星，總共拿過的不變 */
 export function buyItem(data: ProgressData, item: ShopItem): BuyResult {
   if (data.owned.includes(item.id)) return 'owned'
+  if (item.giftOnly) return 'gift'
   if (shortBy(data, item) > 0) return 'short'
   data.wallet -= item.price
   data.owned.push(item.id)
@@ -166,7 +168,18 @@ export function previewLook(pet: PetState, item: ShopItem | undefined, at?: Spot
 // ── 寵物跟家具玩（2026-12-23 使用者要求）──
 /** 寵物被拖到家具上時做的事；沒列到的家具開心跳一下 */
 export type PetAction =
-  'sleep' | 'sit' | 'roll' | 'eat' | 'read' | 'hug' | 'water' | 'study' | 'cook' | 'vacuum' | 'hop'
+  | 'sleep'
+  | 'sit'
+  | 'roll'
+  | 'eat'
+  | 'read'
+  | 'hug'
+  | 'water'
+  | 'study'
+  | 'cook'
+  | 'vacuum'
+  | 'cheer'
+  | 'hop'
 const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bed: 'sleep',
   sofa: 'sit',
@@ -179,6 +192,7 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   desk: 'study',
   kitchen: 'cook',
   vacuum: 'vacuum',
+  'xmas-tree': 'cheer',
 }
 export function actionFor(item: FurnitureItem): PetAction {
   return FURNITURE_ACTION[item.art] ?? 'hop'
@@ -251,6 +265,7 @@ const BESIDE: Partial<
   kitchen: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   vacuum: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
+  'xmas-tree': { side: 1, gap: (hw) => hw, dy: 3 },
   plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },
 }
 

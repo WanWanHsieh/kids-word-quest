@@ -1,0 +1,27 @@
+import type { DialogLine } from '@/components/BoboDialog.vue'
+
+/**
+ * 寵物小屋會收到的禮物。之後要送生日、過年禮物，只要在這裡加一筆。
+ * 到了 from 那天（平板的日期）小屋就會出現禮物盒；每份只能領一次、不會過期。
+ * id 會存進進度，送出去之後不要改；所有中文都要附注音。
+ */
+export interface Gift {
+  id: string
+  /** 哪一天開始可以領（YYYY-MM-DD） */
+  from: string
+  /** 送什麼：SHOP 裡的 id */
+  itemId: string
+  /** 卡片標題和內容 */
+  title: DialogLine
+  message: DialogLine
+}
+
+export const GIFTS: readonly Gift[] = [
+  {
+    id: 'xmas-2026',
+    from: '2026-12-25',
+    itemId: 'furn-xmas-tree',
+    title: { text: '聖誕快樂！', zy: 'ㄕㄥˋ ㄉㄢˋ ㄎㄨㄞˋ ㄌㄜˋ' },
+    message: { text: '送你一棵聖誕樹', zy: 'ㄙㄨㄥˋ ㄋㄧˇ ㄧˋ ㄎㄜ ㄕㄥˋ ㄉㄢˋ ㄕㄨˋ' },
+  },
+]

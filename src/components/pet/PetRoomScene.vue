@@ -197,7 +197,7 @@ function poke(item: FurnitureItem): void {
   if (item.art === 'lamp') {
     lampOff.value = !lampOff.value
     sfx.tap()
-  } else if (item.art === 'clock') sfx.ding()
+  } else if (item.art === 'clock' || item.art === 'xmas-tree') sfx.ding()
   else sfx.pop()
   // 先拿掉再加回去，連點同一件也會重播
   poked.value = null
@@ -318,6 +318,7 @@ const ICON: Record<PetAction, string> = {
   study: '✏️',
   cook: '🍳',
   vacuum: '✨',
+  cheer: '🎁',
   hop: '',
 }
 const mood = computed(() => {
@@ -561,6 +562,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .scene {
   position: relative;
+  /* 寵物、家具的 z-index 很大，關在小屋裡面，不要蓋到外面的禮物盒和卡片 */
+  isolation: isolate;
   overflow: hidden;
   border-radius: var(--radius-card);
   border: 3px solid var(--surface-hi);

@@ -43,6 +43,15 @@ export type OutfitShape =
   | 'princess'
   | 'backpack'
   | 'fairy'
+  | 'santa'
+  | 'snow'
+  | 'apron'
+  | 'astronaut'
+  | 'bearpack'
+  | 'rainbow'
+
+/** 手繪帽子的代號（components/pet/HatArt.vue 依這個畫） */
+export type HatArtId = 'santa' | 'antlers'
 
 interface ItemBase {
   /** 全清單唯一，存進進度 */
@@ -52,13 +61,14 @@ interface ItemBase {
   zy: string
   /** 要幾顆星（3～15） */
   price: number
+  /** 只能收禮拿到（data/gifts.ts），商店不賣；收到後才會出現在商店裡，可以收起來再擺 */
+  giftOnly?: true
 }
 
-export interface HatItem extends ItemBase {
-  category: 'hat'
-  /** 戴在頭上的 emoji */
-  icon: string
-}
+/** 帽子：用 emoji（icon）或手繪（art） */
+export type HatItem = ItemBase & { category: 'hat' } & (
+    { icon: string; art?: undefined } | { art: HatArtId; icon?: undefined }
+  )
 export interface OutfitItem extends ItemBase {
   category: 'outfit'
   slot: OutfitSlot
@@ -83,6 +93,7 @@ export type FurnitureArtId =
   | 'desk'
   | 'kitchen'
   | 'vacuum'
+  | 'xmas-tree'
 
 /** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
 export type FurniturePlace = 'wall' | 'floor' | 'rug'

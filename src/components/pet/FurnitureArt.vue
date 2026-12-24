@@ -33,7 +33,24 @@ const VIEW: Record<FurnitureArtId, string> = {
   desk: '0 0 120 100',
   kitchen: '0 0 110 130',
   vacuum: '0 0 50 110',
+  'xmas-tree': '0 0 130 208',
 }
+/** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
+const BULBS = [
+  [54, 52, '#ffe066'],
+  [74, 60, '#ff8fa8'],
+  [46, 84, '#8fd8ff'],
+  [66, 92, '#ffe066'],
+  [86, 86, '#c8a8f8'],
+  [34, 122, '#ff8fa8'],
+  [54, 132, '#ffe066'],
+  [77, 131, '#8fd8ff'],
+  [97, 121, '#ffe066'],
+  [26, 160, '#8fd8ff'],
+  [47, 170, '#c8a8f8'],
+  [84, 170, '#ff8fa8'],
+  [104, 160, '#ffe066'],
+] as const
 const view = computed(() => VIEW[props.art])
 </script>
 
@@ -363,10 +380,86 @@ const view = computed(() => VIEW[props.art])
       <rect x="7" y="46" width="36" height="46" rx="15" :fill="S" />
       <rect x="1" y="90" width="48" height="14" rx="7" :fill="D" />
     </g>
+
+    <!-- 聖誕樹：三層樹葉、白雪邊、彩帶、會輪流亮的燈泡、樹頂大星星，樹下兩個禮物 -->
+    <g v-else-if="art === 'xmas-tree'">
+      <ellipse cx="65" cy="203" rx="58" ry="4.5" fill="#2b1b5e" opacity=".14" />
+      <rect x="55" y="172" width="20" height="28" rx="5" fill="#a8705a" />
+      <g stroke-linejoin="round" stroke-width="10">
+        <path d="M65 96L112 170Q65 186 18 170Z" fill="#459a5c" stroke="#459a5c" />
+        <path d="M65 62L102 130Q65 144 28 130Z" fill="#52ab68" stroke="#52ab68" />
+        <path d="M65 28L90 88Q65 100 40 88Z" fill="#62bd78" stroke="#62bd78" />
+      </g>
+      <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85">
+        <path d="M37 91Q44 98 51 93Q58 101 65 95Q72 101 79 93Q86 98 93 91" />
+        <path d="M25 133Q33 141 41 136Q49 145 57 139Q65 146 73 139Q81 145 89 136Q97 141 105 133" />
+      </g>
+      <g fill="none" stroke="#f8d048" stroke-width="3" stroke-linecap="round">
+        <path d="M50 66Q68 76 82 70" />
+        <path d="M38 112Q66 126 95 108" />
+        <path d="M27 150Q66 168 104 146" />
+      </g>
+      <path d="M65 28L112 170Q65 186 18 170Z" :fill="D" />
+      <path d="M65 28L112 170Q65 186 18 170Z" :fill="S" />
+      <g v-for="(b, i) in BULBS" :key="i" class="bulb" :class="`b${i % 3}`">
+        <circle :cx="b[0]" :cy="b[1]" r="8" :fill="b[2]" class="glow" />
+        <circle :cx="b[0]" :cy="b[1]" r="4.6" :fill="b[2]" />
+        <circle :cx="b[0] - 1.4" :cy="b[1] - 1.6" r="1.4" fill="#fff" />
+      </g>
+      <path
+        d="M65 6L70.6 18.3L84 19.8L74 28.9L76.8 42.2L65 35.5L53.2 42.2L56 28.9L46 19.8L59.4 18.3Z"
+        fill="#ffd84a"
+        stroke="#ffd84a"
+        stroke-width="4"
+        stroke-linejoin="round"
+      />
+      <path d="M65 9L69 20L58 24Z" fill="#fff" opacity=".5" />
+      <!-- 樹下的禮物 -->
+      <rect x="12" y="180" width="30" height="22" rx="4" fill="#8fb8f8" />
+      <rect x="24" y="180" width="6" height="22" fill="#fff" />
+      <path d="M27 180Q16 170 18 177Q20 182 27 180Q38 170 36 177Q34 182 27 180Z" fill="#fff" />
+      <rect x="86" y="176" width="28" height="26" rx="4" fill="#f27684" />
+      <rect x="86" y="186" width="28" height="6" fill="#ffe078" />
+      <rect x="97" y="176" width="6" height="26" fill="#ffe078" />
+      <path
+        d="M100 176Q88 165 91 173Q93 178 100 176Q112 165 109 173Q107 178 100 176Z"
+        fill="#ffe078"
+      />
+    </g>
   </svg>
 </template>
 
 <style scoped>
+.bulb {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+.bulb.b1 {
+  animation-delay: -0.8s;
+}
+.bulb.b2 {
+  animation-delay: -1.6s;
+}
+.glow {
+  opacity: 0.45;
+}
+/* 點一下或寵物在旁邊玩：燈閃得比較快 */
+.active .bulb {
+  animation-duration: 0.6s;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
+  }
+}
 .steam {
   opacity: 0;
 }

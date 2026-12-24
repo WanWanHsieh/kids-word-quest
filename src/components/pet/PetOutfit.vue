@@ -77,6 +77,28 @@ const LACE = Array.from({ length: 14 }, (_, i) => {
   const d = (x - 80) / 66
   return { x, y: 161 - 3 * (1 - d * d) }
 })
+/** 聖誕斗篷的絨毛：下擺一圈、領口一圈 */
+const FUR = Array.from({ length: 16 }, (_, i) => {
+  const x = 8 + i * 9.6
+  const d = (x - 80) / 72
+  return { x, y: 160 - 5 * d * d }
+})
+const COLLAR = Array.from({ length: 10 }, (_, i) => {
+  const t = i / 9
+  const u = 1 - t
+  return { x: 36 + 88 * t, y: u * u * 109 + 2 * u * t * 135 + t * t * 109 }
+})
+/** 彩虹紗裙：由外（最長）到裡（最短）一層一種顏色 */
+const RAINBOW = ['#f48aa8', '#fbb27a', '#fbe07a', '#98dba0', '#8cc8f4', '#b8a0f0'].map((c, i) => {
+  const w = 72 - i * 5.5
+  const y = 158 - i * 5
+  const l = 80 - w
+  const r = 80 + w
+  return {
+    c,
+    d: `M31 126Q80 140 129 126Q${r - 3} ${y - 14} ${r} ${y}Q80 ${y + 12} ${l} ${y}Q${l + 3} ${y - 14} 31 126Z`,
+  }
+})
 </script>
 
 <script lang="ts">
@@ -105,6 +127,12 @@ export const OUTFIT_LAYERS: Record<OutfitShape, readonly OutfitLayer[]> = {
   scarf: ['front'],
   pearls: ['front'],
   wreath: ['front'],
+  santa: ['back', 'front'],
+  snow: ['body'],
+  apron: ['body'],
+  astronaut: ['back', 'body'],
+  bearpack: ['back', 'front'],
+  rainbow: ['body'],
 }
 
 /** 商店小圖要框住的範圍（SVG viewBox） */
@@ -130,6 +158,12 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
   scarf: '22 102 116 62',
   pearls: '34 100 92 44',
   wreath: '30 98 100 48',
+  santa: '0 96 160 74',
+  snow: '10 100 140 56',
+  apron: '18 106 124 58',
+  astronaut: '0 0 160 156',
+  bearpack: '2 50 168 102',
+  rainbow: '2 116 156 54',
 }
 </script>
 
@@ -816,6 +850,252 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
         />
         <circle :cx="f.x" :cy="f.y" r="2.6" fill="#f8d048" />
       </g>
+    </template>
+
+    <!-- 聖誕斗篷：紅斗篷、白色絨毛滾邊，前面是絨毛領和兩顆毛球 -->
+    <template v-else-if="shape === 'santa'">
+      <g v-if="on('back')">
+        <path
+          d="M36 100Q14 134 8 154Q44 164 80 160Q116 164 152 154Q146 134 124 100Z"
+          :fill="color"
+        />
+        <path
+          d="M36 100Q14 134 8 154Q44 164 80 160Q116 164 152 154Q146 134 124 100Z"
+          :fill="`url(#${gloss})`"
+        />
+        <g fill="#fff">
+          <circle v-for="(c, i) in FUR" :key="i" :cx="c.x" :cy="c.y" r="6.5" />
+        </g>
+      </g>
+      <g v-if="on('front')">
+        <path
+          d="M36 110Q80 138 124 110"
+          fill="none"
+          stroke="#e6dff2"
+          stroke-width="15"
+          stroke-linecap="round"
+        />
+        <circle v-for="(c, i) in COLLAR" :key="i" :cx="c.x" :cy="c.y" r="7" fill="#fff" />
+        <path
+          d="M80 124Q74 132 70 138M80 124Q86 132 91 140"
+          fill="none"
+          :stroke="color"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <circle cx="69" cy="141" r="5.5" fill="#fff" stroke="#e6dff2" stroke-width="1.2" />
+        <circle cx="92" cy="143" r="5.5" fill="#fff" stroke="#e6dff2" stroke-width="1.2" />
+        <circle cx="80" cy="125" r="4.5" fill="#f8d048" stroke="#fff" stroke-width="1.5" />
+      </g>
+    </template>
+
+    <!-- 雪花毛衣：高領、中間一朵大雪花，上下兩排小點和鋸齒花紋 -->
+    <template v-else-if="shape === 'snow'">
+      <clipPath :id="clip">
+        <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V110H24Z" />
+      </clipPath>
+      <ellipse cx="30" cy="108" rx="8" ry="7" :fill="color" transform="rotate(24 30 108)" />
+      <ellipse cx="130" cy="108" rx="8" ry="7" :fill="color" transform="rotate(-24 130 108)" />
+      <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+        <path d="M22 110Q80 122 138 110V152H22Z" :fill="color" />
+        <path
+          d="M22 141L30 146L38 141L46 147L54 142L62 148L70 143L80 149L90 143L98 148L106 142L114 147L122 141L130 146L138 141V153H22Z"
+          fill="#fff"
+          opacity=".9"
+        />
+        <g fill="#fff" opacity=".85">
+          <circle v-for="x in [34, 44, 54, 106, 116, 126]" :key="x" :cx="x" cy="123" r="1.8" />
+          <circle
+            v-for="x in [39, 49, 59, 101, 111, 121]"
+            :key="`l${x}`"
+            :cx="x"
+            cy="133"
+            r="1.8"
+          />
+        </g>
+        <path d="M22 110Q80 122 138 110V152H22Z" :fill="`url(#${gloss})`" />
+      </g>
+      <g stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none">
+        <g v-for="a in [0, 60, 120, 180, 240, 300]" :key="a" :transform="`rotate(${a} 80 134)`">
+          <path d="M80 134V123M76.5 125L80 128.5L83.5 125" />
+        </g>
+      </g>
+      <path
+        d="M46 112Q80 126 114 112"
+        fill="none"
+        stroke="#fff"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <path
+        d="M46 112Q80 126 114 112"
+        fill="none"
+        :stroke="color"
+        stroke-width="8"
+        stroke-dasharray="1.6 3.4"
+        opacity=".45"
+      />
+    </template>
+
+    <!-- 廚師圍裙：白圍裙、彩色滾邊，口袋插著湯匙和打蛋器 -->
+    <template v-else-if="shape === 'apron'">
+      <path
+        d="M56 110Q54 118 52 124M104 110Q106 118 108 124"
+        fill="none"
+        :stroke="color"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <path
+        d="M26 126Q40 133 54 134M134 126Q120 133 106 134"
+        fill="none"
+        :stroke="color"
+        stroke-width="5"
+      />
+      <path
+        d="M52 119Q80 127 108 119L111 132Q124 134 128 138Q128 152 118 157Q80 165 42 157Q32 152 32 138Q36 134 49 132Z"
+        fill="#fffdf8"
+        :stroke="color"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M52 119Q80 127 108 119L111 132Q124 134 128 138Q128 152 118 157Q80 165 42 157Q32 152 32 138Q36 134 49 132Z"
+        :fill="`url(#${gloss})`"
+        opacity=".6"
+      />
+      <g stroke-linecap="round" fill="none">
+        <path d="M72 144V133" stroke="#c89060" stroke-width="3" />
+        <path d="M88 144V135" stroke="#a8a4c0" stroke-width="2.5" />
+        <path
+          d="M88 136Q82 130 88 124Q94 130 88 136M88 136V125"
+          stroke="#a8a4c0"
+          stroke-width="1.5"
+        />
+      </g>
+      <ellipse cx="72" cy="130" rx="4" ry="5" fill="#d8a070" />
+      <path d="M60 141H100V149Q100 156 92 156H68Q60 156 60 149Z" :fill="color" />
+      <path
+        d="M63 144H97"
+        stroke="#fff"
+        stroke-width="1.4"
+        stroke-dasharray="2.4 2.6"
+        stroke-linecap="round"
+      />
+      <path d="M80 154l-3.6-3.6a2.2 2.2 0 0 1 3.6-2.4a2.2 2.2 0 0 1 3.6 2.4Z" fill="#fff" />
+    </template>
+
+    <!-- 太空裝：白色太空衣，背後氧氣瓶和透明頭盔，胸前控制面板 -->
+    <template v-else-if="shape === 'astronaut'">
+      <g v-if="on('back')">
+        <rect x="6" y="88" width="26" height="54" rx="12" fill="#c8cee0" />
+        <rect x="128" y="88" width="26" height="54" rx="12" fill="#c8cee0" />
+        <rect x="6" y="104" width="26" height="7" fill="#ff9a5a" />
+        <rect x="128" y="104" width="26" height="7" fill="#ff9a5a" />
+        <circle cx="80" cy="74" r="70" fill="#cfe8ff" opacity=".5" />
+        <circle cx="80" cy="74" r="70" fill="none" stroke="#fff" stroke-width="4" />
+      </g>
+      <g v-if="on('body')">
+        <clipPath :id="clip">
+          <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V110H24Z" />
+        </clipPath>
+        <ellipse cx="28" cy="111" rx="10" ry="10" :fill="color" transform="rotate(24 28 111)" />
+        <ellipse cx="132" cy="111" rx="10" ry="10" :fill="color" transform="rotate(-24 132 111)" />
+        <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+          <path d="M22 110Q80 122 138 110V152H22Z" :fill="color" />
+          <path d="M42 112V152M118 112V152" stroke="#ff9a5a" stroke-width="5" />
+          <path d="M22 110Q80 122 138 110V152H22Z" :fill="`url(#${gloss})`" />
+        </g>
+        <path
+          d="M36 110Q80 130 124 110"
+          fill="none"
+          stroke="#aab4d0"
+          stroke-width="9"
+          stroke-linecap="round"
+        />
+        <path
+          d="M38 108Q80 127 122 108"
+          fill="none"
+          stroke="#fff"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
+        <rect x="58" y="127" width="44" height="19" rx="6" fill="#5a6a9a" />
+        <circle cx="67" cy="136.5" r="4" fill="#ff6a78" />
+        <circle cx="79" cy="136.5" r="4" fill="#ffe066" />
+        <rect x="87" y="131" width="11" height="4" rx="2" fill="#8ff0c0" />
+        <rect x="87" y="138" width="11" height="4" rx="2" fill="#8fd8ff" />
+      </g>
+    </template>
+
+    <!-- 小熊背包：熊熊從肩膀後面探出頭，前面是兩條背帶 -->
+    <template v-else-if="shape === 'bearpack'">
+      <g v-if="on('back')">
+        <rect x="12" y="94" width="136" height="54" rx="24" :fill="color" />
+        <rect x="12" y="94" width="136" height="54" rx="24" :fill="`url(#${gloss})`" />
+        <g transform="rotate(16 142 88)">
+          <circle cx="126" cy="70" r="8.5" :fill="color" />
+          <circle cx="158" cy="70" r="8.5" :fill="color" />
+          <circle cx="126" cy="70" r="4.4" fill="#f4d0a8" />
+          <circle cx="158" cy="70" r="4.4" fill="#f4d0a8" />
+          <circle cx="142" cy="86" r="21" :fill="color" />
+          <circle cx="142" cy="86" r="21" :fill="`url(#${gloss})`" />
+          <ellipse cx="145" cy="93" rx="9.5" ry="7" fill="#f8e0c0" />
+          <circle cx="137" cy="83" r="2.8" fill="#3a2a4a" />
+          <circle cx="152" cy="83" r="2.8" fill="#3a2a4a" />
+          <ellipse cx="145" cy="90" rx="3.2" ry="2.3" fill="#3a2a4a" />
+          <path
+            d="M141 95Q145 98.5 149 95"
+            fill="none"
+            stroke="#3a2a4a"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </g>
+      </g>
+      <g v-if="on('front')">
+        <g
+          v-for="m in [1, -1]"
+          :key="m"
+          :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'"
+        >
+          <path
+            d="M40 112Q42 128 46 146"
+            fill="none"
+            :stroke="color"
+            stroke-width="9"
+            stroke-linecap="round"
+          />
+          <path
+            d="M40 112Q42 128 46 146"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.3"
+            stroke-dasharray="2 2.5"
+            opacity=".8"
+          />
+          <circle cx="43" cy="129" r="4.6" fill="#f8d048" stroke="#fff" stroke-width="1.4" />
+        </g>
+      </g>
+    </template>
+
+    <!-- 彩虹紗裙：一層一層的彩虹色蓬裙，腰帶上有白雲 -->
+    <template v-else-if="shape === 'rainbow'">
+      <path v-for="(r, i) in RAINBOW" :key="i" :d="r.d" :fill="r.c" />
+      <path :d="RAINBOW[0]!.d" :fill="`url(#${gloss})`" />
+      <g stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".4" fill="none">
+        <path d="M46 133L32 154" />
+        <path d="M63 136L56 158" />
+        <path d="M80 137V159" />
+        <path d="M97 136L104 158" />
+        <path d="M114 133L128 154" />
+      </g>
+      <path d="M30 122Q80 136 130 122L130 129Q80 143 30 129Z" fill="#fff" opacity=".95" />
+      <g fill="#fff" stroke="#e4dcf4" stroke-width="1">
+        <path d="M70 140a5.5 5.5 0 0 1 1-10.8a7.5 7.5 0 0 1 14-1.5a6 6 0 0 1 5.5 12.3Z" />
+      </g>
+      <circle cx="77" cy="134.5" r="1.2" fill="#3a2a4a" />
+      <circle cx="84" cy="134.5" r="1.2" fill="#3a2a4a" />
     </template>
   </g>
 </template>

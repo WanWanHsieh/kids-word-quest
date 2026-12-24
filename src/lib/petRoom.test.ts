@@ -79,6 +79,13 @@ describe('星星商店', () => {
     expect(d.owned).toEqual([])
   })
 
+  it('只送不賣的東西買不到', () => {
+    const d = emptyProgress()
+    addStars(d, 50)
+    expect(buyItem(d, item('furn-xmas-tree'))).toBe('gift')
+    expect(d.owned).toEqual([])
+  })
+
   it('買過的不會再扣一次', () => {
     const d = emptyProgress()
     addStars(d, 20)
@@ -385,7 +392,7 @@ describe('寵物小屋清單', () => {
     const ids = SHOP.map((i) => i.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const i of SHOP) {
-      expect(i.price).toBeGreaterThanOrEqual(3)
+      expect(i.price).toBeGreaterThanOrEqual(i.giftOnly ? 0 : 3)
       expect(i.price).toBeLessThanOrEqual(15)
       expect(i.zy.trim().split(/\s+/)).toHaveLength(countHan(i.name))
     }
@@ -421,6 +428,7 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-desk').item)).toBe('study')
     expect(actionFor(furn('furn-kitchen').item)).toBe('cook')
     expect(actionFor(furn('furn-vacuum').item)).toBe('vacuum')
+    expect(actionFor(furn('furn-xmas-tree').item)).toBe('cheer')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {

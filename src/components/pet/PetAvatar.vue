@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import type { HatItem, OutfitItem, OutfitSlot, PetKind } from '@/types/pet'
 import PetOutfit from './PetOutfit.vue'
+import HatArt from './HatArt.vue'
 
 // 寵物（原創手寫 SVG）：跟啵啵同一系列的圓麻糬身形，耳朵依種類不同；
 // 用亮面＋暗面兩層漸層做出立體感。可以戴帽子、穿衣服
@@ -158,7 +159,8 @@ const BODY =
 
     <PetOutfit v-for="o in worn" :key="o.id" :shape="o.shape" :color="o.color" layer="front" />
 
-    <text v-if="hat" x="80" y="48" text-anchor="middle" font-size="44" class="hat">
+    <HatArt v-if="hat?.art" :art="hat.art" />
+    <text v-else-if="hat" x="80" y="48" text-anchor="middle" font-size="44" class="hat">
       {{ hat.icon }}
     </text>
   </svg>

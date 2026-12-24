@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ShopItem } from '@/types/pet'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES } from '@/data/petRoom'
 import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
+import { pendingGift } from '@/lib/gifts'
+import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetHatch from '@/components/pet/PetHatch.vue'
 import PetRoomScene from '@/components/pet/PetRoomScene.vue'
 import PetShop from '@/components/pet/PetShop.vue'
+import GiftCard from '@/components/pet/GiftCard.vue'
 
 const router = useRouter()
 const progress = useProgressStore()
@@ -52,6 +55,29 @@ function closeShop(): void {
   sfx.tap()
   shopOpen.value = false
   selected.value = undefined
+}
+
+// ── 收禮物：日期到了小屋會出現禮物盒，點開看到卡片，收下就擺進小屋 ──
+/** 平板常常開著隔天才回來，或開著跨過半夜：回到畫面時、每分鐘都重看一次今天是哪天 */
+const today = ref(dayKey())
+function refreshDay(): void {
+  if (!document.hidden) today.value = dayKey()
+}
+let dayTimer = 0
+onMounted(() => {
+  document.addEventListener('visibilitychange', refreshDay)
+  dayTimer = window.setInterval(refreshDay, 60_000)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', refreshDay)
+  clearInterval(dayTimer)
+})
+const gift = computed(() => pendingGift(progress.data, today.value))
+const giftOpen = ref(false)
+function acceptGift(): void {
+  if (gift.value) progress.acceptGift(gift.value, { x: viewX.value })
+  giftOpen.value = false
+  say()
 }
 
 function back(): void {
@@ -122,10 +148,37 @@ onBeforeUnmount(() => clearTimeout(timer))
         </button>
         <PetShop v-model:selected="selected" class="shop-panel" :at="at" />
       </div>
-      <button v-else class="btn btn-primary shop-btn" type="button" @click="openShop">
-        <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
-      </button>
+      <template v-else>
+        <button
+          v-if="gift"
+          class="gift-box"
+          type="button"
+          aria-label="你有禮物，點一下打開"
+          @click="giftOpen = true"
+        >
+          <svg viewBox="0 0 100 104" aria-hidden="true">
+            <ellipse cx="50" cy="98" rx="42" ry="5" fill="#2b1b5e" opacity=".16" />
+            <rect x="12" y="44" width="76" height="52" rx="9" fill="#e85a68" />
+            <rect x="12" y="44" width="76" height="16" fill="#3a2a4a" opacity=".12" />
+            <rect x="42" y="44" width="16" height="52" fill="#f8d048" />
+            <g class="lid">
+              <path d="M50 28C36 4 14 6 18 20C21 30 38 31 50 28Z" fill="#f8d048" />
+              <path d="M50 28C64 4 86 6 82 20C79 30 62 31 50 28Z" fill="#f8d048" />
+              <path d="M46 26C36 14 26 13 26 19C27 25 38 27 46 26Z" fill="#e0a820" />
+              <path d="M54 26C64 14 74 13 74 19C73 25 62 27 54 26Z" fill="#e0a820" />
+              <rect x="6" y="28" width="88" height="20" rx="8" fill="#f27684" />
+              <rect x="41" y="28" width="18" height="20" fill="#ffe078" />
+              <rect x="12" y="31" width="24" height="5" rx="2.5" fill="#fff" opacity=".5" />
+            </g>
+          </svg>
+          <span class="gift-tag"><ZhuyinText text="禮物" zy="ㄌㄧˇ ㄨˋ" /></span>
+        </button>
+        <button class="btn btn-primary shop-btn" type="button" @click="openShop">
+          <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
+        </button>
+      </template>
     </div>
+    <GiftCard v-if="gift && giftOpen" :gift="gift" @accept="acceptGift" />
   </section>
 </template>
 
@@ -160,6 +213,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   text-align: center;
 }
 .body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -170,6 +224,62 @@ onBeforeUnmount(() => clearTimeout(timer))
 .scene {
   flex: 1;
   min-height: 200px;
+}
+.gift-box {
+  position: absolute;
+  left: 26px;
+  bottom: 104px;
+  z-index: 4;
+  width: 104px;
+  animation: gift-shake 2.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.gift-box svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.gift-box .lid {
+  animation: gift-lid 2.2s ease-in-out infinite;
+}
+.gift-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 2px solid var(--surface-hi);
+  box-shadow: 0 0 0 3px var(--dialog-border);
+  font-size: 20px;
+  white-space: nowrap;
+}
+@keyframes gift-shake {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  58%,
+  74% {
+    transform: rotate(-7deg);
+  }
+  66%,
+  82% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes gift-lid {
+  0%,
+  55%,
+  95%,
+  100% {
+    transform: translateY(0);
+  }
+  72% {
+    transform: translateY(-7px);
+  }
 }
 .drawer {
   position: relative;
@@ -207,7 +317,9 @@ onBeforeUnmount(() => clearTimeout(timer))
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .drawer {
+  .drawer,
+  .gift-box,
+  .gift-box .lid {
     animation: none;
   }
 }
