@@ -23,6 +23,10 @@ const props = defineProps<{
   saying: DialogLine | null
   /** 正在說的英文單字（跟 saying 不會同時有） */
   word: Word | null
+  /** 寵物考考你：正在問哪個英文字；問的時候寵物停在原地等 */
+  asking: string | null
+  /** 答對了，寵物跳舞 */
+  dancing: boolean
   /** 真的擺出來的家具 id；試擺中還沒買的不能拖 */
   movable: readonly string[]
 }>()
@@ -254,8 +258,8 @@ function viewRange(): [number, number] {
 }
 function walk(): void {
   if (busy.value) return
-  if (carrying.value) {
-    // 手指還按著（可能只是點一下）：等一下再走，不要讓散步停掉
+  if (carrying.value || props.asking || props.dancing) {
+    // 手指還按著（可能只是點一下）、在考試或跳舞：等一下再走，不要讓散步停掉
     walkTimer = window.setTimeout(walk, 500)
     return
   }
@@ -305,6 +309,13 @@ watch(furniture, (list) => {
   const f = list.find((x) => x.item.id === at.id)
   if (!f || f.x !== at.x || f.y !== at.y) wake()
 })
+// 考試中被放到床上睡覺，答對了要先醒來才跳舞
+watch(
+  () => props.dancing,
+  (on) => {
+    if (on && busy.value) wake()
+  },
+)
 let jumpTimer = 0
 /** 拖寵物時，手指底下那件家具（亮框） */
 const target = ref<string | null>(null)
@@ -455,9 +466,9 @@ function placeBubble(): void {
   bubbleShift.y = Math.max(0, 6 - top)
 }
 watch(
-  () => [props.word, props.saying],
-  ([w, line]) => {
-    if ((w || line) && !busy.value && !carrying.value?.moved) standStill()
+  () => [props.word, props.saying, props.asking],
+  ([w, line, q]) => {
+    if ((w || line || q) && !busy.value && !carrying.value?.moved) standStill()
     placeBubble()
   },
   { flush: 'post' },
@@ -546,6 +557,7 @@ onBeforeUnmount(() => {
             walking: pet.walking,
             carried: carrying?.moved,
             vacuuming: busy === 'vacuum',
+            dancing,
           }"
           :style="{
             left: `${pet.x}%`,
@@ -586,6 +598,17 @@ onBeforeUnmount(() => {
               <b lang="en">{{ word.en }}</b>
               <ZhuyinText class="wzh" :text="word.zh" :zy="word.zy" />
             </span>
+          </div>
+          <div
+            v-else-if="asking"
+            ref="bubbleEl"
+            :key="`ask-${asking}`"
+            class="bubble ask"
+            :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
+            aria-live="polite"
+            lang="en"
+          >
+            Can you find<b>{{ asking }}?</b>
           </div>
           <button
             class="pet-btn"
@@ -803,6 +826,21 @@ onBeforeUnmount(() => {
     transform: rotate(4deg) translateY(-3%);
   }
 }
+.walker.dancing .pet-btn :deep(svg) {
+  animation: dance 0.42s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+@keyframes dance {
+  0% {
+    transform: rotate(-11deg) translateY(0);
+  }
+  50% {
+    transform: rotate(0) translateY(-9%);
+  }
+  100% {
+    transform: rotate(11deg) translateY(0);
+  }
+}
 .walker.carried {
   filter: drop-shadow(0 10px 8px rgba(43, 27, 94, 0.25));
 }
@@ -886,6 +924,20 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 8px 16px 8px 12px;
   border-radius: 24px;
+}
+.bubble.ask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 22px 10px;
+  border-radius: 24px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.bubble.ask b {
+  font-size: 30px;
+  font-weight: 800;
 }
 .wpic {
   flex: none;

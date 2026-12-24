@@ -10,6 +10,8 @@ import { useProgressStore } from '@/stores/progress'
 import { getBooks } from '@/data/books'
 import { useSpeech } from '@/composables/useSpeech'
 import { petWords } from '@/lib/petWords'
+import { buildPetQuiz } from '@/lib/petQuiz'
+import type { Round } from '@/games/listen-pick/rounds'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
@@ -18,6 +20,7 @@ import PetHatch from '@/components/pet/PetHatch.vue'
 import PetRoomScene from '@/components/pet/PetRoomScene.vue'
 import PetShop from '@/components/pet/PetShop.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
+import PetQuiz from '@/components/pet/PetQuiz.vue'
 
 const router = useRouter()
 const progress = useProgressStore()
@@ -95,7 +98,8 @@ function onHatched(k: string, name: string): void {
   say()
 }
 
-// 點寵物：跳一下，說一個學過的英文單字（畫面有圖和中文），每說 3 個字換說一句中文
+// 點寵物：跳一下，說一個學過的英文單字（畫面有圖和中文）。
+// 每說 3 個字，輪流「用剛剛的字考考你」和「說一句中文」（2026-12-25 使用者決定）
 const speech = useSpeech()
 const WORDS_PER_LINE = 3
 const hop = ref(false)
@@ -135,10 +139,59 @@ function say(): void {
   speech.stop()
   react(PET_LINES[lineAt++ % PET_LINES.length] ?? null, null, 2200)
 }
+
+// ── 寵物考考你 ──
+const quiz = ref<Round | null>(null)
+/** 答對了：泡泡換成「答對了」，寵物跳舞 */
+const dancing = ref(false)
+/** 剛剛說過、還沒考的字 */
+let heard: Word[] = []
+let quizTurn = true
+const RIGHT: DialogLine = { text: '答對了！', zy: 'ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ' }
+function ask(): void {
+  if (quiz.value && !dancing.value) void speech.speak(`Can you find ${quiz.value.answer.en}?`)
+}
+/** 輪到出題就出一題；這次出不了題（字不夠、商店開著）回傳 false */
+function startQuiz(): boolean {
+  const words = heard
+  heard = []
+  if (!quizTurn || shopOpen.value) {
+    quizTurn = true
+    return false
+  }
+  const round = buildPetQuiz(words)
+  if (!round) return false
+  quizTurn = false
+  react(null, null, 700)
+  quiz.value = round
+  ask()
+  return true
+}
+function onCorrect(): void {
+  if (!quiz.value) return
+  dancing.value = true
+  void speech.speak(`Yes! ${quiz.value.answer.en}!`)
+  clearTimeout(timer)
+  timer = window.setTimeout(closeQuiz, 3000)
+}
+function closeQuiz(): void {
+  clearTimeout(timer)
+  speech.stop()
+  quiz.value = null
+  dancing.value = false
+  hop.value = false
+}
+
 function tapPet(): void {
+  // 正在考試：點寵物是再聽一次題目
+  if (quiz.value) return ask()
   const w = taps++ % (WORDS_PER_LINE + 1) < WORDS_PER_LINE ? nextWord() : null
   // 還沒過關、沒有學過的字：照舊說中文
-  if (!w) return say()
+  if (!w) {
+    if (!startQuiz()) say()
+    return
+  }
+  heard.push(w)
   react(null, w, 3200)
   // 要在點的當下就念：iPad 不讓網頁自己出聲
   void speech.speak(w.en)
@@ -175,8 +228,10 @@ onBeforeUnmount(() => {
         :kind="kind"
         :look="look"
         :hop="hop"
-        :saying="saying"
+        :saying="dancing ? RIGHT : saying"
         :word="word"
+        :asking="quiz && !dancing ? quiz.answer.en : null"
+        :dancing="dancing"
         :movable="movable"
         @tap-pet="tapPet"
         @place="onPlace"
@@ -188,6 +243,7 @@ onBeforeUnmount(() => {
         </button>
         <PetShop v-model:selected="selected" class="shop-panel" :at="at" />
       </div>
+      <PetQuiz v-else-if="quiz" :round="quiz" @ask="ask" @correct="onCorrect" @close="closeQuiz" />
       <template v-else>
         <button
           v-if="gift"
