@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
+import WordSticker from '@/components/WordSticker.vue'
 
 const props = defineProps<{ bookId: string; unitId: string }>()
 const { book, unit, unitIndex, isReview, session, goMap } = useUnit(
@@ -52,7 +53,7 @@ const confetti = prefersReducedMotion()
 
 const timers: number[] = []
 // 第一次過關才讓地圖演「走到下一關」；重玩舊關或按上一頁回來都不演
-let firstClear = false
+const firstClear = ref(false)
 /** 這次拿到幾顆可用星星：第一次過關 3、重玩 1；重新整理後不知道就是 0（不顯示 +N） */
 const gained = ref(0)
 onMounted(() => {
@@ -66,7 +67,7 @@ onMounted(() => {
     session.gained = REVIEW_STARS
     session.recorded = true
   } else if (!isReview.value && unit.value && same && !session.recorded) {
-    firstClear = !progress.recordsOf(props.bookId)[props.unitId]?.stars
+    firstClear.value = !progress.recordsOf(props.bookId)[props.unitId]?.stars
     session.gained = progress.completeUnit(props.bookId, props.unitId, session.mistakes)
     session.recorded = true
   }
@@ -84,7 +85,7 @@ onBeforeUnmount(() => {
 
 function next(): void {
   sfx.pop()
-  goMap(firstClear ? { walk: String(unitIndex.value) } : {})
+  goMap(firstClear.value ? { walk: String(unitIndex.value) } : {})
 }
 </script>
 
@@ -148,6 +149,22 @@ function next(): void {
         </div>
       </div>
     </template>
+    <!-- 第一次過關：這一關的字變成貼紙，一張一張貼上來（收在貼紙簿） -->
+    <div v-else-if="unit && firstClear" class="sum card-frame">
+      <div class="wine-bar">
+        <ZhuyinText text="得到新貼紙！" zy="ㄉㄜˊ ㄉㄠˋ ㄒㄧㄣ ㄊㄧㄝ ㄓˇ" />
+      </div>
+      <div class="mint chips new-stickers">
+        <span
+          v-for="(w, i) in unit.words"
+          :key="w.id"
+          class="new-sticker"
+          :style="{ animationDelay: `${1.2 + i * 0.25}s` }"
+        >
+          <WordSticker :word="w" /><b lang="en">{{ w.en }}</b>
+        </span>
+      </div>
+    </div>
     <div v-else-if="unit" class="sum card-frame">
       <div class="wine-bar">
         <ZhuyinText text="今天學會了" zy="ㄐㄧㄣ ㄊㄧㄢ ㄒㄩㄝˊ ㄏㄨㄟˋ ˙ㄌㄜ" />
@@ -329,6 +346,52 @@ function next(): void {
 .chip i {
   font-style: normal;
   font-size: 26px;
+}
+.new-stickers {
+  gap: 10px 0;
+  padding: 12px 4px;
+}
+.new-sticker {
+  /* 一排三張，兩排放完，下面的按鈕才不會被擠出畫面 */
+  width: 33.3%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: stick 0.45s var(--ease-pop) backwards;
+}
+.new-sticker .sticker {
+  width: 72px;
+}
+.new-sticker b {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+@keyframes stick {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+}
+/* iPad 的畫面高度約 760：縮緊一點，留空間給底部安全區 */
+@container (max-height: 820px) {
+  .reward:has(.new-stickers) .reward-mascot {
+    margin-top: -16px;
+  }
+  .new-stickers {
+    margin: 18px 10px 8px;
+  }
+  .new-sticker .sticker {
+    width: 64px;
+  }
+}
+/* 矮螢幕：有新貼紙時先收起啵啵，按鈕才不用捲動就看得到 */
+@container (max-height: 759px) {
+  .reward:has(.new-stickers) .reward-mascot {
+    display: none;
+  }
 }
 .bottom {
   position: relative;

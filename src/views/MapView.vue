@@ -123,6 +123,11 @@ async function goReview(ev: Event): Promise<void> {
   )
 }
 
+function goStickers(): void {
+  sfx.pop()
+  void router.push({ name: 'stickers', params: { bookId: props.bookId } })
+}
+
 function goPetRoom(): void {
   sfx.pop()
   void router.push({ name: 'pet' })
@@ -336,6 +341,10 @@ async function startUnit(i: number): Promise<void> {
       <ZhuyinText text="複習島" zy="ㄈㄨˋ ㄒㄧˊ ㄉㄠˇ" />
       <b v-if="reviewCount > 0" class="count" aria-hidden="true">{{ reviewCount }}</b>
     </button>
+    <!-- 貼紙簿：浮在地圖右下角；只放圖示，手機上才不會蓋到複習島 -->
+    <button class="review-btn sticker-btn" aria-label="貼紙簿" @click="goStickers">
+      <span class="isle" aria-hidden="true">📔</span>
+    </button>
     <Transition name="hint">
       <p v-if="restHint" class="review-hint rest-hint" role="status">
         <span class="line"
@@ -512,6 +521,14 @@ async function startUnit(i: number): Promise<void> {
   font-size: 24px;
   color: var(--text);
   transition: transform 0.15s var(--ease-pop);
+}
+.sticker-btn {
+  left: auto;
+  right: 14px;
+  width: 72px;
+  min-height: 72px;
+  padding: 0;
+  justify-content: center;
 }
 .review-btn:active {
   transform: translateY(3px);

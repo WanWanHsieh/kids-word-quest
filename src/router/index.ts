@@ -23,6 +23,12 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/book/:bookId/stickers',
+      name: 'stickers',
+      component: () => import('@/views/StickerView.vue'),
+      props: true,
+    },
+    {
       path: '/book/:bookId/:unitId/learn',
       name: 'learn',
       component: () => import('@/views/LearnView.vue'),
