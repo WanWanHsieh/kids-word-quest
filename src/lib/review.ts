@@ -30,7 +30,7 @@ export function addDays(key: string, n: number): string {
 }
 
 /** 過關單元的字（依關卡順序、去掉重複） */
-function learnedWords(book: Book, records: Records): Word[] {
+export function learnedWords(book: Book, records: Records): Word[] {
   const out: Word[] = []
   const seen = new Set<string>()
   for (const u of book.units) {

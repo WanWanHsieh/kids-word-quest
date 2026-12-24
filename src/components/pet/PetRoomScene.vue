@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
+import type { Word } from '@/types/content'
 import { DEFAULT_ROOM, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from '@/data/petRoom'
 import { actionFor, clampSpot, furnitureAt, petSpot, restSpot, type PetAction } from '@/lib/petRoom'
 import { sfx } from '@/lib/sfx'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
+import WordPicture from '@/components/WordPicture.vue'
 import PetAvatar from './PetAvatar.vue'
 import FurnitureArt from './FurnitureArt.vue'
 
@@ -19,6 +21,8 @@ const props = defineProps<{
   look: PetState
   hop: boolean
   saying: DialogLine | null
+  /** 正在說的英文單字（跟 saying 不會同時有） */
+  word: Word | null
   /** 真的擺出來的家具 id；試擺中還沒買的不能拖 */
   movable: readonly string[]
 }>()
@@ -221,6 +225,7 @@ function onScroll(): void {
   atEnd.value = sc.scrollLeft > sc.scrollWidth - sc.clientWidth - 4
   centerRatio = (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth
   emit('view', centerRatio * 100)
+  placeBubble()
 }
 function nudge(dir: -1 | 1): void {
   sfx.tap()
@@ -379,6 +384,7 @@ function carry(): void {
   pet.x = nx
   pet.y = Math.min(99, Math.max(PET_H + 2, p.y + c.offY))
   target.value = furnitureAt(furniture.value, p.x, p.y)?.item.id ?? null
+  placeBubble()
 }
 function onPetUp(e: PointerEvent): void {
   const c = carrying.value
@@ -417,9 +423,45 @@ function onPetUp(e: PointerEvent): void {
 }
 function onPetClick(): void {
   if (performance.now() < ignoreClickUntil) return
-  if (busy.value) wake() // 醒來，等一下再去散步
+  if (busy.value) wake() // 醒來，說完話再去散步
   emit('tapPet')
 }
+/** 說話時停在原地（比較好讀），說完再去散步 */
+const TALK_MS = 3500
+function standStill(): void {
+  const r = walkerEl.value?.getBoundingClientRect()
+  if (r) Object.assign(pet, toRoom(r.left + r.width / 2, r.bottom))
+  pet.ms = 0
+  pet.walking = false
+  clearTimeout(walkTimer)
+  if (!reduced) walkTimer = window.setTimeout(walk, TALK_MS)
+}
+
+// ── 說話的泡泡 ──
+const walkerEl = ref<HTMLElement>()
+const bubbleEl = ref<HTMLElement>()
+/**
+ * 泡泡移多少 px，長的單字才不會被切掉：
+ * x：寵物靠近畫面左右邊時往中間移；y：寵物在很高的地方時往下移
+ */
+const bubbleShift = reactive({ x: 0, y: 0 })
+function placeBubble(): void {
+  const [b, sc, rm] = [bubbleEl.value, scroller.value, roomEl.value]
+  if (!b || !sc || !rm) return
+  const at = (pet.x / 100) * rm.offsetWidth - sc.scrollLeft
+  const half = b.offsetWidth / 2 + 8
+  bubbleShift.x = Math.max(half, Math.min(sc.clientWidth - half, at)) - at
+  const top = ((pet.y - PET_H) / 100) * rm.offsetHeight - b.offsetHeight
+  bubbleShift.y = Math.max(0, 6 - top)
+}
+watch(
+  () => [props.word, props.saying],
+  ([w, line]) => {
+    if ((w || line) && !busy.value && !carrying.value?.moved) standStill()
+    placeBubble()
+  },
+  { flush: 'post' },
+)
 
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -498,6 +540,7 @@ onBeforeUnmount(() => {
         <div v-if="dark" class="night" aria-hidden="true" />
 
         <div
+          ref="walkerEl"
           class="walker"
           :class="{
             walking: pet.walking,
@@ -520,8 +563,29 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             >{{ ICON[busy] }}</span
           >
-          <div v-if="saying" :key="saying.text" class="bubble" aria-live="polite">
+          <div
+            v-if="saying"
+            ref="bubbleEl"
+            :key="saying.text"
+            class="bubble"
+            :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
+            aria-live="polite"
+          >
             <ZhuyinText :text="saying.text" :zy="saying.zy" />
+          </div>
+          <div
+            v-else-if="word"
+            ref="bubbleEl"
+            :key="word.id"
+            class="bubble word"
+            :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
+            aria-live="polite"
+          >
+            <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
+            <span class="wtext">
+              <b lang="en">{{ word.en }}</b>
+              <ZhuyinText class="wzh" :text="word.zh" :zy="word.zy" />
+            </span>
           </div>
           <button
             class="pet-btn"
@@ -802,7 +866,10 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 50%;
   bottom: 100%;
-  transform: translateX(-50%);
+  /* 用 translate 不用 transform：出場動畫會蓋掉 transform，泡泡會先偏一邊再跳回來 */
+  translate: -50% 0;
+  /* 不擋後面的家具 */
+  pointer-events: none;
   z-index: 3;
   padding: 4px 18px;
   border-radius: var(--radius-pill);
@@ -812,6 +879,32 @@ onBeforeUnmount(() => {
   font-size: 22px;
   white-space: nowrap;
   animation: pop-in 0.25s var(--ease-pop);
+}
+.bubble.word {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 24px;
+}
+.wpic {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  --pic-size: 44px;
+}
+.wtext {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.wtext b {
+  font-size: 26px;
+  font-weight: 800;
+}
+.wzh {
+  font-size: 18px;
 }
 .nudge {
   position: absolute;

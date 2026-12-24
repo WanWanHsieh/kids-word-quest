@@ -2,10 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ShopItem } from '@/types/pet'
+import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES } from '@/data/petRoom'
 import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
+import { getBooks } from '@/data/books'
+import { useSpeech } from '@/composables/useSpeech'
+import { petWords } from '@/lib/petWords'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
@@ -91,23 +95,58 @@ function onHatched(k: string, name: string): void {
   say()
 }
 
-// 點寵物：跳一下、輪流說一句話
+// 點寵物：跳一下，說一個學過的英文單字（畫面有圖和中文），每說 3 個字換說一句中文
+const speech = useSpeech()
+const WORDS_PER_LINE = 3
 const hop = ref(false)
 const saying = ref<DialogLine | null>(null)
+const word = ref<Word | null>(null)
+/** 這一輪還沒說的字；說完再洗一次牌 */
+let deck: Word[] = []
+let taps = 0
+let lastWordId = ''
+function nextWord(): Word | null {
+  if (deck.length === 0) {
+    deck = petWords(getBooks(), progress.data)
+    // 新的一輪不要馬上重複剛說的字
+    if (deck.length > 1 && deck[0]?.id === lastWordId) deck.push(deck.shift()!)
+  }
+  const w = deck.shift() ?? null
+  lastWordId = w?.id ?? ''
+  return w
+}
 let lineAt = 0
 let timer = 0
-function say(): void {
+function react(line: DialogLine | null, w: Word | null, ms: number): void {
   sfx.pop()
   hop.value = false
   requestAnimationFrame(() => (hop.value = true))
-  saying.value = PET_LINES[lineAt++ % PET_LINES.length] ?? null
+  saying.value = line
+  word.value = w
   clearTimeout(timer)
   timer = window.setTimeout(() => {
     saying.value = null
+    word.value = null
     hop.value = false
-  }, 2200)
+  }, ms)
 }
-onBeforeUnmount(() => clearTimeout(timer))
+/** 說一句中文 */
+function say(): void {
+  speech.stop()
+  react(PET_LINES[lineAt++ % PET_LINES.length] ?? null, null, 2200)
+}
+function tapPet(): void {
+  const w = taps++ % (WORDS_PER_LINE + 1) < WORDS_PER_LINE ? nextWord() : null
+  // 還沒過關、沒有學過的字：照舊說中文
+  if (!w) return say()
+  react(null, w, 3200)
+  // 要在點的當下就念：iPad 不讓網頁自己出聲
+  void speech.speak(w.en)
+}
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  speech.stop()
+})
 </script>
 
 <template>
@@ -137,8 +176,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         :look="look"
         :hop="hop"
         :saying="saying"
+        :word="word"
         :movable="movable"
-        @tap-pet="say"
+        @tap-pet="tapPet"
         @place="onPlace"
         @view="viewX = $event"
       />
