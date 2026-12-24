@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getBooks } from '@/data/books'
-import { countStickers, SHINY_STEPS, startPage, stickerPages } from './stickers'
+import { countStickers, keepShiny, SHINY_STEPS, startPage, stickerPages } from './stickers'
 
 const book = getBooks()[0]!
 const [first, second] = [book.units[0]!, book.units[1]!]
@@ -37,6 +37,18 @@ describe('貼紙簿', () => {
     )[0]!.stickers
     expect(s.slice(0, 4).map((x) => x.shiny)).toEqual([false, true, true, false])
     expect(s[2]!.practiced).toBe(SHINY_STEPS)
+  })
+
+  it('拿過閃亮的字，答錯從頭算也還是閃亮；沒拿過的照次數算', () => {
+    const [a, b] = first.words.map((w) => w.id) as [string, string]
+    const shiny: string[] = []
+    keepShiny({ [a]: { step: SHINY_STEPS, due: '2027-01-01' }, [b]: { step: 2, due: '' } }, shiny)
+    const reset = { [a]: { step: 0, due: '2027-01-02' }, [b]: { step: 0, due: '2027-01-02' } }
+    keepShiny(reset, shiny)
+    expect(shiny).toEqual([a])
+    const s = stickerPages(book, { [first.id]: pass }, reset, shiny)[0]!.stickers
+    expect(s[0]).toMatchObject({ shiny: true, practiced: SHINY_STEPS })
+    expect(s[1]).toMatchObject({ shiny: false, practiced: 0 })
   })
 
   it('沒過關的字就算有排程也不算', () => {

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import tep02 from '@/data/books/tep02'
 import { migrate, STORAGE_KEY } from '@/lib/progressStorage'
+import { makeBackup, parseBackup } from '@/lib/backup'
 import { addDays, dayKey } from '@/lib/review'
 import { unitStates, useProgressStore } from './progress'
 import { useParentStore } from './parent'
@@ -65,6 +66,46 @@ describe('進度儲存', () => {
     p.scheduleOf('tep02')[day1[0]!]!.due = dayKey()
     p.completeReview('tep02', [day1[0]!], [])
     expect(p.scheduleOf('tep02')[day1[0]!]).toEqual({ step: 1, due: addDays(dayKey(), 3) })
+  })
+
+  it('閃亮貼紙：舊紀錄已經閃亮的補記；複習滿 3 次就存起來，之後答錯也不拿掉', async () => {
+    const [a, b] = tep02.units[0]!.words.map((w) => w.id) as [string, string]
+    const v7 = {
+      version: 7,
+      books: { tep02: { 'day-1': { stars: 3, mistakes: [], plays: 1 } } },
+      schedule: { tep02: { [a]: { step: 4, due: dayKey() }, [b]: { step: 2, due: dayKey() } } },
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(v7))
+    const p = useProgressStore()
+    expect(p.shinyOf('tep02')).toEqual([a])
+    p.completeReview('tep02', [a, b], [a])
+    expect(p.scheduleOf('tep02')[a]!.step).toBe(0)
+    expect(p.shinyOf('tep02')).toEqual([a, b])
+    p.completeReview('tep02', [b], [b])
+    await nextTick()
+    // 關掉再打開還在
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+    expect(saved.shiny.tep02).toEqual([a, b])
+    setActivePinia(createPinia())
+    expect(useProgressStore().shinyOf('tep02')).toEqual([a, b])
+    // 備份再還原也還在（這時排程已經歸零，只能靠閃亮紀錄）
+    const file = makeBackup(useProgressStore().data)
+    localStorage.clear()
+    setActivePinia(createPinia())
+    useProgressStore().restore(parseBackup(file.text)!.data)
+    expect(useProgressStore().scheduleOf('tep02')[a]!.step).toBe(0)
+    expect(useProgressStore().shinyOf('tep02')).toEqual([a, b])
+    // 還原舊備份也會補記
+    useProgressStore().restore(migrate(v7))
+    expect(useProgressStore().shinyOf('tep02')).toEqual([a])
+  })
+
+  it('壞掉的閃亮紀錄丟掉，不影響其他進度', () => {
+    const raw = JSON.parse(
+      '{"version":8,"wallet":5,"shiny":{"__proto__":["x"],"tep02":["one",3,"one"],"b":7}}',
+    )
+    expect(migrate(raw)).toMatchObject({ wallet: 5, shiny: { tep02: ['one'], b: [] } })
+    expect(migrate({ version: 8, shiny: 'oops' }).shiny).toEqual({})
   })
 
   it('拼字大挑戰：全對第一次給 👑 和 1 顆星，重刷不再給；拼錯的字進錯字清單；沒過關不算', () => {

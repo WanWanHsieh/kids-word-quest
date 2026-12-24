@@ -24,6 +24,7 @@ import { CHALLENGE_STARS } from '@/lib/challenge'
 import { useParentStore } from './parent'
 import type { ShopItem } from '@/types/pet'
 import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
+import { keepShiny } from '@/lib/stickers'
 import { getBook, getBooks } from '@/data/books'
 import type { ReviewSchedule } from '@/lib/progressStorage'
 
@@ -56,9 +57,19 @@ export const useProgressStore = defineStore('progress', () => {
   function scheduleFor(bookId: string): ReviewSchedule {
     return (data.value.schedule[bookId] ??= {})
   }
-  /** 過關的字還沒排複習的補排（舊紀錄、還原舊備份、剛過關都會走這裡） */
+  /** 拿過的閃亮貼紙（只讀） */
+  function shinyOf(bookId: string): readonly string[] {
+    return data.value.shiny[bookId] ?? []
+  }
+  function saveShiny(bookId: string): void {
+    keepShiny(scheduleOf(bookId), (data.value.shiny[bookId] ??= []))
+  }
+  /** 打開或還原備份時：過關的字還沒排複習的補排，已經閃亮的補記（舊紀錄都沒有） */
   function seedAll(): void {
-    for (const b of getBooks()) seedSchedule(b, recordsOf(b.id), scheduleFor(b.id))
+    for (const b of getBooks()) {
+      seedSchedule(b, recordsOf(b.id), scheduleFor(b.id))
+      saveShiny(b.id)
+    }
   }
 
   watch(data, (v) => saveProgress(v), { deep: true })
@@ -108,6 +119,7 @@ export const useProgressStore = defineStore('progress', () => {
       missed,
       scheduleFor(bookId),
     )
+    saveShiny(bookId)
     addStars(data.value, REVIEW_STARS)
     return out
   }
@@ -172,6 +184,7 @@ export const useProgressStore = defineStore('progress', () => {
     data,
     recordsOf,
     scheduleOf,
+    shinyOf,
     totalStars,
     completeUnit,
     completeReview,

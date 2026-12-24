@@ -2,7 +2,7 @@ import { getItem } from '@/data/petRoom'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 7
+export const VERSION = 8
 
 export interface UnitRecord {
   stars: number
@@ -64,6 +64,8 @@ export interface ProgressData {
   schedule: Record<string, ReviewSchedule>
   /** 領過的禮物 id（data/gifts.ts；v7 起，2026-12-24） */
   gifts: string[]
+  /** 拿過的閃亮貼紙：shiny[bookId] 是單字 id，拿到就不收回（v8 起，2026-12-25） */
+  shiny: Record<string, string[]>
 }
 
 export function emptyProgress(): ProgressData {
@@ -77,6 +79,7 @@ export function emptyProgress(): ProgressData {
     pet: null,
     schedule: {},
     gifts: [],
+    shiny: {},
   }
 }
 
@@ -161,6 +164,12 @@ export function migrate(raw: unknown): ProgressData {
   // v4 以前沒有排程：留空，由 progress store 依過關紀錄補排（要用到書的單字表）
   data.schedule = migrateSchedule(raw.schedule)
   data.gifts = strings(raw.gifts)
+  // v7 以前沒有閃亮紀錄：留空，由 progress store 依排程補上
+  if (isRecord(raw.shiny)) {
+    for (const [bookId, ids] of Object.entries(raw.shiny)) {
+      if (bookId !== '__proto__') data.shiny[bookId] = strings(ids)
+    }
+  }
   return data
 }
 

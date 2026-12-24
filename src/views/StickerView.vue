@@ -22,6 +22,7 @@ const pages = computed(() =>
         book.value,
         progress.recordsOf(book.value.id),
         progress.scheduleOf(book.value.id),
+        progress.shinyOf(book.value.id),
       )
     : [],
 )
