@@ -146,7 +146,7 @@ function confirm(): void {
     <template v-else>
       <div class="card-frame sec">
         <div class="wine-bar">
-          <ZhuyinText text="選一隻寵物" zy="ㄒㄩㄢˇ ㄧ ㄓ ㄔㄨㄥˇ ㄨˋ" />
+          <ZhuyinText text="選一隻寵物" zy="ㄒㄩㄢˇ ㄧˋ ㄓ ㄔㄨㄥˇ ㄨˋ" />
         </div>
         <div class="pets">
           <button

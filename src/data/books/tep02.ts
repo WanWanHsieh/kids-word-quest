@@ -221,9 +221,9 @@ const tep02: Book = {
         color('#FF7EB6'),
       ),
       w('trains', 'trenz', '火車', 'ㄏㄨㄛˇ ㄔㄜ', "They're trains.", emoji('🚆'), PLURAL),
-      w('Monday', 'ˈmʌnde', '星期一', 'ㄒㄧㄥ ㄑㄧ ㄧ', 'Is today Monday?', weekday(1)),
-      w('Tuesday', 'ˈtjuzde', '星期二', 'ㄒㄧㄥ ㄑㄧ ㄦˋ', 'Tomorrow is Tuesday.', weekday(2)),
-      w('Wednesday', 'ˈwɛnzde', '星期三', 'ㄒㄧㄥ ㄑㄧ ㄙㄢ', 'Today is Wednesday.', weekday(3)),
+      w('Monday', 'ˈmʌnde', '星期一', 'ㄒㄧㄥ ㄑㄧˊ ㄧ', 'Is today Monday?', weekday(1)),
+      w('Tuesday', 'ˈtjuzde', '星期二', 'ㄒㄧㄥ ㄑㄧˊ ㄦˋ', 'Tomorrow is Tuesday.', weekday(2)),
+      w('Wednesday', 'ˈwɛnzde', '星期三', 'ㄒㄧㄥ ㄑㄧˊ ㄙㄢ', 'Today is Wednesday.', weekday(3)),
     ]),
     day(15, [
       w(
@@ -234,17 +234,17 @@ const tep02: Book = {
         'Is it a yellow banana?',
         color('#FFD21F'),
       ),
-      w('Thursday', 'ˈθɝzde', '星期四', 'ㄒㄧㄥ ㄑㄧ ㄙˋ', 'Is today Thursday?', weekday(4)),
-      w('Friday', 'ˈfraɪde', '星期五', 'ㄒㄧㄥ ㄑㄧ ㄨˇ', 'Tomorrow is Friday.', weekday(5)),
+      w('Thursday', 'ˈθɝzde', '星期四', 'ㄒㄧㄥ ㄑㄧˊ ㄙˋ', 'Is today Thursday?', weekday(4)),
+      w('Friday', 'ˈfraɪde', '星期五', 'ㄒㄧㄥ ㄑㄧˊ ㄨˇ', 'Tomorrow is Friday.', weekday(5)),
       w(
         'Saturday',
         'ˈsætɚde',
         '星期六',
-        'ㄒㄧㄥ ㄑㄧ ㄌㄧㄡˋ',
+        'ㄒㄧㄥ ㄑㄧˊ ㄌㄧㄡˋ',
         'Is tomorrow Saturday?',
         weekday(6),
       ),
-      w('Sunday', 'ˈsʌnde', '星期天', 'ㄒㄧㄥ ㄑㄧ ㄊㄧㄢ', 'Today is Sunday.', weekday(7)),
+      w('Sunday', 'ˈsʌnde', '星期天', 'ㄒㄧㄥ ㄑㄧˊ ㄊㄧㄢ', 'Today is Sunday.', weekday(7)),
     ]),
     day(16, [
       w('cat', 'kæt', '貓', 'ㄇㄠ', "It's a cat.", emoji('🐱')),
@@ -301,7 +301,7 @@ const tep02: Book = {
       w('kite', 'kaɪt', '風箏', 'ㄈㄥ ㄓㄥ', 'Do you have a kite?', emoji('🪁')),
       w('puzzle', 'ˈpʌzḷ', '拼圖', 'ㄆㄧㄣ ㄊㄨˊ', 'I want a puzzle.', emoji('🧩')),
       w('phone', 'fon', '手機', 'ㄕㄡˇ ㄐㄧ', 'You have a phone.', emoji('📱')),
-      w('doll', 'dɑl', '娃娃', 'ㄨㄚˊ ㄨㄚˊ', 'This is a doll.', emoji('🪆')),
+      w('doll', 'dɑl', '娃娃', 'ㄨㄚˊ ˙ㄨㄚ', 'This is a doll.', emoji('🪆')),
     ]),
     day(21, [
       w('cold', 'kold', '冷的', 'ㄌㄥˇ ˙ㄉㄜ', "I'm cold.", emoji('🥶')),

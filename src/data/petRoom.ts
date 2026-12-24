@@ -54,7 +54,7 @@ export const NAME_MAX = 6
 export const PET_LINES: readonly DialogLine[] = [
   { text: '好開心！', zy: 'ㄏㄠˇ ㄎㄞ ㄒㄧㄣ' },
   { text: '最喜歡你了！', zy: 'ㄗㄨㄟˋ ㄒㄧˇ ㄏㄨㄢ ㄋㄧˇ ˙ㄌㄜ' },
-  { text: '一起背單字！', zy: 'ㄧ ㄑㄧˇ ㄅㄟˋ ㄉㄢ ㄗˋ' },
+  { text: '一起背單字！', zy: 'ㄧˋ ㄑㄧˇ ㄅㄟˋ ㄉㄢ ㄗˋ' },
   { text: '謝謝你！', zy: 'ㄒㄧㄝˋ ˙ㄒㄧㄝ ㄋㄧˇ' },
 ]
 

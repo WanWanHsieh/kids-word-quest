@@ -160,7 +160,7 @@ async function act(ev: Event): Promise<void> {
         <ZhuyinText :text="action.text" :zy="action.zy" />
       </button>
       <p v-else class="hint">
-        <ZhuyinText text="點一下看看" zy="ㄉㄧㄢˇ ㄧ ㄒㄧㄚˋ ㄎㄢˋ ˙ㄎㄢ" />
+        <ZhuyinText text="點一下看看" zy="ㄉㄧㄢˇ ㄧˊ ㄒㄧㄚˋ ㄎㄢˋ ˙ㄎㄢ" />
       </p>
     </div>
   </div>
