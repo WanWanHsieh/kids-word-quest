@@ -102,6 +102,16 @@ describe('進度儲存', () => {
     expect(parent.canStartNew()).toBe(false)
   })
 
+  it('家長加減星星：存進瀏覽器；最少扣到 0', async () => {
+    const p = useProgressStore()
+    expect(p.adjustWallet(5)).toBe(5)
+    expect(p.adjustWallet(-9)).toBe(-5)
+    expect(p.data.wallet).toBe(0)
+    p.adjustWallet(3)
+    await nextTick()
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).wallet).toBe(3)
+  })
+
   it('第一次過關錢包加 3、重玩加 1；地圖總星數不變', () => {
     const p = useProgressStore()
     expect(p.completeUnit('tep02', 'day-1', [])).toBe(3)

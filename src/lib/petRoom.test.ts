@@ -6,6 +6,7 @@ import {
   petSpot,
   restSpot,
   addStars,
+  adjustStars,
   buyItem,
   clampSpot,
   clearReward,
@@ -468,5 +469,26 @@ describe('寵物跟家具玩', () => {
     expect(s.y).toBeGreaterThan(bed.y - bed.item.h)
     expect(petSpot(-10, 10)).toEqual(petSpot(0, 0))
     expect(petSpot(-10, 10).y).toBeGreaterThan(FLOOR_TOP)
+  })
+})
+
+describe('家長加減星星', () => {
+  it('加：可用和總共都加；扣：最少扣到 0，總共不會少於可用的', () => {
+    const d = emptyProgress()
+    expect(adjustStars(d, 5)).toBe(5)
+    expect([d.wallet, d.earned]).toEqual([5, 5])
+    expect(adjustStars(d, -3)).toBe(-3)
+    expect([d.wallet, d.earned]).toEqual([2, 2])
+    expect(adjustStars(d, -5)).toBe(-2)
+    expect([d.wallet, d.earned]).toEqual([0, 0])
+    expect(adjustStars(d, -1)).toBe(0)
+    expect(adjustStars(d, 0)).toBe(0)
+    expect(adjustStars(d, 1.5)).toBe(0)
+  })
+
+  it('買過東西時扣星星：總共拿過的照樣收回，但不會少於可用的', () => {
+    const d = { ...emptyProgress(), wallet: 4, earned: 10 }
+    adjustStars(d, -3)
+    expect([d.wallet, d.earned]).toEqual([1, 7])
   })
 })

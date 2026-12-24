@@ -9,6 +9,7 @@ import {
 } from '@/lib/progressStorage'
 import {
   addStars,
+  adjustStars,
   buyItem,
   clearReward,
   equip,
@@ -127,6 +128,11 @@ export const useProgressStore = defineStore('progress', () => {
     return CHALLENGE_STARS
   }
 
+  /** 家長模式加減星星；回傳實際變了幾顆 */
+  function adjustWallet(n: number): number {
+    return adjustStars(data.value, n)
+  }
+
   function buy(item: ShopItem): BuyResult {
     return buyItem(data.value, item)
   }
@@ -163,6 +169,7 @@ export const useProgressStore = defineStore('progress', () => {
     completeUnit,
     completeReview,
     completeChallenge,
+    adjustWallet,
     buy,
     hatch,
     toggleItem,

@@ -13,6 +13,27 @@ export function addStars(data: ProgressData, n: number): void {
   data.earned += n
 }
 
+/** 家長加減星星一次最多幾顆 */
+export const PARENT_STAR_STEPS = [1, 3, 5] as const
+
+/**
+ * 家長加減星星（2026-12-24）。加：跟過關拿到的一樣，可用和總共都加。
+ * 扣：可用星星最少扣到 0；總共拿過的一起收回，但不會少於可用的。
+ * 回傳實際變了幾顆（扣到 0 時可能比要扣的少）
+ */
+export function adjustStars(data: ProgressData, n: number): number {
+  if (!Number.isInteger(n) || n === 0) return 0
+  if (n > 0) {
+    addStars(data, n)
+    return n
+  }
+  const take = Math.min(-n, data.wallet)
+  if (take === 0) return 0
+  data.wallet -= take
+  data.earned = Math.max(data.wallet, data.earned - take)
+  return -take
+}
+
 /** 還差幾顆星才買得起（買得起是 0） */
 export function shortBy(data: ProgressData, item: ShopItem): number {
   return Math.max(0, item.price - data.wallet)
