@@ -407,6 +407,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
   font-size: 30px;
   text-align: center;
+  text-wrap: balance;
   animation: clue-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
@@ -578,6 +579,20 @@ onBeforeUnmount(() => {
   }
   .tight .mean {
     margin-top: 8px;
+  }
+  .tight .pic2 {
+    --pic-size: 40px;
+    width: 58px;
+    height: 58px;
+  }
+  .tight .listen {
+    width: 58px;
+    height: 58px;
+    font-size: 30px;
+  }
+  .tight .line {
+    gap: 14px 8px;
+    padding-top: 18px;
   }
   .tight .tiles {
     min-height: 0;
