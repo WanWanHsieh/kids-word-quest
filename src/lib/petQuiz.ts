@@ -32,7 +32,7 @@ export function buildSentenceQuiz(
   const base = buildPetQuiz(heard, rng)
   if (!base) return null
   const { options } = base
-  const mentions = (ex: string, w: Word) => markWord({ en: w.en, alt: w.alt, ex })[1] !== ''
+  const mentions = (ex: string, w: Word) => markWord({ ...w, ex })[1] !== ''
   const answer = shuffle(options, rng).find(
     (w) =>
       w.id !== saidId &&
