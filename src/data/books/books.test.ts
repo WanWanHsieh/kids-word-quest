@@ -3,6 +3,7 @@ import type { Book } from '@/types/content'
 import { validateBook } from '@/lib/validateBook'
 import { buildBooks, getBooks } from '.'
 import tep02 from './tep02'
+import { tep02Zh } from './tep02.zh'
 import tep03 from './tep03'
 import tep04 from './tep04'
 
@@ -48,6 +49,23 @@ describe('書的資料', () => {
       units: [{ ...bad.units[0]!, words: [{ ...word, zh: '小貓' }] }],
     }
     expect(validateBook(broken).join()).toContain('注音組數')
+  })
+})
+
+describe('例句翻譯', () => {
+  it('02 每一句都有中文，也沒有對不到例句的翻譯', () => {
+    const words = tep02.units.flatMap((u) => u.words)
+    expect(words.filter((x) => !x.exZh).map((x) => x.ex)).toEqual([])
+    const used = new Set(words.map((x) => x.ex))
+    expect(Object.keys(tep02Zh).filter((en) => !used.has(en))).toEqual([])
+  })
+
+  it('翻譯的注音組數不符時會被抓出來', () => {
+    const b = tinyBook('zh')
+    const cat = b.units[0]!.words[0]!
+    const exZh = { zh: '這是貓。', zy: 'ㄓㄜˋ ㄕˋ' }
+    const bad: Book = { ...b, units: [{ ...b.units[0]!, words: [{ ...cat, exZh }] }] }
+    expect(validateBook(bad).join()).toContain('例句翻譯的注音組數')
   })
 })
 

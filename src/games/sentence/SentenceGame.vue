@@ -187,6 +187,11 @@ onBeforeUnmount(() => {
         >
       </div>
 
+      <!-- 排好才出現：先讓小孩自己聽、自己排 -->
+      <div v-if="done && round.word.exZh" class="mean">
+        <ZhuyinText :text="round.word.exZh.zh" :zy="round.word.exZh.zy" wrap />
+      </div>
+
       <div v-if="!done" class="tiles col">
         <button
           v-for="t in round.tiles"
@@ -383,6 +388,20 @@ onBeforeUnmount(() => {
   }
 }
 
+/* 中文意思 */
+.mean {
+  align-self: center;
+  max-width: calc(100% - 40px);
+  margin-top: 20px;
+  padding: 8px 20px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
+  font-size: 30px;
+  text-align: center;
+  animation: clue-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
 .tiles {
   display: flex;
   flex-wrap: wrap;
@@ -494,6 +513,11 @@ onBeforeUnmount(() => {
   .tile {
     height: 58px;
     font-size: 28px;
+  }
+  .mean {
+    margin-top: 14px;
+    padding: 4px 14px;
+    font-size: 26px;
   }
 }
 @container (max-width: 500px) {

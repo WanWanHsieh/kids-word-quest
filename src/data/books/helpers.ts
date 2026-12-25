@@ -32,6 +32,20 @@ export function w(
 
 export const PLURAL: Extra = { note: '複數' }
 
+/** 例句翻譯：英文例句 → [中文, 注音] */
+export type SentenceZh = Readonly<Record<string, readonly [zh: string, zy: string]>>
+
+/** 把例句翻譯配到每個單字上；沒有翻譯的例句照舊 */
+export function withSentenceZh(units: readonly Unit[], table: SentenceZh): Unit[] {
+  return units.map((u) => ({
+    ...u,
+    words: u.words.map((word) => {
+      const t = table[word.ex]
+      return t ? { ...word, exZh: { zh: t[0], zy: t[1] } } : word
+    }),
+  }))
+}
+
 export function day(n: number, words: Word[]): Unit {
   return { id: `day-${n}`, label: String(n), words }
 }

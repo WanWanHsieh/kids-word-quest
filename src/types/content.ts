@@ -68,6 +68,8 @@ export interface Word {
   note?: string
   /** 例句 */
   ex: string
+  /** 例句的中文與注音；沒有就不顯示翻譯 */
+  exZh?: { zh: string; zy: string }
   pic: Picture
 }
 

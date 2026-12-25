@@ -29,6 +29,12 @@ export function validateBook(book: Book): string[] {
       const han = countHan(word.zh)
       const groups = word.zy.trim() ? word.zy.trim().split(/\s+/).length : 0
       if (han !== groups) at(where, `注音組數 ${groups} 與漢字數 ${han} 不符`)
+      if (word.exZh) {
+        const need = countHan(word.exZh.zh)
+        const got = word.exZh.zy.trim() ? word.exZh.zy.trim().split(/\s+/).length : 0
+        if (need === 0) at(where, '例句翻譯沒有中文')
+        if (need !== got) at(where, `例句翻譯的注音組數 ${got} 與漢字數 ${need} 不符`)
+      }
       const pic = word.pic
       if (pic.kind === 'count' && !(Number.isInteger(pic.n) && pic.n >= 0 && pic.n <= 20)) {
         at(where, `數字圖 ${pic.n} 要是 0～20 的整數`)
