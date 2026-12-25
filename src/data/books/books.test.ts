@@ -5,6 +5,7 @@ import { buildBooks, getBooks } from '.'
 import tep02 from './tep02'
 import { tep02Zh } from './tep02.zh'
 import tep03 from './tep03'
+import { tep03Zh } from './tep03.zh'
 import tep04 from './tep04'
 
 const tinyBook = (id: string): Book => ({
@@ -53,11 +54,14 @@ describe('書的資料', () => {
 })
 
 describe('例句翻譯', () => {
-  it('02 每一句都有中文，也沒有對不到例句的翻譯', () => {
-    const words = tep02.units.flatMap((u) => u.words)
+  it.each([
+    { book: tep02, table: tep02Zh },
+    { book: tep03, table: tep03Zh },
+  ])('$book.title 每一句都有中文，也沒有對不到例句的翻譯', ({ book, table }) => {
+    const words = book.units.flatMap((u) => u.words)
     expect(words.filter((x) => !x.exZh).map((x) => x.ex)).toEqual([])
     const used = new Set(words.map((x) => x.ex))
-    expect(Object.keys(tep02Zh).filter((en) => !used.has(en))).toEqual([])
+    expect(Object.keys(table).filter((en) => !used.has(en))).toEqual([])
   })
 
   it('翻譯的注音組數不符時會被抓出來', () => {
