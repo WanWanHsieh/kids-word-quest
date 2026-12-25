@@ -28,5 +28,7 @@ export interface GameDefinition {
   minWords: number
   /** 需要瀏覽器英文語音 */
   requiresSpeech: boolean
+  /** 複習島不玩這個 */
+  skipReview?: boolean
   load: () => Promise<Component | { default: Component }>
 }

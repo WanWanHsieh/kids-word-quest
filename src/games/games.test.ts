@@ -30,12 +30,20 @@ const fake = (id: string, minWords = 2, requiresSpeech = false): GameDefinition 
 })
 
 describe('玩法登記（擴充）', () => {
-  it('目前有聽音選圖和拼字挑戰，拼字排在最後', () => {
-    expect(getGames().map((g) => g.id)).toEqual(['listen-pick', 'spell'])
+  it('目前有聽音選圖、拼字挑戰、句子排排看，照這個順序玩', () => {
+    expect(getGames().map((g) => g.id)).toEqual(['listen-pick', 'spell', 'sentence'])
   })
 
   it('沒有英文語音時，仍然可以玩拼字挑戰', () => {
     expect(gamesForUnit(unit(5), { speechAvailable: false }).map((g) => g.id)).toEqual(['spell'])
+  })
+
+  it('複習島不玩句子排排看', () => {
+    const review = { ...unit(5), id: 'review' }
+    expect(gamesForUnit(review, { speechAvailable: true }).map((g) => g.id)).toEqual([
+      'listen-pick',
+      'spell',
+    ])
   })
 
   it('多登記一個玩法，每關就多玩一個', () => {
