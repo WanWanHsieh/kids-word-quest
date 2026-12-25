@@ -51,5 +51,16 @@
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"
+  },
+  "overrides": {
+    "editorconfig": {
+      "minimatch": "^11.0.10"
+    },
+    "js-beautify": {
+      "glob": "^14.0.6"
+    },
+    "workbox-build": {
+      "glob": "^14.0.6"
+    }
   }
 }
