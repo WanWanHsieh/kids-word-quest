@@ -10,8 +10,9 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 // 寵物考考你：三張圖選一張。題目由寵物的泡泡問；選錯可以一直再選，不扣東西
 const props = defineProps<{ round: Round }>()
 const emit = defineEmits<{
-  /** 再念一次題目（按 🔊 或選錯時） */
+  /** 再念一次題目 */
   ask: []
+  wrong: []
   correct: []
   close: []
 }>()
@@ -30,7 +31,7 @@ function pick(w: Word, ev: Event): void {
   if (w.id !== props.round.answer.id) {
     wrong.value.push(w.id)
     sfx.no()
-    emit('ask')
+    emit('wrong')
     return
   }
   done.value = true

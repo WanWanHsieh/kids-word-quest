@@ -4,6 +4,7 @@ import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import WordPicture from '@/components/WordPicture.vue'
+import type { PetAsk } from '@/lib/petQuiz'
 import { markWord } from '@/lib/petSentence'
 
 // 寵物頭上的說話泡泡：一句中文、一個英文單字、一句課本句子、或考考你的題目（同時只會有一個）。
@@ -11,7 +12,7 @@ import { markWord } from '@/lib/petSentence'
 const props = defineProps<{
   saying: DialogLine | null
   word: Word | null
-  asking: string | null
+  asking: PetAsk | null
   /** word 改成用課本句子說；點泡泡再聽一次 */
   sentence: boolean
 }>()
@@ -53,14 +54,26 @@ defineExpose({ el })
     </span>
   </div>
   <div
+    v-else-if="asking?.kind === 'sentence'"
+    ref="el"
+    :key="asking.text ?? 'listen'"
+    class="bubble ask"
+    :class="{ hint: asking.text }"
+    aria-live="polite"
+    lang="en"
+  >
+    <template v-if="asking.text">{{ asking.text }}</template>
+    <b v-else><span aria-hidden="true">👂 </span>Listen!</b>
+  </div>
+  <div
     v-else-if="asking"
     ref="el"
-    :key="`ask-${asking}`"
+    :key="`ask-${asking.en}`"
     class="bubble ask"
     aria-live="polite"
     lang="en"
   >
-    Can you find<b>{{ asking }}?</b>
+    Can you find<b>{{ asking.en }}?</b>
   </div>
 </template>
 
@@ -133,6 +146,15 @@ defineExpose({ el })
 .bubble.ask b {
   font-size: 30px;
   font-weight: 800;
+}
+.bubble.hint {
+  width: max-content;
+  max-width: min(88cqw, 390px);
+  white-space: normal;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
 }
 .wpic {
   flex: none;

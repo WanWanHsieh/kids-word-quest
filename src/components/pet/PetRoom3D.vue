@@ -30,6 +30,7 @@ import { sfx } from '@/lib/sfx'
 import { toFramePx, useFrame } from '@/composables/useFrame'
 import { prefersReducedMotion } from '@/composables/useBurst'
 import PetBubble from './PetBubble.vue'
+import type { PetAsk } from '@/lib/petQuiz'
 import type { Face } from './room3d/petModel'
 import { PET_TOP, RoomScene, type Pose } from './room3d/roomScene'
 
@@ -43,12 +44,16 @@ const props = defineProps<{
   hop: boolean
   saying: DialogLine | null
   word: Word | null
-  asking: string | null
+  asking: PetAsk | null
   /** 用課本句子說 word */
   sentence: boolean
   dancing: boolean
   movable: readonly string[]
 }>()
+/** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
+const wide = computed(
+  () => props.sentence || (props.asking?.kind === 'sentence' && props.asking.text !== null),
+)
 const emit = defineEmits<{
   tapPet: []
   /** 點句子泡泡：再聽一次 */
@@ -925,7 +930,7 @@ const label = computed(() => {
       />
     </div>
     <button
-      v-show="!atStart && !sentence"
+      v-show="!atStart && !wide"
       class="nudge left"
       type="button"
       aria-label="往左看"
@@ -934,7 +939,7 @@ const label = computed(() => {
       ‹
     </button>
     <button
-      v-show="!atEnd && !sentence"
+      v-show="!atEnd && !wide"
       class="nudge right"
       type="button"
       aria-label="往右看"
