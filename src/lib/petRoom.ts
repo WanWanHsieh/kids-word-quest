@@ -217,6 +217,12 @@ export type PetAction =
   | 'cook'
   | 'vacuum'
   | 'cheer'
+  | 'dress'
+  | 'admire'
+  | 'play'
+  | 'snack'
+  | 'wash'
+  | 'cake'
   | 'hop'
 const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bed: 'sleep',
@@ -231,6 +237,12 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   kitchen: 'cook',
   vacuum: 'vacuum',
   'xmas-tree': 'cheer',
+  wardrobe: 'dress',
+  mirror: 'admire',
+  toybox: 'play',
+  fridge: 'snack',
+  sink: 'wash',
+  dining: 'cake',
 }
 export function actionFor(item: FurnitureItem): PetAction {
   return FURNITURE_ACTION[item.art] ?? 'hop'
@@ -302,6 +314,12 @@ const BESIDE: Partial<
   desk: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   kitchen: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   vacuum: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  wardrobe: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  mirror: { side: -1, gap: (hw) => hw + 4, dy: 1 },
+  toybox: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  fridge: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  sink: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  dining: { side: -1, gap: (hw) => hw * 0.9, dy: 2 },
   bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
   'xmas-tree': { side: 1, gap: (hw) => hw, dy: 3 },
   plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },

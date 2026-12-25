@@ -37,7 +37,8 @@ export interface Glow {
 /** 寵物在用、或剛被點時會動的零件 */
 export interface Loose {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial | MeshLambertMaterial>
-  kind: 'steam' | 'pen' | 'cloud'
+  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球 */
+  kind: 'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball'
   home: Triple
   phase: number
 }
@@ -96,6 +97,44 @@ export class Kit extends Builder {
     const mesh = new Mesh(geo, material)
     mesh.position.set(...home)
     this.loose.push({ mesh, kind, home, phase })
+  }
+  /** 會開的門：w 往右是正、往左是負，門軸在 hinge；knob 是把手離門軸多遠 */
+  door(
+    w: number,
+    h: number,
+    color: string,
+    hinge: Triple,
+    open: number,
+    knob: number,
+    panel?: string,
+  ): void {
+    const leaf = new RoundedBoxGeometry(Math.abs(w), h, 0.07, 3, 0.03).translate(w / 2, 0, 0)
+    const handle = new CapsuleGeometry(0.022, h * 0.16, 4, 8).translate(knob, 0, 0.06)
+    this.free(leaf, new MeshLambertMaterial({ color }), hinge, 'door', open)
+    if (panel) {
+      // 門板上兩塊淺色的裝飾
+      for (const [y, tall] of [
+        [h * 0.24, h * 0.4],
+        [-h * 0.23, h * 0.42],
+      ] as const) {
+        const g = new RoundedBoxGeometry(Math.abs(w) * 0.66, tall, 0.03, 3, 0.014)
+        g.translate(w * 0.48, y, 0.035)
+        this.free(g, new MeshLambertMaterial({ color: panel }), hinge, 'door', open)
+      }
+    }
+    this.free(handle, new MeshLambertMaterial({ color: '#fff4d8' }), hinge, 'door', open)
+  }
+  /** 寵物在用時才出現、往上飄的白色泡泡或熱氣 */
+  puffs(n: number, r: number, at: (i: number) => Triple): void {
+    for (let i = 0; i < n; i++) {
+      this.free(
+        new SphereGeometry(r, 12, 8),
+        new MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }),
+        at(i),
+        'steam',
+        i / n,
+      )
+    }
   }
   close(): void {
     this.ball.dispose()
@@ -410,15 +449,7 @@ const ART: Record<FurnitureArtId, (k: Kit) => void> = {
     k.orb('#d85858', [0.3, 1.3, 0.04], 0.04)
     for (const s of [-1, 1]) k.orb('#d85858', [0.3 + s * 0.23, 1.14, 0.04], [0.05, 0.025, 0.04])
     k.shape(puck(0.18, 0.99, 1.04, 0.02, 28), '#7ab8e8', [-0.3, 0, 0.04])
-    for (let i = 0; i < 4; i++) {
-      k.free(
-        new SphereGeometry(0.075, 12, 8),
-        new MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }),
-        [i % 2 ? 0.36 : 0.24, 1.36, 0.04],
-        'steam',
-        i / 4,
-      )
-    }
+    k.puffs(4, 0.075, (i) => [i % 2 ? 0.36 : 0.24, 1.36, 0.04])
     k.rod('#a8705a', [-0.3, 1.03, 0.32], 0.025, 0.24, [HALF, 0, 0])
     k.orb('#ffffff', [-0.3, 1.05, 0.04], [0.11, 0.015, 0.1])
     k.orb('#f8c830', [-0.28, 1.065, 0.05], [0.045, 0.025, 0.045])
@@ -487,6 +518,155 @@ const ART: Record<FurnitureArtId, (k: Kit) => void> = {
         ])
       }
     })
+  },
+  wardrobe(k) {
+    const wood = '#c8a0e8'
+    k.box(1.16, 1.86, 0.06, 0.03, '#6f558f', [0, 1.06, -0.28])
+    for (const s of [-1, 1]) {
+      k.box(0.08, 1.92, 0.6, 0.04, wood, [s * 0.56, 1.06, 0])
+      for (const z of [-0.2, 0.2]) k.rod('#a07cc8', [s * 0.48, 0.06, z], 0.05, 0.14)
+    }
+    k.box(1.2, 0.1, 0.6, 0.04, wood, [0, 0.15, 0])
+    k.box(1.24, 0.12, 0.68, 0.05, '#b98fdc', [0, 2.05, 0.01])
+    // 橫桿和掛著的衣服
+    k.rod('#f8c890', [0, 1.8, -0.02], 0.02, 1.04, [0, 0, HALF])
+    const clothes: [number, string, number][] = [
+      [-0.34, '#ff8fb8', 0.62],
+      [-0.02, '#f8e028', 0.8],
+      [0.32, '#88e0f8', 0.56],
+    ]
+    clothes.forEach(([x, c, h]) => {
+      k.rod(c, [x, 1.68 - h / 2, -0.02], 0.15, h, undefined, 0.09)
+      for (const s of [-1, 1]) {
+        k.orb(c, [x + s * 0.11, 1.56, -0.02], [0.06, 0.12, 0.07], [0, 0, s * 0.6])
+      }
+    })
+    k.box(0.4, 0.26, 0.36, 0.05, '#f8c890', [-0.27, 0.34, 0])
+    k.box(0.4, 0.18, 0.36, 0.05, '#8fd47a', [0.27, 0.3, 0])
+    for (const s of [-1, 1]) {
+      k.door(-s * 0.578, 1.8, '#dcc0f4', [s * 0.58, 1.09, 0.32], s * 1.75, -s * 0.5, '#ecdafb')
+    }
+  },
+  mirror(k) {
+    for (const s of [-1, 1]) {
+      k.rod('#e58fb0', [s * 0.2, 0.26, 0.08], 0.035, 0.56, [-0.2, 0, s * 0.18])
+    }
+    k.rod('#e58fb0', [0, 0.3, -0.14], 0.035, 0.66, [0.35, 0, 0])
+    const oval = (c: string, rx: number, ry: number, z: number, d: number) =>
+      k.shape(
+        new CylinderGeometry(1, 1, d, 40).rotateX(HALF),
+        c,
+        [0, 0.95, z],
+        [rx, ry, 1],
+        [-0.06, 0, 0],
+      )
+    oval('#f8b0cc', 0.36, 0.7, 0, 0.09)
+    oval('#d8f0fc', 0.285, 0.615, 0.05, 0.02)
+    k.box(0.05, 0.36, 0.01, 0.005, '#ffffff', [-0.05, 1.12, 0.055], [-0.06, 0, -0.6])
+    k.box(0.03, 0.42, 0.01, 0.005, '#ffffff', [0.02, 0.98, 0.063], [-0.06, 0, -0.6])
+    k.orb('#f8c860', [0, 1.63, -0.03], 0.07)
+  },
+  toybox(k) {
+    const green = '#8fd0a6'
+    k.box(1.02, 0.08, 0.64, 0.03, '#5fa57a', [0, 0.05, 0])
+    for (const s of [-1, 1]) {
+      k.box(1.04, 0.5, 0.07, 0.035, green, [0, 0.27, s * 0.3])
+      k.box(0.07, 0.5, 0.64, 0.035, green, [s * 0.485, 0.27, 0])
+    }
+    const star = starGeometry()
+    star.scale(0.15, 0.15, 0.06)
+    k.shape(star, '#fff4c8', [0, 0.27, 0.33])
+    k.orb('#88b8f0', [0.08, 0.36, -0.04], 0.15)
+    k.box(0.2, 0.26, 0.2, 0.04, '#f8c860', [0.32, 0.34, 0], [0, 0.4, 0.2])
+    k.orb('#c8a8f8', [-0.12, 0.32, 0.1], 0.13)
+    k.free(
+      new SphereGeometry(0.15, 18, 12),
+      new MeshLambertMaterial({ color: '#f0776c' }),
+      [-0.28, 0.34, 0],
+      'ball',
+    )
+    // 蓋子：軸在後面
+    k.free(
+      new RoundedBoxGeometry(1.1, 0.12, 0.7, 3, 0.05).translate(0, 0, 0.34),
+      new MeshLambertMaterial({ color: '#6fba8b' }),
+      [0, 0.58, -0.32],
+      'lid',
+    )
+  },
+  fridge(k) {
+    const blue = '#8fcbee'
+    k.box(0.98, 1.88, 0.08, 0.04, blue, [0, 1.02, -0.3])
+    for (const s of [-1, 1]) {
+      k.box(0.09, 1.88, 0.62, 0.04, blue, [s * 0.46, 1.02, -0.02])
+      k.rod('#6fa6c8', [s * 0.36, 0.05, 0.1], 0.05, 0.1)
+    }
+    k.box(1, 0.1, 0.64, 0.05, blue, [0, 1.95, -0.02])
+    k.box(0.98, 0.1, 0.62, 0.04, blue, [0, 0.12, -0.02])
+    k.box(0.92, 0.07, 0.58, 0.02, blue, [0, 1.36, -0.02])
+    // 裡面：白色內裡、層板、吃的
+    k.box(0.84, 1.16, 0.04, 0.02, '#fdfaf0', [0, 0.75, -0.24])
+    for (const y of [0.52, 0.92]) k.box(0.84, 0.03, 0.46, 0.01, '#c4dcec', [0, y, -0.02])
+    k.rod('#ffffff', [-0.27, 1.08, 0], 0.08, 0.28)
+    k.rod('#88b8f0', [-0.27, 1.24, 0], 0.05, 0.05)
+    k.orb('#f0605c', [0.02, 1.03, 0.04], 0.1)
+    k.orb('#f8a840', [0.25, 1.03, 0.04], 0.1)
+    k.box(0.28, 0.16, 0.2, 0.03, '#f8d048', [-0.22, 0.62, 0.02])
+    k.rod('#f8a8c8', [0.18, 0.65, 0.02], 0.11, 0.22)
+    k.orb('#8fd47a', [-0.2, 0.3, 0.02], [0.17, 0.13, 0.15])
+    k.shape(new ConeGeometry(0.07, 0.36, 12), '#f89848', [0.2, 0.25, 0.04], undefined, [0, 0, HALF])
+    k.box(0.92, 0.5, 0.08, 0.04, '#bfe3f8', [0, 1.65, 0.3])
+    k.shape(new CapsuleGeometry(0.022, 0.18, 4, 8), '#fff4d8', [-0.36, 1.62, 0.36])
+    k.door(-0.92, 1.18, '#bfe3f8', [0.46, 0.76, 0.3], 1.8, -0.82)
+  },
+  sink(k) {
+    const face = '#f6c79a'
+    k.box(1.16, 0.84, 0.66, 0.07, face, [0, 0.44, -0.02])
+    for (const s of [-1, 1]) {
+      k.box(0.48, 0.62, 0.05, 0.03, '#fce2c6', [s * 0.27, 0.42, 0.32])
+      k.orb('#d89058', [s * 0.09, 0.48, 0.37], 0.03)
+    }
+    // 檯面圍一圈，中間凹下去放水
+    k.box(1.24, 0.1, 0.16, 0.04, '#fffaf4', [0, 0.9, 0.29])
+    k.box(1.24, 0.1, 0.2, 0.04, '#fffaf4', [0, 0.9, -0.27])
+    for (const s of [-1, 1]) k.box(0.22, 0.1, 0.7, 0.04, '#fffaf4', [s * 0.51, 0.9, 0])
+    k.box(0.84, 0.02, 0.42, 0.01, '#a8dcf4', [0, 0.89, 0.01])
+    const metal = '#a9b6c6'
+    k.rod(metal, [0, 1.1, -0.28], 0.04, 0.34)
+    k.shape(new TorusGeometry(0.13, 0.036, 10, 20, Math.PI), metal, [0, 1.26, -0.15], undefined, [
+      0,
+      HALF,
+      0,
+    ])
+    k.rod(metal, [0, 1.22, -0.02], 0.036, 0.09)
+    k.orb('#f08aa8', [-0.17, 0.98, -0.28], 0.05)
+    k.orb('#88b8f0', [0.17, 0.98, -0.28], 0.05)
+    k.box(0.16, 0.06, 0.1, 0.03, '#ff8fb8', [0.5, 0.98, 0.06])
+    k.puffs(6, 0.07, (i) => [-0.3 + i * 0.12, 0.95, i % 2 ? 0.1 : -0.02])
+  },
+  dining(k) {
+    k.shape(puck(0.6, 0.56, 0.67, 0.045, 40), '#f3c794', [0, 0, 0], [1.4, 1, 0.8])
+    for (const [x, z] of [
+      [-0.52, -0.24],
+      [0.52, -0.24],
+      [-0.52, 0.24],
+      [0.52, 0.24],
+    ] as const) {
+      k.rod('#c08a5c', [x, 0.28, z], 0.045, 0.56, undefined, 0.06)
+    }
+    k.shape(puck(0.27, 0.67, 0.695, 0.01, 30), '#ffffff', [0, 0, 0])
+    k.shape(puck(0.2, 0.69, 0.84, 0.03, 30), '#f8c0d4', [0, 0, 0])
+    k.shape(puck(0.21, 0.82, 0.88, 0.025, 30), '#fff8f0', [0, 0, 0])
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2
+      k.orb('#ffffff', [Math.sin(a) * 0.15, 0.885, Math.cos(a) * 0.15], 0.035)
+    }
+    k.orb('#e8505b', [0, 0.92, 0], 0.06)
+    for (const s of [-1, 1]) {
+      k.shape(puck(0.14, 0.67, 0.69, 0.008, 24), '#ffffff', [s * 0.55, 0, 0.06])
+      k.rod('#a9b6c6', [s * 0.36, 0.68, 0.12], 0.01, 0.2, [HALF, 0, 0])
+    }
+    k.rod('#88e0f8', [-0.4, 0.74, -0.2], 0.055, 0.14, undefined, 0.065)
+    k.rod('#ffb0d0', [0.4, 0.74, -0.2], 0.055, 0.14, undefined, 0.065)
   },
 }
 

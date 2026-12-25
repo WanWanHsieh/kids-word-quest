@@ -94,6 +94,12 @@ export type FurnitureArtId =
   | 'kitchen'
   | 'vacuum'
   | 'xmas-tree'
+  | 'wardrobe'
+  | 'mirror'
+  | 'toybox'
+  | 'fridge'
+  | 'sink'
+  | 'dining'
 
 /** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
 export type FurniturePlace = 'wall' | 'floor' | 'rug'
@@ -105,6 +111,8 @@ export type FurniturePlace = 'wall' | 'floor' | 'rug'
  */
 export interface FurnitureItem extends ItemBase {
   category: 'furniture'
+  /** 點家具時念的英文 */
+  en: string
   art: FurnitureArtId
   place: FurniturePlace
   w: number

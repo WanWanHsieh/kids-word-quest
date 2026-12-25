@@ -219,7 +219,11 @@ export class RoomScene {
   }
 
   /** 冒煙、寫字、雲飄過。active：這件家具剛被點、或寵物正在用 */
+  private animatedAt = 0
   animate(active: (id: string) => boolean, time: number, dark: number): void {
+    // 開關門要慢慢轉：用離上次幾秒來算，畫得快或慢都一樣
+    const ease = 1 - Math.exp(-Math.max(0, time - this.animatedAt) * 8)
+    this.animatedAt = time
     for (const [id, { piece }] of this.entries) {
       if (!piece.loose.length) continue
       const on = active(id)
@@ -235,6 +239,13 @@ export class RoomScene {
         } else if (kind === 'pen') {
           mesh.position.x = x + (on ? Math.sin(time * 9) * 0.06 : 0)
           mesh.rotation.z = on ? Math.sin(time * 18) * 0.08 : 0
+        } else if (kind === 'door') {
+          mesh.rotation.y += ((on ? phase : 0) - mesh.rotation.y) * ease
+        } else if (kind === 'lid') {
+          mesh.rotation.x += ((on ? -1.75 : 0) - mesh.rotation.x) * ease
+        } else if (kind === 'ball') {
+          const up = on ? 0.3 + Math.abs(Math.sin(time * 4.5)) * 0.5 : 0
+          mesh.position.y += (y + up - mesh.position.y) * ease
         } else {
           mesh.position.x = x + (on ? Math.sin(time * 1.8 + phase) * 0.16 : 0)
           mesh.material.color.setScalar(1 - 0.45 * dark)

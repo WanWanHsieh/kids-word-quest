@@ -60,6 +60,8 @@ const emit = defineEmits<{
   hear: []
   place: [id: string, x: number, y: number]
   view: [x: number]
+  /** 點了家具：念它的英文 */
+  name: [item: FurnitureItem]
   unsupported: []
 }>()
 
@@ -166,6 +168,10 @@ let path: Spot[] = []
 let arrive: (() => void) | null = null
 /** 正在讓路：這時說話不用停下來 */
 let asideUntil = 0
+/** 剛點了家具：接下來那次念英文，不要讓牠停下腳步 */
+let keepGoing = false
+/** 從幾秒開始用這件家具 */
+let busySince = 0
 let jump: { from: Pose; to: Pose; t: number; done: () => void } | null = null
 let hopT = 0
 /** 幾秒的時候自己去散步 */
@@ -189,6 +195,12 @@ const ICON: Record<PetAction, string> = {
   cook: '🍳',
   vacuum: '✨',
   cheer: '🎁',
+  dress: '👗',
+  admire: '✨',
+  play: '⚽',
+  snack: '🍎',
+  wash: '💦',
+  cake: '🍰',
   hop: '',
 }
 /** 身體要轉向哪裡（弧度）；0 是面對鏡頭 */
@@ -269,6 +281,7 @@ function begin(p: Placed): void {
   heading =
     Math.abs(p.foot.x - pet.x) > 0.35 && !SIT.has(act) ? Math.sign(p.foot.x - pet.x) * 0.75 : 0
   busy.value = act
+  busySince = time
   busyAt = { id: p.item.id, x: p.at.x, z: p.at.z }
   const l = live.get(p.item.id)
   if (l && p.item.place !== 'rug') l.bounce = 1
@@ -399,9 +412,12 @@ function movePet(dt: number): boolean {
   if (Math.abs(pet.lift - lift) > 0.005) moving = true
   pet.lift += (lift - pet.lift) * Math.min(1, dt * 14)
   const push = busy.value === 'vacuum' && !reduced ? Math.sin(time * 2.9) * 0.16 : 0
+  // 照鏡子：每四秒轉一圈給自己看
+  const turn = busy.value === 'admire' && !reduced ? Math.min(1, ((time - busySince) % 4) / 0.9) : 0
   scene?.posePet(
     {
       ...pet,
+      yaw: pet.yaw + (1 - Math.cos(turn * Math.PI)) * Math.PI,
       face: faceNow(),
       step: stride,
       wave: !reduced && (props.dancing || hopT > 0 || busy.value === 'cheer'),
@@ -749,7 +765,12 @@ function onUp(e: PointerEvent): void {
     if (cancelled || !f) return
     poke(f.item)
     const act = actionFor(f.item)
-    if (act !== 'hop' && !props.asking && !props.dancing && busyAt?.id !== d.id) use(f)
+    if (props.asking || props.dancing) return
+    if (act !== 'hop' && busyAt?.id !== d.id) {
+      use(f)
+      keepGoing = true
+    }
+    emit('name', f.item)
     return
   }
   dropFurniture(d.item!, d.at)
@@ -855,9 +876,10 @@ watch(
   () => [props.word, props.saying, props.asking, props.sentence],
   (now) => {
     if (now.some(Boolean) && !busy.value && !held.value) {
-      if (time > asideUntil) halt()
+      if (time > asideUntil && !keepGoing) halt()
       strollAt = time + TALK_S
     }
+    keepGoing = false
     placeWalker()
     wake()
   },

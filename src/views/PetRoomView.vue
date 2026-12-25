@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { RoomDef, ShopItem } from '@/types/pet'
+import type { FurnitureItem, RoomDef, ShopItem } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES, ROOMS } from '@/data/petRoom'
@@ -160,16 +160,32 @@ function hush(): void {
   sentence.value = false
   hop.value = false
 }
+const NAME_MS = 2600
+/** 房間、家具的名字借用單字泡泡來顯示；不是課本單字，不會拿去考 */
+const asWord = (id: string, it: { en: string; name: string; zy: string }, icon = ''): Word => ({
+  id,
+  en: it.en,
+  kk: '',
+  zh: it.name,
+  zy: it.zy,
+  ex: '',
+  pic: { kind: 'emoji', char: icon },
+})
 /** 換房間：寵物跟著過去，念房間的英文 */
 function enter(r: RoomDef): void {
   if (!progress.enterRoom(r.id)) return
-  const { id, en, name: zh, zy, icon } = r
-  react(
-    null,
-    { id: `room-${id}`, en, kk: '', zh, zy, ex: '', pic: { kind: 'emoji', char: icon } },
-    2600,
-  )
-  void speech.speak(en)
+  react(null, asWord(`room-${r.id}`, r, r.icon), NAME_MS)
+  void speech.speak(r.en)
+}
+/** 點家具：念它的英文。寵物忙著走過去，不用跳；考考你時不念，才不會跟題目混在一起 */
+function nameIt(item: FurnitureItem): void {
+  if (quiz.value) return
+  saying.value = null
+  sentence.value = false
+  word.value = asWord(item.id, item)
+  clearTimeout(timer)
+  timer = window.setTimeout(hush, NAME_MS)
+  void speech.speak(item.en)
 }
 /** 用剛聽過的字說一句課本句子；沒有句子、或商店開著（房間變小，泡泡會擋住）回傳 false */
 function saySentence(): boolean {
@@ -332,6 +348,7 @@ onBeforeUnmount(() => {
         @hear="hearAgain"
         @place="onPlace"
         @view="viewX = $event"
+        @name="nameIt"
         @unsupported="use3d = false"
       />
       <div v-if="shopOpen" class="drawer">

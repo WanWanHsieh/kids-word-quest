@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { getItem } from '@/data/petRoom'
+import type { Word } from '@/types/content'
+import type { FurnitureItem } from '@/types/pet'
 import { useProgressStore } from '@/stores/progress'
 import PetRoom3D from './PetRoom3D.vue'
 
@@ -22,6 +24,9 @@ vi.mock('./room3d/roomScene', () => ({
     }
     project() {
       return { x: 0, y: 0, unit: 1 }
+    }
+    pick() {
+      return { kind: 'furniture', id: 'furn-sofa' }
     }
     setPet() {}
     poseFurniture() {}
@@ -45,11 +50,16 @@ interface Inside {
   jump: unknown
   arrive: unknown
   path: unknown[]
+  onDown: (e: unknown) => void
+  onUp: (e: unknown) => void
 }
 
-describe('3D 小屋換房間', () => {
+describe('3D 小屋', () => {
   let store: ReturnType<typeof useProgressStore>
   let inside: Inside
+  const word = ref<Word | null>(null)
+  const asking = ref<{ kind: 'word'; en: string } | null>(null)
+  const named = vi.fn<(item: FurnitureItem) => void>()
 
   beforeEach(async () => {
     vi.stubGlobal(
@@ -62,6 +72,8 @@ describe('3D 小屋換房間', () => {
     vi.stubGlobal('requestAnimationFrame', () => 1)
     localStorage.clear()
     drawn.furniture = []
+    word.value = asking.value = null
+    named.mockReset()
     setActivePinia(createPinia())
     store = useProgressStore()
     store.hatch('cat', '咪咪')
@@ -76,11 +88,12 @@ describe('3D 小屋換房間', () => {
           look: look.value,
           hop: false,
           saying: null,
-          word: null,
-          asking: null,
+          word: word.value,
+          asking: asking.value,
           sentence: false,
           dancing: false,
-          movable: [],
+          movable: ['furn-sofa'],
+          onName: named,
         } as never)
     })
     const vm = mount(Host).findComponent(PetRoom3D).vm as unknown as {
@@ -129,5 +142,41 @@ describe('3D 小屋換房間', () => {
     store.toggleItem(getItem('furn-sofa')!, { x: 50, y: 80 })
     await nextTick()
     expect(inside.path.length).toBeGreaterThan(0)
+  })
+
+  const tap = () => {
+    const e = {
+      button: 0,
+      type: 'pointerup',
+      pointerId: 1,
+      clientX: 0,
+      clientY: 0,
+      timeStamp: 0,
+      currentTarget: { setPointerCapture() {} },
+    }
+    inside.onDown(e)
+    inside.onUp(e)
+  }
+
+  it('點家具：念它的英文，寵物照樣走過去；之後說別的話才停下來', async () => {
+    const say = (id: string) => {
+      word.value = { id, en: id, kk: '', zh: '', zy: '', ex: '', pic: { kind: 'emoji', char: '' } }
+    }
+    named.mockImplementation((item) => say(item.id))
+    Object.assign(inside, { time: 5 })
+    tap()
+    expect(named.mock.calls[0]?.[0].en).toBe('sofa')
+    await nextTick()
+    expect(inside.path.length).toBeGreaterThan(0)
+    say('cat')
+    await nextTick()
+    expect(inside.path).toHaveLength(0)
+  })
+
+  it('考考你的時候點家具不念，才不會跟題目混在一起', async () => {
+    asking.value = { kind: 'word', en: 'cat' }
+    await nextTick()
+    tap()
+    expect(named).not.toHaveBeenCalled()
   })
 })

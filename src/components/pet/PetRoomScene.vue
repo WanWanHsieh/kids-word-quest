@@ -44,6 +44,8 @@ const emit = defineEmits<{
   place: [id: string, x: number, y: number]
   /** 目前畫面中間在房間的哪裡（房間寬度 %），新家具擺這附近 */
   view: [x: number]
+  /** 點了家具：念它的英文 */
+  name: [item: FurnitureItem]
 }>()
 
 const reduced =
@@ -197,7 +199,10 @@ function onUp(e: PointerEvent, cancelled = false): void {
   cancelAnimationFrame(raf)
   drag.value = null
   if (!d.moved) {
-    if (!cancelled) poke(d.item)
+    if (!cancelled) {
+      poke(d.item)
+      emit('name', d.item)
+    }
     return
   }
   emit('place', d.id, d.x, d.y)
@@ -343,6 +348,12 @@ const ICON: Record<PetAction, string> = {
   cook: '🍳',
   vacuum: '✨',
   cheer: '🎁',
+  dress: '👗',
+  admire: '✨',
+  play: '⚽',
+  snack: '🍎',
+  wash: '💦',
+  cake: '🍰',
   hop: '',
 }
 const mood = computed(() => {
