@@ -44,6 +44,12 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   vacuum: 0.55,
   'xmas-tree': 1.6,
   rug: 1.7,
+  wardrobe: 0.7,
+  mirror: 0.5,
+  toybox: 0.7,
+  fridge: 0.75,
+  sink: 0.75,
+  dining: 1,
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
@@ -233,6 +239,9 @@ const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
   'xmas-tree': 1,
 }
 
+/** 站斜前方，不站旁邊：比較高，站旁邊會被它的門或隔壁的家具擋住 */
+const IN_FRONT = new Set<FurnitureArtId>(['wardrobe', 'mirror', 'fridge', 'sink'])
+
 export interface PlaySpot {
   /** 先走到地板上的這裡 */
   floor: Spot
@@ -253,9 +262,10 @@ export function playSpot(
     return { floor: nearestFree({ x: at.x, z: front }, others), seat: at }
   }
   const side = SIDE[art] ?? -1
+  const front = IN_FRONT.has(art)
   const at = [side, -side].map((s) => ({
-    x: foot.x + s * (foot.w / 2 + 0.55),
-    z: foot.z + Math.min(0.25, foot.d / 4),
+    x: foot.x + s * (foot.w / 2 + (front ? 0.25 : 0.55)),
+    z: foot.z + (front ? foot.d / 2 + 0.5 : Math.min(0.25, foot.d / 4)),
   }))
   // 站得下、而且目前看得到的那邊優先
   const cost = (p: Spot): number => {

@@ -404,6 +404,12 @@ describe('寵物小屋清單', () => {
     for (const p of PETS) expect(p.zy.trim().split(/\s+/)).toHaveLength(countHan(p.name))
   })
 
+  it('每件家具都有英文可以念，而且不重複', () => {
+    const en = SHOP.flatMap((i) => (i.category === 'furniture' ? [i.en] : []))
+    for (const w of en) expect(w).toMatch(/^[A-Za-z]+( [a-z]+)*$/)
+    expect(new Set(en).size).toBe(en.length)
+  })
+
   it('每件家具的預設位置都在能放的地方', () => {
     for (const it of SHOP) {
       if (it.category !== 'furniture') continue
@@ -434,6 +440,12 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-kitchen').item)).toBe('cook')
     expect(actionFor(furn('furn-vacuum').item)).toBe('vacuum')
     expect(actionFor(furn('furn-xmas-tree').item)).toBe('cheer')
+    expect(actionFor(furn('furn-wardrobe').item)).toBe('dress')
+    expect(actionFor(furn('furn-mirror').item)).toBe('admire')
+    expect(actionFor(furn('furn-toybox').item)).toBe('play')
+    expect(actionFor(furn('furn-fridge').item)).toBe('snack')
+    expect(actionFor(furn('furn-sink').item)).toBe('wash')
+    expect(actionFor(furn('furn-dining').item)).toBe('cake')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {

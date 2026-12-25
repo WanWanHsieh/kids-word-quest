@@ -121,6 +121,21 @@ describe('playSpot', () => {
       expect(isFree(playSpot(i.art, feet[k]!, feet).floor, feet)).toBe(true)
     })
   })
+  it('衣櫃、冰箱這種高的：站斜前方，旁邊有別的家具也看得到寵物', () => {
+    for (const art of ['wardrobe', 'mirror', 'fridge', 'sink'] as const) {
+      const f = clampFoot(
+        footOf(
+          floor.find((i) => i.art === art)!,
+          50,
+          74,
+        ),
+      )
+      const next: Foot = { x: f.x - f.w / 2 - 0.6, z: f.z, w: 0.8, d: 0.6 }
+      const p = playSpot(art, f, [f, next]).floor
+      expect(p.z).toBeGreaterThan(f.z + f.d / 2 + 0.3)
+      expect(Math.abs(p.x - f.x)).toBeGreaterThan(f.w / 2)
+    }
+  })
   it('靠右牆的聖誕樹：站左邊', () => {
     const tree = floor.find((i) => i.art === 'xmas-tree')!
     const f = clampFoot(footOf(tree, 99))

@@ -34,6 +34,12 @@ const VIEW: Record<FurnitureArtId, string> = {
   kitchen: '0 0 110 130',
   vacuum: '0 0 50 110',
   'xmas-tree': '0 0 130 208',
+  wardrobe: '0 0 110 190',
+  mirror: '0 0 65 150',
+  toybox: '0 0 114 78',
+  fridge: '0 0 90 180',
+  sink: '0 0 110 120',
+  dining: '0 0 150 80',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [
@@ -381,6 +387,168 @@ const view = computed(() => VIEW[props.art])
       <rect x="1" y="90" width="48" height="14" rx="7" :fill="D" />
     </g>
 
+    <!-- 衣櫃：點了或寵物在挑衣服時，兩扇門打開 -->
+    <g v-else-if="art === 'wardrobe'">
+      <ellipse cx="55" cy="186" rx="52" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="14" y="172" width="14" height="14" rx="4" fill="#a07cc8" />
+      <rect x="82" y="172" width="14" height="14" rx="4" fill="#a07cc8" />
+      <rect x="4" y="8" width="102" height="170" rx="13" fill="#c8a0e8" />
+      <rect x="0" y="2" width="110" height="14" rx="7" fill="#b98fdc" />
+      <rect x="12" y="22" width="86" height="146" rx="7" fill="#6f558f" />
+      <rect x="14" y="36" width="82" height="4" rx="2" fill="#f8c890" />
+      <path d="M20 46L32 40L44 46L41 58V100H23V58Z" fill="#ff8fb8" />
+      <path d="M43 46L55 40L67 46L64 58L70 112H40L46 58Z" fill="#f8e028" />
+      <path d="M66 46L78 40L90 46L87 58V96H69V58Z" fill="#88e0f8" />
+      <rect x="18" y="142" width="32" height="22" rx="5" fill="#f8c890" />
+      <rect x="58" y="148" width="32" height="16" rx="5" fill="#8fd47a" />
+      <rect x="4" y="8" width="102" height="170" rx="13" :fill="D" />
+      <g class="door left">
+        <rect x="11" y="21" width="43" height="148" rx="7" fill="#dcc0f4" />
+        <rect x="17" y="29" width="31" height="58" rx="6" fill="#ecdafb" />
+        <rect x="17" y="96" width="31" height="64" rx="6" fill="#ecdafb" />
+        <circle cx="48" cy="92" r="3.6" fill="#f8c860" />
+        <rect x="11" y="21" width="43" height="148" rx="7" :fill="S" />
+      </g>
+      <g class="door right">
+        <rect x="56" y="21" width="43" height="148" rx="7" fill="#dcc0f4" />
+        <rect x="62" y="29" width="31" height="58" rx="6" fill="#ecdafb" />
+        <rect x="62" y="96" width="31" height="64" rx="6" fill="#ecdafb" />
+        <circle cx="62" cy="92" r="3.6" fill="#f8c860" />
+        <rect x="56" y="21" width="43" height="148" rx="7" :fill="S" />
+      </g>
+    </g>
+
+    <!-- 鏡子 -->
+    <g v-else-if="art === 'mirror'">
+      <ellipse cx="32" cy="146" rx="28" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M22 116L12 144M43 116L53 144"
+        stroke="#e58fb0"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <ellipse cx="32.5" cy="70" rx="31" ry="62" fill="#f8b0cc" />
+      <ellipse cx="32.5" cy="70" rx="24" ry="54" fill="#d8f0fc" />
+      <g class="gleam" stroke="#fff" stroke-linecap="round">
+        <path d="M20 62L40 38" stroke-width="6" />
+        <path d="M22 80L46 51" stroke-width="4" />
+      </g>
+      <ellipse cx="32.5" cy="70" rx="31" ry="62" :fill="S" />
+      <circle cx="32.5" cy="8" r="7" fill="#f8c860" />
+      <circle cx="30.5" cy="6" r="2" fill="#fff" opacity=".7" />
+    </g>
+
+    <!-- 玩具箱：蓋子打開，球跳出來 -->
+    <g v-else-if="art === 'toybox'">
+      <ellipse cx="57" cy="74" rx="54" ry="4" fill="#2b1b5e" opacity=".14" />
+      <g class="toys">
+        <circle cx="36" cy="32" r="13" fill="#f0776c" />
+        <path d="M24 28Q36 36 48 28" fill="none" stroke="#fff" stroke-width="4" />
+        <circle cx="62" cy="30" r="12" fill="#88b8f0" />
+        <rect x="76" y="20" width="18" height="24" rx="4" fill="#f8c860" />
+      </g>
+      <rect x="6" y="24" width="102" height="50" rx="11" fill="#8fd0a6" />
+      <path
+        d="M57 34L61.4 43L71 44.2L64 51L65.8 60.6L57 56L48.2 60.6L50 51L43 44.2L52.6 43Z"
+        fill="#fff4c8"
+        stroke="#fff4c8"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+      <rect x="6" y="24" width="102" height="50" rx="11" :fill="D" />
+      <rect x="6" y="24" width="102" height="50" rx="11" :fill="S" />
+      <g class="lid">
+        <rect x="1" y="10" width="112" height="18" rx="9" fill="#6fba8b" />
+        <rect x="1" y="10" width="112" height="18" rx="9" :fill="S" />
+      </g>
+    </g>
+
+    <!-- 冰箱：門打開看得到吃的 -->
+    <g v-else-if="art === 'fridge'">
+      <ellipse cx="45" cy="176" rx="42" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="12" y="166" width="14" height="10" rx="3" fill="#6fa6c8" />
+      <rect x="64" y="166" width="14" height="10" rx="3" fill="#6fa6c8" />
+      <rect x="2" y="4" width="86" height="166" rx="16" fill="#8fcbee" />
+      <rect x="10" y="64" width="70" height="98" rx="9" fill="#fdfaf0" />
+      <rect x="10" y="94" width="70" height="4" fill="#c4dcec" />
+      <rect x="10" y="126" width="70" height="4" fill="#c4dcec" />
+      <rect
+        x="18"
+        y="72"
+        width="14"
+        height="22"
+        rx="4"
+        fill="#ffffff"
+        stroke="#88b8f0"
+        stroke-width="3"
+      />
+      <circle cx="48" cy="86" r="8" fill="#f0605c" />
+      <circle cx="66" cy="86" r="8" fill="#f8a840" />
+      <path d="M18 126L42 126L42 112Z" fill="#f8d048" />
+      <rect x="50" y="106" width="22" height="20" rx="5" fill="#f8a8c8" />
+      <ellipse cx="30" cy="150" rx="13" ry="9" fill="#8fd47a" />
+      <path d="M50 156L74 146" stroke="#f89848" stroke-width="8" stroke-linecap="round" />
+      <rect x="2" y="4" width="86" height="166" rx="16" :fill="D" />
+      <rect x="8" y="10" width="74" height="44" rx="11" fill="#bfe3f8" />
+      <rect x="14" y="22" width="6" height="20" rx="3" fill="#fff" />
+      <g class="door right">
+        <rect x="8" y="60" width="74" height="105" rx="11" fill="#bfe3f8" />
+        <rect x="14" y="74" width="6" height="34" rx="3" fill="#fff" />
+        <circle cx="54" cy="92" r="6" fill="#f0776c" />
+        <rect x="62" y="104" width="11" height="11" rx="3" fill="#f8c860" />
+        <rect x="8" y="60" width="74" height="105" rx="11" :fill="S" />
+      </g>
+      <rect x="8" y="10" width="74" height="44" rx="11" :fill="S" />
+    </g>
+
+    <!-- 水槽：洗手時冒泡泡 -->
+    <g v-else-if="art === 'sink'">
+      <ellipse cx="55" cy="116" rx="52" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M55 38V18Q55 7 67 7Q79 7 79 18V24"
+        fill="none"
+        stroke="#a9b6c6"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <circle cx="40" cy="32" r="5" fill="#88b8f0" />
+      <rect x="5" y="40" width="100" height="76" rx="11" fill="#f6c79a" />
+      <rect x="13" y="58" width="39" height="50" rx="7" fill="#fce2c6" />
+      <rect x="58" y="58" width="39" height="50" rx="7" fill="#fce2c6" />
+      <circle cx="46" cy="80" r="3.4" fill="#d89058" />
+      <circle cx="64" cy="80" r="3.4" fill="#d89058" />
+      <rect x="0" y="34" width="110" height="15" rx="7.5" fill="#fffaf4" />
+      <path d="M30 40H96Q94 52 63 52T30 40Z" fill="#a8dcf4" />
+      <rect x="5" y="40" width="100" height="76" rx="11" :fill="S" />
+      <rect x="5" y="40" width="100" height="76" rx="11" :fill="D" />
+      <g class="steam" fill="#fff" stroke="#a8dcf4" stroke-width="1.5">
+        <circle cx="48" cy="33" r="8" />
+        <circle cx="64" cy="29" r="10" />
+        <circle cx="80" cy="34" r="8" />
+        <circle cx="70" cy="14" r="5" />
+        <circle cx="52" cy="8" r="4" />
+      </g>
+    </g>
+
+    <!-- 餐桌 -->
+    <g v-else-if="art === 'dining'">
+      <ellipse cx="75" cy="76" rx="66" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="20" y="34" width="11" height="42" rx="5" fill="#c08a5c" />
+      <rect x="119" y="34" width="11" height="42" rx="5" fill="#c08a5c" />
+      <ellipse cx="75" cy="38" rx="74" ry="12" fill="#d99a66" />
+      <ellipse cx="75" cy="33" rx="74" ry="12" fill="#f3c794" />
+      <ellipse cx="75" cy="33" rx="74" ry="12" :fill="S" />
+      <ellipse cx="75" cy="31" rx="27" ry="6" fill="#fff" />
+      <rect x="56" y="12" width="38" height="19" rx="6" fill="#f8c0d4" />
+      <path
+        d="M56 18Q56 9 64 9H86Q94 9 94 18Q90 24 84 18Q79 25 75 18Q70 25 66 18Q60 24 56 18Z"
+        fill="#fff8f0"
+      />
+      <circle cx="75" cy="6" r="5" fill="#e8505b" />
+      <ellipse cx="27" cy="31" rx="14" ry="4" fill="#fff" />
+      <ellipse cx="123" cy="31" rx="14" ry="4" fill="#fff" />
+    </g>
+
     <!-- 聖誕樹：三層樹葉、白雪邊、彩帶、會輪流亮的燈泡、樹頂大星星，樹下兩個禮物 -->
     <g v-else-if="art === 'xmas-tree'">
       <ellipse cx="65" cy="203" rx="58" ry="4.5" fill="#2b1b5e" opacity=".14" />
@@ -459,6 +627,11 @@ const view = computed(() => VIEW[props.art])
   .bulb {
     animation: none;
   }
+  .door,
+  .lid,
+  .toys {
+    transition: none !important;
+  }
 }
 .steam {
   opacity: 0;
@@ -466,6 +639,37 @@ const view = computed(() => VIEW[props.art])
 .active .steam {
   opacity: 0.9;
   animation: steam 1.4s ease-in-out infinite;
+}
+/* 衣櫃、冰箱的門：往門軸那一邊收 */
+.door {
+  transform-box: fill-box;
+  transition: transform 0.4s ease-out;
+}
+.door.left {
+  transform-origin: 0 50%;
+}
+.door.right {
+  transform-origin: 100% 50%;
+}
+.active .door {
+  transform: scaleX(0.16);
+}
+.lid,
+.toys {
+  transform-box: fill-box;
+  transition: transform 0.35s var(--ease-pop);
+}
+.lid {
+  transform-origin: 100% 100%;
+}
+.active .lid {
+  transform: rotate(24deg);
+}
+.active .toys {
+  transform: translateY(-14px);
+}
+.active .gleam {
+  animation: write 0.5s ease-in-out infinite alternate;
 }
 .active .pen {
   animation: write 0.35s ease-in-out infinite alternate;

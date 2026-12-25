@@ -6,6 +6,8 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import type { PetAsk } from '@/lib/petQuiz'
 import { markWord } from '@/lib/petSentence'
+import { getItem } from '@/data/petRoom'
+import FurnitureArt from './FurnitureArt.vue'
 
 // 寵物頭上的說話泡泡：一句中文、一個英文單字、一句課本句子、或考考你的題目（同時只會有一個）。
 // 平面和 3D 小屋共用，貼在外層方塊的正上方
@@ -18,6 +20,11 @@ const props = defineProps<{
 }>()
 defineEmits<{ hear: [] }>()
 const parts = computed(() => (props.word ? markWord(props.word) : null))
+/** 念家具的英文：圖就用那件家具（word.id 是商品 id） */
+const furniture = computed(() => {
+  const it = getItem(props.word?.id ?? null)
+  return it?.category === 'furniture' ? it : null
+})
 /** 給外面量寬度，靠近畫面邊邊時往中間移 */
 const el = ref<HTMLElement>()
 defineExpose({ el })
@@ -46,8 +53,17 @@ defineExpose({ el })
     </span>
     <span class="spk" aria-hidden="true">🔊</span>
   </button>
-  <div v-else-if="word" ref="el" :key="word.id" class="bubble word" aria-live="polite">
-    <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
+  <div
+    v-else-if="word"
+    ref="el"
+    :key="word.id"
+    class="bubble word"
+    :class="{ thing: furniture }"
+    aria-live="polite"
+  >
+    <span class="wpic" aria-hidden="true"
+      ><FurnitureArt v-if="furniture" :art="furniture.art" /><WordPicture v-else :pic="word.pic"
+    /></span>
     <span class="wtext">
       <b lang="en">{{ word.en }}</b>
       <ZhuyinText class="wzh" wrap :text="word.zh" :zy="word.zy" />
@@ -102,6 +118,10 @@ defineExpose({ el })
   gap: 10px;
   padding: 8px 16px 8px 12px;
   border-radius: 24px;
+}
+/* 家具名字很短，不要折成兩行 */
+.bubble.thing {
+  width: max-content;
 }
 .bubble.ex {
   width: max-content;
