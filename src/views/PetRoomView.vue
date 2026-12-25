@@ -11,7 +11,7 @@ import { getBooks } from '@/data/books'
 import { useSpeech } from '@/composables/useSpeech'
 import { pickSentence } from '@/lib/petSentence'
 import { petWords } from '@/lib/petWords'
-import { buildPetQuiz } from '@/lib/petQuiz'
+import { buildPetQuiz, buildSentenceQuiz, type PetAsk } from '@/lib/petQuiz'
 import type { Round } from '@/games/listen-pick/rounds'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
@@ -164,6 +164,7 @@ function hush(): void {
 function saySentence(): boolean {
   const w = shopOpen.value ? null : pickSentence(heard)
   if (!w) return false
+  saidId = w.id
   react(null, w, SENTENCE_MS)
   sentence.value = true
   void speech.speak(w.ex)
@@ -173,7 +174,8 @@ function saySentence(): boolean {
 function hearAgain(): void {
   if (!word.value || !sentence.value) return
   clearTimeout(timer)
-  timer = window.setTimeout(hush, SENTENCE_MS)
+  // 答對句子題也會顯示句子：時間到要收掉整個考考你
+  timer = window.setTimeout(quiz.value ? closeQuiz : hush, SENTENCE_MS)
   void speech.speak(word.value.ex)
 }
 /** 說一句中文 */
@@ -189,9 +191,26 @@ const dancing = ref(false)
 /** 剛剛說過、還沒考的字 */
 let heard: Word[] = []
 let quizTurn = true
+/** 單字題和句子題輪流 */
+let sentenceNext = false
+/** 剛剛說過句子的字，句子題不馬上考它 */
+let saidId: string | null = null
+/** 這一題是句子題 */
+const bySentence = ref(false)
+/** 句子題選錯了：給看英文句子 */
+const hint = ref(false)
+const asking = computed<PetAsk | null>(() => {
+  if (!quiz.value || dancing.value) return null
+  const { en, ex } = quiz.value.answer
+  return bySentence.value
+    ? { kind: 'sentence', text: hint.value ? ex : null }
+    : { kind: 'word', en }
+})
 const RIGHT: DialogLine = { text: '答對了！', zy: 'ㄉㄚˊ ㄉㄨㄟˋ ˙ㄌㄜ' }
 function ask(): void {
-  if (quiz.value && !dancing.value) void speech.speak(`Can you find ${quiz.value.answer.en}?`)
+  if (!quiz.value || dancing.value) return
+  const { en, ex } = quiz.value.answer
+  void speech.speak(bySentence.value ? ex : `Can you find ${en}?`)
 }
 /** 輪到出題就出一題；這次出不了題（字不夠、商店開著）回傳 false */
 function startQuiz(): boolean {
@@ -201,27 +220,42 @@ function startQuiz(): boolean {
     quizTurn = true
     return false
   }
-  const round = buildPetQuiz(words)
+  // 沒有適合的句子就先考單字，下次再考句子
+  const bySent = sentenceNext ? buildSentenceQuiz(words, saidId) : null
+  const round = bySent ?? buildPetQuiz(words)
   if (!round) return false
+  bySentence.value = bySent !== null
+  sentenceNext = bySent === null
+  hint.value = false
   quizTurn = false
   react(null, null, 700)
   quiz.value = round
   ask()
   return true
 }
+function onWrong(): void {
+  hint.value = true
+  ask()
+}
 function onCorrect(): void {
   if (!quiz.value) return
+  const { answer } = quiz.value
   dancing.value = true
-  void speech.speak(`Yes! ${quiz.value.answer.en}!`)
   clearTimeout(timer)
-  timer = window.setTimeout(closeQuiz, 3000)
+  // 句子題：泡泡換成整句＋中文，多留一點時間看
+  if (bySentence.value) {
+    word.value = answer
+    sentence.value = true
+  }
+  void speech.speak(`Yes! ${bySentence.value ? answer.ex : `${answer.en}!`}`)
+  timer = window.setTimeout(closeQuiz, bySentence.value ? 5000 : 3000)
 }
 function closeQuiz(): void {
   clearTimeout(timer)
   speech.stop()
   quiz.value = null
   dancing.value = false
-  hop.value = false
+  hush()
 }
 
 function tapPet(): void {
@@ -276,9 +310,9 @@ onBeforeUnmount(() => {
         :kind="kind"
         :look="look"
         :hop="hop"
-        :saying="dancing ? RIGHT : saying"
+        :saying="dancing && !sentence ? RIGHT : saying"
         :word="word"
-        :asking="quiz && !dancing ? quiz.answer.en : null"
+        :asking="asking"
         :sentence="sentence"
         :dancing="dancing"
         :movable="movable"
@@ -294,7 +328,14 @@ onBeforeUnmount(() => {
         </button>
         <PetShop v-model:selected="selected" class="shop-panel" :at="at" />
       </div>
-      <PetQuiz v-else-if="quiz" :round="quiz" @ask="ask" @correct="onCorrect" @close="closeQuiz" />
+      <PetQuiz
+        v-else-if="quiz"
+        :round="quiz"
+        @ask="ask"
+        @wrong="onWrong"
+        @correct="onCorrect"
+        @close="closeQuiz"
+      />
       <template v-else>
         <button
           v-if="gift"

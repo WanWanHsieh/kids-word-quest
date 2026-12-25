@@ -10,6 +10,7 @@ import type { DialogLine } from '@/components/BoboDialog.vue'
 import PetAvatar from './PetAvatar.vue'
 import FurnitureArt from './FurnitureArt.vue'
 import PetBubble from './PetBubble.vue'
+import type { PetAsk } from '@/lib/petQuiz'
 
 // 小屋：一個比畫面寬、可以左右滑的長房間。家具用手指拖曳換位置；
 // 寵物自己在地板上走來走去（只在目前看得到的範圍裡走，才不會走丟），點牠會跳一下、說一句話。
@@ -23,7 +24,7 @@ const props = defineProps<{
   /** 正在說的英文單字（跟 saying 不會同時有） */
   word: Word | null
   /** 寵物考考你：正在問哪個英文字；問的時候寵物停在原地等 */
-  asking: string | null
+  asking: PetAsk | null
   /** 用課本句子說 word */
   sentence: boolean
   /** 答對了，寵物跳舞 */
@@ -31,6 +32,10 @@ const props = defineProps<{
   /** 真的擺出來的家具 id；試擺中還沒買的不能拖 */
   movable: readonly string[]
 }>()
+/** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
+const wide = computed(
+  () => props.sentence || (props.asking?.kind === 'sentence' && props.asking.text !== null),
+)
 const emit = defineEmits<{
   tapPet: []
   /** 點句子泡泡：再聽一次 */
@@ -609,7 +614,7 @@ onBeforeUnmount(() => {
     </div>
 
     <button
-      v-show="!atStart && !sentence"
+      v-show="!atStart && !wide"
       class="nudge left"
       type="button"
       aria-label="往左看"
@@ -618,7 +623,7 @@ onBeforeUnmount(() => {
       ‹
     </button>
     <button
-      v-show="!atEnd && !sentence"
+      v-show="!atEnd && !wide"
       class="nudge right"
       type="button"
       aria-label="往右看"
