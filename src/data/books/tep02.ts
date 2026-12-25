@@ -1,35 +1,11 @@
-import type { Book, Picture, Unit, Word } from '@/types/content'
+import type { Book } from '@/types/content'
+import { color, count, day, emoji, PLURAL, w, weekday } from './helpers'
 
 /*
  * TEP/TEPI 02 單字書（100 字，Day 1～21，書上沒有 Day 11）。
  * 英文、中文、例句照課本；KK 由我們補（課本沒有印）。
  * 注音照課本照片標；Day 3 已由家長核對，其餘待核對（見 README「資料核對」）。
  */
-
-const emoji = (char: string): Picture => ({ kind: 'emoji', char })
-const color = (hex: string): Picture => ({ kind: 'color', hex })
-const count = (n: number): Picture => ({ kind: 'count', n })
-const weekday = (n: number): Picture => ({ kind: 'weekday', n })
-
-type Extra = Pick<Word, 'alt' | 'note'>
-
-function w(
-  en: string,
-  kk: string,
-  zh: string,
-  zy: string,
-  ex: string,
-  pic: Picture,
-  extra: Extra = {},
-): Word {
-  return { id: en.toLowerCase().replace(/[^a-z]+/g, '-'), en, kk, zh, zy, ex, pic, ...extra }
-}
-
-const PLURAL: Extra = { note: '複數' }
-
-function day(n: number, words: Word[]): Unit {
-  return { id: `day-${n}`, label: String(n), words }
-}
 
 const tep02: Book = {
   id: 'tep02',

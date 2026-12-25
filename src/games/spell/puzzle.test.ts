@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSeededRng } from '@/lib/random'
-import tep02 from '@/data/books/tep02'
-import { buildPuzzle, nextSlot } from './puzzle'
+import { getBooks } from '@/data/books'
+import { buildPuzzle, nextSlot, wordLines } from './puzzle'
 
 describe('拼字題目', () => {
   it('字母塊就是單字的字母，不多不少', () => {
@@ -33,8 +33,29 @@ describe('拼字題目', () => {
   })
 
   it('課本每個字都拼得出來', () => {
-    for (const unit of tep02.units) {
+    for (const unit of getBooks().flatMap((b) => b.units)) {
       for (const w of unit.words) expect(buildPuzzle(w.en).tiles.length).toBeGreaterThan(0)
     }
+  })
+
+  it('不管畫面多窄，分行都不會漏字母或弄亂順序', () => {
+    for (const w of getBooks().flatMap((b) => b.units.flatMap((u) => u.words))) {
+      const { slots } = buildPuzzle(w.en)
+      const letters = slots.flatMap((s, i) => (s.char === ' ' ? [] : [i]))
+      for (const fit of [6, 9, 14]) {
+        const shown = wordLines(slots, fit).flat()
+        expect(shown.filter((i) => slots[i]?.char !== ' ')).toEqual(letters)
+      }
+    }
+  })
+
+  it('分行：兩個字各一行；三個字以上把短的字併在一行', () => {
+    const lines = (text: string) =>
+      wordLines(buildPuzzle(text).slots).map((g) => g.map((i) => text[i]).join(''))
+    expect(lines('police officers')).toEqual(['police', 'officers'])
+    expect(lines('in the afternoon')).toEqual(['in the', 'afternoon'])
+    expect(lines('play with friends')).toEqual(['play with', 'friends'])
+    expect(lines('a lot of')).toEqual(['a lot of'])
+    expect(lines("I don't care.")).toEqual(["I don't", 'care.'])
   })
 })

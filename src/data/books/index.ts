@@ -1,9 +1,11 @@
 import type { Book } from '@/types/content'
 import { validateBook } from '@/lib/validateBook'
 import tep02 from './tep02'
+import tep03 from './tep03'
+import tep04 from './tep04'
 
 // ★新增一本書＝在 data/books/ 加一個檔案，再在這裡加一行 import 與一個項目（順序即書架順序）
-const bookEntries: Book[] = [tep02]
+const bookEntries: Book[] = [tep02, tep03, tep04]
 
 /** 驗證每本書；有問題的書不上架（開發時在主控台列出原因），不影響其他書 */
 export function buildBooks(entries: readonly Book[]): readonly Book[] {

@@ -9,7 +9,7 @@ import { useProgressStore } from '@/stores/progress'
 import { sfx } from '@/lib/sfx'
 import { shuffle } from '@/lib/random'
 import { CHALLENGE_TRIES, isSpelled, KEYS } from '@/lib/challenge'
-import { buildPuzzle, type Slot } from '@/games/spell/puzzle'
+import { buildPuzzle, type Slot, wordLines } from '@/games/spell/puzzle'
 import BoboMascot from '@/components/BoboMascot.vue'
 import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 import WordPicture from '@/components/WordPicture.vue'
@@ -77,18 +77,16 @@ const cursor = computed(() => {
   }
   return -1
 })
-const groups = computed(() => {
-  const out: number[][] = [[]]
-  slots.value.forEach((s, i) => {
-    if (s.char === ' ') out.push([])
-    else out[out.length - 1]!.push(i)
-  })
-  return out.filter((g) => g.length > 0)
-})
+/** 一排格子能用的寬度 */
+const room = computed(() => Math.min(frame.value.width, 560) - 36)
+/** 併行時格子至少 30px，加上間距 6px */
+const groups = computed(() => wordLines(slots.value, Math.floor(room.value / 36)))
+const longest = computed(() => Math.max(1, ...groups.value.map((g) => g.length)))
+/** 很長的字（refrigerator）格子靠近一點，在手機上才排得進同一行 */
+const slotGap = computed(() => (longest.value > 9 ? 3 : 6))
 const slotWidth = computed(() => {
-  const longest = Math.max(1, ...groups.value.map((g) => g.length))
-  const room = Math.min(frame.value.width, 560) - 36
-  return Math.max(30, Math.min(46, Math.floor(room / longest) - 5))
+  const fit = Math.floor((room.value + slotGap.value) / longest.value) - slotGap.value
+  return Math.max(20, Math.min(46, fit))
 })
 
 const timers: number[] = []
@@ -217,7 +215,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen challenge bg-lav">
+  <section class="screen challenge bg-lav" :class="{ many: slots.length > 6 }">
     <div class="game-head col">
       <div class="violet-bar">
         <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
@@ -274,7 +272,7 @@ onBeforeUnmount(() => {
 
       <div :key="at" class="target col">
         <div class="pic2 pic-blob" aria-hidden="true"><WordPicture :pic="word.pic" /></div>
-        <div class="meaning"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
+        <div class="meaning"><ZhuyinText wrap :text="word.zh" :zy="word.zy" /></div>
         <button
           v-if="canSpeak"
           class="round-btn sky say"
@@ -293,7 +291,7 @@ onBeforeUnmount(() => {
         ref="slotsEl"
         class="slots"
         :class="{ right: state === 'right', reveal: state === 'reveal', shake: shaking }"
-        :style="{ '--w': `${slotWidth}px` }"
+        :style="{ '--w': `${slotWidth}px`, '--g': `${slotGap}px` }"
         :aria-label="`已經打了 ${typed.join('')}`"
         @animationend="shaking = false"
       >
@@ -304,6 +302,7 @@ onBeforeUnmount(() => {
             class="slot"
             :class="{
               fixed: slots[i]?.fixed,
+              space: slots[i]?.char === ' ',
               cur: i === cursor && state === 'typing',
               got: !slots[i]?.fixed && shown[i],
             }"
@@ -494,7 +493,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--g);
 }
 .slot {
   position: relative;
@@ -509,6 +508,11 @@ onBeforeUnmount(() => {
   font-weight: 800;
   color: var(--text);
   line-height: 1;
+}
+/* 併成一行的片語：字和字中間只留一個空 */
+.slot.space {
+  visibility: hidden;
+  width: calc(var(--w) * 0.4);
 }
 .slot.fixed,
 .slot.got {
@@ -661,15 +665,59 @@ onBeforeUnmount(() => {
   margin-top: 10px;
 }
 
-@container (max-height: 700px) {
+@container (max-height: 720px) {
   .dlg-wrap {
-    padding-top: 24px;
-  }
-  .challenge .dlg-bobo {
     display: none;
+  }
+  .keys {
+    margin: 12px 0 14px;
   }
   .key {
     height: 44px;
+  }
+}
+/* 字很長：啵啵的對話框收起來，鍵盤才不用捲動 */
+.many .dlg-wrap {
+  display: none;
+}
+.many .slots {
+  gap: 8px;
+}
+.many .keys {
+  margin-bottom: 16px;
+}
+/* 手機：中文欄位留寬一點，長的字才不會一行一個字 */
+@container (max-width: 500px) {
+  .target {
+    gap: 8px;
+  }
+  .meaning {
+    font-size: 28px;
+  }
+}
+/* 小手機：再省一點高度 */
+@container (max-width: 500px) and (max-height: 720px) {
+  .challenge .ttl {
+    font-size: 20px;
+  }
+  .pic2 {
+    --pic-size: 40px;
+    width: 62px;
+    height: 62px;
+  }
+  .meaning {
+    font-size: 24px;
+  }
+  .challenge .say {
+    width: 54px;
+    height: 54px;
+    font-size: 26px;
+  }
+  .challenge .prog {
+    display: none;
+  }
+  .challenge .slot {
+    height: calc(var(--w) * 1.15);
   }
 }
 </style>

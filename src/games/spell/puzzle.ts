@@ -48,3 +48,30 @@ export function nextSlot(slots: readonly Slot[], filled: number): number {
   }
   return -1
 }
+
+/** 三個字以上的片語，短的字併成一行時一行最多幾格 */
+const LINE_MAX = 9
+
+/**
+ * 格子怎麼分行（每行是格子的位置）：一行一個字；
+ * 三個字以上的片語把短的字併在一行（in the／afternoon），才不會太高。
+ * fit 是這個畫面一行放得下幾格，窄手機放不下就不併。
+ */
+export function wordLines(slots: readonly Slot[], fit = LINE_MAX): number[][] {
+  const words: number[][] = [[]]
+  slots.forEach((s, i) => {
+    if (s.char === ' ') words.push([])
+    else words[words.length - 1]!.push(i)
+  })
+  const list = words.filter((g) => g.length > 0)
+  if (list.length < 3) return list
+  const max = Math.max(Math.min(LINE_MAX, fit), ...list.map((g) => g.length))
+  const lines: number[][] = []
+  for (const g of list) {
+    const last = lines[lines.length - 1]
+    // 併進同一行時，中間的空格也算一格
+    if (last && last.length + 1 + g.length <= max) last.push(g[0]! - 1, ...g)
+    else lines.push([...g])
+  }
+  return lines
+}

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Picture } from '@/types/content'
 import { artRegistry } from './art'
+import FlagPic from './art/FlagPic.vue'
 
 const props = defineProps<{ pic: Picture }>()
 
@@ -41,6 +42,19 @@ const light = computed(
       <span class="cal-top"><i /><i /></span>
       <span class="cal-day">{{ dayChar }}</span>
     </span>
+
+    <!-- 月份：跟星期一樣的月曆頁，中間是數字 -->
+    <span v-else-if="pic.kind === 'month'" class="cal">
+      <span class="cal-top"><i /><i /></span>
+      <span class="cal-day">{{ pic.n }}</span>
+    </span>
+
+    <!-- 第幾名：緞帶獎牌 -->
+    <span v-else-if="pic.kind === 'ordinal'" class="medal" :class="`rank-${pic.n}`">
+      <span class="ribbon" /><b>{{ pic.n }}</b>
+    </span>
+
+    <FlagPic v-else-if="pic.kind === 'flag'" :code="pic.code" class="flag" />
 
     <component :is="art" v-else-if="art" class="art" />
   </span>
@@ -141,5 +155,54 @@ const light = computed(
 .dots.many i {
   width: calc(var(--pic-size, 100px) * 0.09);
   height: calc(var(--pic-size, 100px) * 0.09);
+}
+.medal {
+  position: relative;
+  width: calc(var(--pic-size, 100px) * 0.9);
+  height: calc(var(--pic-size, 100px) * 1.15);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+}
+.medal b {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ff8fb8;
+  box-shadow:
+    inset 0 0 0 calc(var(--pic-size, 100px) * 0.07) rgba(255, 255, 255, 0.6),
+    0 4px 0 rgba(0, 0, 0, 0.12);
+  font-size: calc(var(--pic-size, 100px) * 0.55);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+.medal.rank-1 b {
+  background: #ffd21f;
+}
+.medal.rank-2 b {
+  background: #c9d3e0;
+}
+.medal.rank-3 b {
+  background: #e8a56a;
+}
+.medal.rank-4 b {
+  background: #8fdcb0;
+}
+.ribbon {
+  position: absolute;
+  bottom: 0;
+  width: 62%;
+  height: 48%;
+  background: var(--sky-deep);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.flag {
+  width: calc(var(--pic-size, 100px) * 1.15);
+  border-radius: 8%;
+  box-shadow: 0 0 0 2px rgba(88, 88, 88, 0.2);
 }
 </style>

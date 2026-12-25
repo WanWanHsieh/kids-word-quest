@@ -3,6 +3,8 @@ import type { Book } from '@/types/content'
 import { validateBook } from '@/lib/validateBook'
 import { buildBooks, getBooks } from '.'
 import tep02 from './tep02'
+import tep03 from './tep03'
+import tep04 from './tep04'
 
 const tinyBook = (id: string): Book => ({
   id,
@@ -32,10 +34,10 @@ describe('書的資料', () => {
     for (const book of getBooks()) expect(validateBook(book)).toEqual([])
   })
 
-  it('TEP02 有 20 關、每關 5 個字，沒有 Day 11', () => {
-    expect(tep02.units).toHaveLength(20)
-    expect(tep02.units.every((u) => u.words.length === 5)).toBe(true)
-    expect(tep02.units.map((u) => u.label)).not.toContain('11')
+  it.each([tep02, tep03, tep04])('$title 有 20 關、每關 5 個字，沒有 Day 11', (book) => {
+    expect(book.units).toHaveLength(20)
+    expect(book.units.every((u) => u.words.length === 5)).toBe(true)
+    expect(book.units.map((u) => u.label)).not.toContain('11')
   })
 
   it('注音組數和漢字數不符時會被抓出來', () => {

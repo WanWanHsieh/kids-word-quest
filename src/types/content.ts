@@ -1,5 +1,41 @@
 /** 手寫 SVG 插圖的代號；新增插圖＝在 components/art/ 加元件並登記到 artRegistry */
-export type ArtId = 'pencil-case' | 'eraser'
+export type ArtId =
+  | 'pencil-case'
+  | 'eraser'
+  | 'towel'
+  | 'hairdryer'
+  | 'comb'
+  | 'hairbrush'
+  | 'taipei'
+  | 'sydney'
+  | 'seoul'
+  | 'table'
+  | 'soda-bottle'
+  | 'cola-can'
+  | 'under'
+  | 'warm'
+  | 'cool'
+  | 'garage'
+  | 'rug'
+  | 'fridge'
+  | 'wardrobe'
+  | 'cupboard'
+  | 'nothing'
+  | 'ceiling'
+  | 'racquet'
+  | 'bat'
+  | 'mitt'
+  | 'all-gone'
+  | 'forks'
+  | 'plates'
+  | 'peas'
+  | 'beans'
+  | 'yoghurt'
+  | 'splits'
+  | 'field'
+
+/** 國旗（自己畫：Windows 不顯示國旗 emoji） */
+export type FlagCode = 'tw' | 'uk' | 'us' | 'au' | 'jp' | 'kr'
 
 /** 單字的圖：emoji、色塊、數量點點、手寫 SVG */
 export type Picture =
@@ -8,6 +44,11 @@ export type Picture =
   | { kind: 'count'; n: number }
   /** 星期幾的月曆頁：1＝星期一 … 7＝星期天 */
   | { kind: 'weekday'; n: number }
+  /** 月份的月曆頁：1～12 */
+  | { kind: 'month'; n: number }
+  /** 第幾名的獎牌：1＝第一 */
+  | { kind: 'ordinal'; n: number }
+  | { kind: 'flag'; code: FlagCode }
   | { kind: 'art'; id: ArtId }
 
 export interface Word {

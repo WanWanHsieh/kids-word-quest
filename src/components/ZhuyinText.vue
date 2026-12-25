@@ -3,12 +3,16 @@ import { computed } from 'vue'
 import { toCells } from '@/lib/zhuyin'
 
 // 注音直排在國字右邊，聲調在注音右側中間，輕聲點在最上（台灣課本排法）
-const props = defineProps<{ text: string; zy: string }>()
+const props = defineProps<{
+  text: string
+  zy: string
+  /** 單字的中文：太長時縮小、可以換行 */ wrap?: boolean
+}>()
 const cells = computed(() => toCells(props.text, props.zy))
 </script>
 
 <template>
-  <span class="bpmf" :aria-label="text">
+  <span class="bpmf" :class="{ wrap, small: wrap && cells.length >= 5 }" :aria-label="text">
     <span v-for="(c, i) in cells" :key="i" class="c" aria-hidden="true">
       {{ c.ch }}
       <span v-if="c.bpmf" class="b">
@@ -24,6 +28,13 @@ const cells = computed(() => toCells(props.text, props.zy))
 .bpmf {
   line-height: 1.6;
   white-space: nowrap;
+}
+.bpmf.wrap {
+  white-space: normal;
+  text-wrap: balance;
+}
+.small .c {
+  font-size: 0.8em;
 }
 .c {
   display: inline-flex;

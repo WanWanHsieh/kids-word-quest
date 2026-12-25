@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
               <span class="spk" aria-hidden="true">🔊</span>
             </div>
             <div v-if="word.alt" class="alt-word">( {{ word.alt }} )</div>
-            <div class="zh"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
+            <div class="zh"><ZhuyinText wrap :text="word.zh" :zy="word.zy" /></div>
           </div>
         </div>
       </div>
@@ -190,6 +190,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 字很長又遇到小手機時可以往下捲，卡片才不會蓋住例句 */
+.learn {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 .topline {
   display: flex;
   align-items: center;
@@ -227,12 +232,11 @@ onBeforeUnmount(() => {
   margin-top: -6px;
 }
 .card-wrap {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px 18px 8px;
-  min-height: 0;
 }
 .card {
   width: 100%;
@@ -278,7 +282,7 @@ onBeforeUnmount(() => {
   /* 螢幕矮的時候圖跟著縮小，卡片才放得進去。
      cqh 是整個畫面高，iPhone 上下的安全區要另外扣掉 */
   --blob: max(
-    90px,
+    80px,
     min(
       44cqw,
       180px,
@@ -331,7 +335,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   align-items: flex-start;
   gap: 10px;
-  flex-wrap: wrap;
   /* 左邊補一塊跟喇叭一樣寬的空白，英文字才會在卡片正中間（KK、中文也一樣置中） */
   padding-left: calc(0.715em + 10px);
 }
@@ -340,6 +343,7 @@ onBeforeUnmount(() => {
   font-size: clamp(28px, 8.4cqw, 40px);
 }
 .en {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -363,14 +367,16 @@ onBeforeUnmount(() => {
 }
 .zh {
   display: inline-block;
+  max-width: 100%;
   margin-top: 8px;
   font-size: 32px;
   color: var(--text);
   background: var(--surface);
   box-shadow: inset 0 0 0 3px var(--surface-hi);
   border-radius: var(--radius-pill);
+  text-align: center;
   /* 上下留白：三個注音疊起來、加上輕聲點，都要留在框框裡 */
-  padding: 10px 28px;
+  padding: 10px clamp(12px, 5cqw, 28px);
   line-height: 1.2;
   --zy-size: 0.5em;
 }
@@ -400,13 +406,13 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   min-height: 72px;
-  border-radius: var(--radius-pill);
+  border-radius: 36px;
   background: var(--surface);
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px 0 14px;
+  padding: 8px 20px 8px 14px;
   font-size: 20px;
   text-align: left;
   line-height: 1.2;
@@ -452,6 +458,44 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   font-size: 26px;
+}
+/* 小手機：收緊間距，盡量不用捲動 */
+@container (max-height: 720px) {
+  .topline {
+    padding-top: 8px;
+  }
+  .card-wrap {
+    padding: 8px 18px 4px;
+  }
+  .body {
+    padding: 14px 10px 10px;
+  }
+  .inner {
+    padding: 8px 10px 10px;
+  }
+  .word {
+    margin-top: 6px;
+  }
+  .zh {
+    font-size: 28px;
+    padding-block: 6px;
+  }
+  .exrow {
+    padding-top: 6px;
+  }
+  .ex {
+    font-size: 18px;
+    gap: 8px;
+    padding: 6px 12px 6px 10px;
+  }
+  .ic {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+  .navrow {
+    padding: 8px 18px 12px;
+  }
 }
 .playbtn {
   animation: pulse 1s ease-in-out infinite;

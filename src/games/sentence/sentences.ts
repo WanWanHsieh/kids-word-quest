@@ -3,6 +3,8 @@ import { shuffle, type Rng } from '@/lib/random'
 
 /** 一關排幾句（2026-12-25 使用者確認） */
 export const SENTENCES_PER_UNIT = 3
+/** 超過幾個字算太長：字卡太多，夠長的句子不夠時才用 */
+export const MAX_LENGTH = 7
 /** 優先挑幾個字以上的句子；比較短的會多放一張不相關的字卡 */
 export const GOOD_LENGTH = 3
 
@@ -50,7 +52,7 @@ function mix(texts: readonly string[], answer: readonly string[], rng: Rng): Sen
   return solved(mixed) ? [...mixed.slice(1), ...mixed.slice(0, 1)] : mixed
 }
 
-/** 從這一關的例句挑幾句來排：先挑夠長的，再由短到長出題 */
+/** 從這一關的例句挑幾句來排：先挑長度剛好的，再由短到長出題 */
 export function buildSentenceRounds(
   words: readonly Word[],
   size: number = SENTENCES_PER_UNIT,
@@ -61,9 +63,10 @@ export function buildSentenceRounds(
     (w) => splitSentence(w.ex).length >= 2 && !seen.has(w.ex) && seen.add(w.ex),
   )
   const len = (w: Word) => splitSentence(w.ex).length
-  const long = usable.filter((w) => len(w) >= GOOD_LENGTH)
+  const good = usable.filter((w) => len(w) >= GOOD_LENGTH && len(w) <= MAX_LENGTH)
+  const tooLong = usable.filter((w) => len(w) > MAX_LENGTH).sort((a, b) => len(a) - len(b))
   const short = usable.filter((w) => len(w) < GOOD_LENGTH)
-  return [...long, ...short]
+  return [...good, ...short, ...tooLong]
     .slice(0, size)
     .sort((a, b) => len(a) - len(b))
     .map((word) => {

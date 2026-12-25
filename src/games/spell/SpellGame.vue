@@ -11,7 +11,7 @@ import BoboMascot from '@/components/BoboMascot.vue'
 import BoboDialog, { type DialogLine } from '@/components/BoboDialog.vue'
 import WordPicture from '@/components/WordPicture.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
-import { buildPuzzle, nextSlot, type Puzzle } from './puzzle'
+import { buildPuzzle, nextSlot, type Puzzle, wordLines } from './puzzle'
 
 // 拼字挑戰：看圖聽音，點字母塊依序填進格子。點錯只搖一下，不扣分；卡住可以按提示。
 const props = defineProps<GameProps>()
@@ -52,18 +52,16 @@ const shown = computed(() => {
   })
 })
 /** 依空格分成一行一個字；格子寬度看最長的那個字，太長就讓字自己換行 */
-const groups = computed(() => {
-  const out: number[][] = [[]]
-  puzzle.value.slots.forEach((s, i) => {
-    if (s.char === ' ') out.push([])
-    else out[out.length - 1]!.push(i)
-  })
-  return out.filter((g) => g.length > 0)
-})
+/** 一排格子能用的寬度 */
+const room = computed(() => Math.min(frame.value.width, 560) - 36)
+/** 併行時格子至少 32px，加上間距 6px */
+const groups = computed(() => wordLines(puzzle.value.slots, Math.floor(room.value / 38)))
+const longest = computed(() => Math.max(1, ...groups.value.map((g) => g.length)))
+/** 很長的字（refrigerator）格子靠近一點，在手機上才排得進同一行 */
+const slotGap = computed(() => (longest.value > 9 ? 3 : 6))
 const slotWidth = computed(() => {
-  const longest = Math.max(1, ...groups.value.map((g) => g.length))
-  const room = Math.min(frame.value.width, 560) - 36
-  return Math.max(32, Math.min(50, Math.floor(room / longest) - 5))
+  const fit = Math.floor((room.value + slotGap.value) / longest.value) - slotGap.value
+  return Math.max(20, Math.min(50, fit))
 })
 const canSpeak = computed(() => speech.status.value === 'available')
 
@@ -161,7 +159,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen spell bg-lav">
+  <section class="screen spell bg-lav" :class="{ many: puzzle.tiles.length > 6 }">
     <div class="game-head col">
       <div class="violet-bar">
         <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
@@ -186,14 +184,14 @@ onBeforeUnmount(() => {
     <template v-if="!intro && word">
       <div :key="at" class="target col">
         <div class="pic2 pic-blob" aria-hidden="true"><WordPicture :pic="word.pic" /></div>
-        <div class="meaning"><ZhuyinText :text="word.zh" :zy="word.zy" /></div>
+        <div class="meaning"><ZhuyinText wrap :text="word.zh" :zy="word.zy" /></div>
       </div>
 
       <div
         ref="slotsEl"
         class="slots"
         :class="{ done }"
-        :style="{ '--w': `${slotWidth}px` }"
+        :style="{ '--w': `${slotWidth}px`, '--g': `${slotGap}px` }"
         :aria-label="`已經拼出 ${shown.join('')}`"
       >
         <span v-for="(g, gi) in groups" :key="`${at}-g${gi}`" class="word-line">
@@ -203,6 +201,7 @@ onBeforeUnmount(() => {
             class="slot"
             :class="{
               fixed: puzzle.slots[i]?.fixed,
+              space: puzzle.slots[i]?.char === ' ',
               cur: i === cursor && !done,
               got: !puzzle.slots[i]?.fixed && shown[i],
             }"
@@ -376,7 +375,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--g);
 }
 .slot {
   position: relative;
@@ -391,6 +390,11 @@ onBeforeUnmount(() => {
   font-weight: 800;
   color: var(--text);
   line-height: 1;
+}
+/* 併成一行的片語：字和字中間只留一個空 */
+.slot.space {
+  visibility: hidden;
+  width: calc(var(--w) * 0.4);
 }
 .slot.fixed {
   background: var(--surface-hi);
@@ -512,17 +516,75 @@ onBeforeUnmount(() => {
     padding: 46px 20px 18px;
   }
 }
-@container (max-height: 700px) {
+@container (max-height: 720px) {
   .dlg-wrap {
-    padding-top: 30px;
-  }
-  .spell .dlg-bobo {
     display: none;
   }
-  .spell :deep(.dialog) {
-    min-height: 88px;
-    padding-top: 22px;
-    padding-bottom: 12px;
+  .tools {
+    padding-bottom: 16px;
+  }
+}
+/* 字母很多的字（elephants、make a sandwich）：啵啵的對話框收起來，才不用捲動 */
+.many .dlg-wrap {
+  display: none;
+}
+.many .target {
+  margin-top: 10px;
+}
+.many .slots {
+  gap: 8px;
+  padding-top: 28px;
+}
+.many .tiles {
+  gap: 10px;
+}
+.many .tile {
+  width: 60px;
+  height: 62px;
+  font-size: 36px;
+}
+.many .tools {
+  padding-bottom: 16px;
+}
+@container (max-width: 500px) {
+  .meaning {
+    font-size: 32px;
+  }
+  .many .tiles {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .many .tile {
+    width: 52px;
+    height: 56px;
+    border-radius: 18px;
+    font-size: 32px;
+  }
+}
+/* 小手機：再省一點高度 */
+@container (max-width: 500px) and (max-height: 720px) {
+  .meaning {
+    font-size: 26px;
+  }
+  .spell .prog {
+    display: none;
+  }
+  .spell .pic2 {
+    --pic-size: 44px;
+    width: 70px;
+    height: 70px;
+  }
+  .spell .slot {
+    height: calc(var(--w) * 1.15);
+  }
+  .spell .tiles,
+  .spell .tools {
+    padding-top: 12px;
+  }
+  .spell .tile {
+    width: 46px;
+    height: 48px;
+    font-size: 28px;
   }
 }
 </style>

@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
   }
 }
 /* 小手機：啵啵的話收起來，圖和喇叭縮小，字卡才放得下 */
-@container (max-height: 700px) {
+@container (max-height: 720px) {
   .dlg-wrap {
     display: none;
   }
@@ -501,7 +501,20 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
-@container (max-width: 500px) and (max-height: 700px) {
+@container (max-width: 500px) and (max-height: 720px) {
+  .long .prog {
+    display: none;
+  }
+  .long .pic2 {
+    --pic-size: 40px;
+    width: 62px;
+    height: 62px;
+  }
+  .long .listen {
+    width: 60px;
+    height: 60px;
+    font-size: 30px;
+  }
   .long .line {
     gap: 14px 6px;
     padding-top: 22px;
@@ -523,7 +536,7 @@ onBeforeUnmount(() => {
     font-size: 26px;
   }
 }
-@container (max-width: 360px) {
+@container (max-width: 420px) {
   .sentence .ttl {
     font-size: 20px;
   }

@@ -36,6 +36,12 @@ export function validateBook(book: Book): string[] {
       if (pic.kind === 'weekday' && !(Number.isInteger(pic.n) && pic.n >= 1 && pic.n <= 7)) {
         at(where, `星期圖 ${pic.n} 要是 1～7`)
       }
+      if (pic.kind === 'month' && !(Number.isInteger(pic.n) && pic.n >= 1 && pic.n <= 12)) {
+        at(where, `月份圖 ${pic.n} 要是 1～12`)
+      }
+      if (pic.kind === 'ordinal' && !(Number.isInteger(pic.n) && pic.n >= 1 && pic.n <= 5)) {
+        at(where, `獎牌圖 ${pic.n} 要是 1～5`)
+      }
       const picKey = JSON.stringify(pic)
       if (pics.has(picKey)) at(where, '同一關有兩個字用同一張圖，選圖遊戲會分不出來')
       pics.add(picKey)

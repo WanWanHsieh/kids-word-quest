@@ -596,7 +596,7 @@ onBeforeUnmount(() => {
             <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
             <span class="wtext">
               <b lang="en">{{ word.en }}</b>
-              <ZhuyinText class="wzh" :text="word.zh" :zy="word.zy" />
+              <ZhuyinText class="wzh" wrap :text="word.zh" :zy="word.zy" />
             </span>
           </div>
           <div

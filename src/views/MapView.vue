@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getBook } from '@/data/books'
+import { getBook, getBooks } from '@/data/books'
 import { gamesForUnit } from '@/games'
 import { useProgressStore, unitStates } from '@/stores/progress'
 import { useSessionStore } from '@/stores/session'
@@ -37,6 +37,9 @@ let restTimer = 0
 const speech = useSpeech()
 
 const book = computed(() => getBook(props.bookId))
+/** 有兩本以上才需要換書 */
+const manyBooks = getBooks().length > 1
+const shortTitle = computed(() => book.value?.title.split(' ').at(-1) ?? '')
 const units = computed(() => book.value?.units ?? [])
 const states = computed(() =>
   book.value ? unitStates(book.value, progress.recordsOf(book.value.id)) : [],
@@ -142,6 +145,10 @@ function goStickers(): void {
   void router.push({ name: 'stickers', params: { bookId: props.bookId } })
 }
 
+function goShelf(): void {
+  sfx.pop()
+  void router.push({ name: 'shelf' })
+}
 function goPetRoom(): void {
   sfx.pop()
   void router.push({ name: 'pet' })
@@ -327,9 +334,20 @@ async function startUnit(i: number): Promise<void> {
     </header>
 
     <div class="violet-bar viol">
-      <span class="ttl"
+      <!-- 書名就是換書的按鈕；只放編號，手機上才放得下 -->
+      <button
+        v-if="manyBooks"
+        class="book-btn"
+        :aria-label="`${book.title}，換一本書`"
+        @click="goShelf"
+      >
+        <span aria-hidden="true">{{ book.cover }}</span> {{ shortTitle }}
+        <span class="caret" aria-hidden="true">▾</span>
+      </button>
+      <span v-else class="ttl"
         ><span aria-hidden="true">{{ book.cover }}</span> {{ book.title }}</span
       >
+      <span v-if="manyBooks" class="gap" />
       <button class="round-btn" aria-label="寵物小屋" @click="goPetRoom">🏠</button>
       <FullscreenButton />
       <button
@@ -512,9 +530,12 @@ async function startUnit(i: number): Promise<void> {
   justify-content: space-between;
   gap: 8px;
   padding: calc(env(safe-area-inset-top) / var(--s, 1) + 14px) 18px 12px;
-  font-size: 26px;
+  font-size: clamp(20px, 5.4cqw, 26px);
   white-space: nowrap;
   z-index: 11;
+}
+.hdr .stars-pill {
+  flex: none;
 }
 .viol {
   gap: 6px;
@@ -702,6 +723,44 @@ async function startUnit(i: number): Promise<void> {
   font-weight: 800;
   line-height: 34px;
   text-align: center;
+}
+.gap {
+  flex: 1;
+}
+.book-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 10px;
+  margin-left: -12px;
+  border-radius: var(--radius-pill);
+  background: var(--menu-tab);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.caret {
+  font-size: 18px;
+}
+@container (max-width: 420px) {
+  .hdr {
+    padding-inline: 14px;
+    gap: 8px;
+  }
+  .hdr-title {
+    font-size: 18px;
+  }
+  .viol {
+    margin-inline: 10px;
+  }
+  .viol .round-btn {
+    width: 54px;
+    height: 54px;
+    font-size: 26px;
+  }
 }
 .viol .ttl {
   text-align: left;

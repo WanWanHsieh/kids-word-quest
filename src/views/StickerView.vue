@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
       <div class="big card-frame" role="dialog" aria-modal="true" :aria-label="open.word.en">
         <WordSticker class="big-art" :word="open.word" :shiny="open.shiny" />
         <b class="big-en" lang="en">{{ open.word.en }}</b>
-        <ZhuyinText class="big-zh" :text="open.word.zh" :zy="open.word.zy" />
+        <ZhuyinText class="big-zh" wrap :text="open.word.zh" :zy="open.word.zy" />
         <!-- 還要在複習島答對幾次才會閃亮 -->
         <p
           class="shine mint"
@@ -384,6 +384,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 .big-zh {
+  text-align: center;
   font-size: 28px;
 }
 .shine {

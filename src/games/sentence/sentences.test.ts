@@ -68,6 +68,19 @@ describe('句子排排看', () => {
     expect(pick([words[1]!, words[4]!, words[2]!])).toEqual([2, 2, 5])
   })
 
+  it('超過 7 個字的句子最後才用', () => {
+    const words = [
+      w('a', 'What food do you like to eat for breakfast?'),
+      w('b', 'We eat dinner.'),
+      w('c', 'I like cats.'),
+      w('d', "Let's eat!"),
+    ]
+    for (let seed = 1; seed <= 20; seed++) {
+      const lens = buildSentenceRounds(words, 3, createSeededRng(seed)).map((r) => r.answer.length)
+      expect(lens).toEqual([2, 3, 3])
+    }
+  })
+
   it('一樣的句子只出一次；只有一個字的句子不出', () => {
     const rounds = buildSentenceRounds([
       w('a', "It's a cat."),
