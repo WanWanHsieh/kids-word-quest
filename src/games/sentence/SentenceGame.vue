@@ -573,6 +573,19 @@ onBeforeUnmount(() => {
 .tight .dlg-wrap {
   display: none;
 }
+@container (max-height: 800px) {
+  .tight .line {
+    gap: 16px 8px;
+    padding-top: 24px;
+  }
+  .tight .mean {
+    margin-top: 12px;
+  }
+  .tight .tiles {
+    min-height: 0;
+    padding-top: 14px;
+  }
+}
 @container (max-height: 720px) {
   .tight .prog {
     display: none;
