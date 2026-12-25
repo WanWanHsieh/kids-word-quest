@@ -11,6 +11,7 @@ import {
   NEW_PER_DAY,
   pendingReview,
   REVIEW_SIZE,
+  reviewCount,
   seedSchedule,
 } from './review'
 
@@ -35,6 +36,17 @@ describe('複習島挑字', () => {
     expect(unit.words.map((w) => w.id)).toEqual([a[0], a[1], a[3], a[4], b[0]])
     expect(unit.words).toHaveLength(REVIEW_SIZE)
     expect(unit.extras).toBeUndefined()
+  })
+
+  it('待複習字數：沒有是 0，到期當天才算，最多顯示 5', () => {
+    const records = { [day(0).id]: rec([]), [day(1).id]: rec([]) }
+    const all = [...ids(0), ...ids(1)]
+    const due = (n: number): ReviewSchedule =>
+      Object.fromEntries(all.slice(0, n).map((id) => [id, { step: 0, due: '2026-12-26' }]))
+    expect(reviewCount(tep02)).toBe(0)
+    expect(reviewCount(tep02, records, due(3), '2026-12-25')).toBe(0)
+    expect(reviewCount(tep02, records, due(3), '2026-12-26')).toBe(3)
+    expect(reviewCount(tep02, records, due(8), '2026-12-26')).toBe(REVIEW_SIZE)
   })
 
   it('沒過關的單元裡的錯字不算', () => {

@@ -15,7 +15,7 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
 import PetAvatar from '@/components/pet/PetAvatar.vue'
 import { getItem, getOutfits, getPet } from '@/data/petRoom'
-import { buildReviewUnit, dayKey, pendingReview, REVIEW_SIZE, REVIEW_UNIT_ID } from '@/lib/review'
+import { buildReviewUnit, dayKey, REVIEW_UNIT_ID, reviewCount as countReview } from '@/lib/review'
 import { loadLastBackup, needsBackup } from '@/lib/backup'
 import { stickerPages } from '@/lib/stickers'
 import { hasNewStickers, stickerScore } from '@/lib/stickerSeen'
@@ -65,14 +65,7 @@ const myOutfits = computed(() => getOutfits(progress.data.pet?.outfits ?? []))
 // 數字也最多顯示這麼多，免得看到很大的數字有壓力（2026-12-23 使用者決定）
 const reviewCount = computed(() =>
   book.value
-    ? Math.min(
-        REVIEW_SIZE,
-        pendingReview(
-          book.value,
-          progress.recordsOf(book.value.id),
-          progress.scheduleOf(book.value.id),
-        ).length,
-      )
+    ? countReview(book.value, progress.recordsOf(book.value.id), progress.scheduleOf(book.value.id))
     : 0,
 )
 // 設定（音效、備份、還原）；超過 7 天沒備份，設定按鈕上有提醒

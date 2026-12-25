@@ -69,6 +69,16 @@ export function pendingReview(
   return [...wrong, ...due]
 }
 
+/** 畫面上顯示的待複習字數（地圖的複習島、書架共用）；最多 REVIEW_SIZE，免得數字太大有壓力 */
+export function reviewCount(
+  book: Book,
+  records: Records = {},
+  schedule: ReviewSchedule = {},
+  today: string = dayKey(),
+): number {
+  return Math.min(REVIEW_SIZE, pendingReview(book, records, schedule, today).length)
+}
+
 /**
  * 補排程：過關單元裡還沒排的字，從明天起每天 NEW_PER_DAY 個。
  * 剛過關的一關（5 個字左右）就是明天全部到期；從 v4 升上來的舊紀錄會分散到之後幾天
