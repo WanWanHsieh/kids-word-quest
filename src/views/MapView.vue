@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getBook, getBooks } from '@/data/books'
 import { gamesForUnit } from '@/games'
@@ -19,7 +27,25 @@ import { buildReviewUnit, dayKey, REVIEW_UNIT_ID, reviewCount as countReview } f
 import { loadLastBackup, needsBackup } from '@/lib/backup'
 import { stickerPages } from '@/lib/stickers'
 import { hasNewStickers, stickerScore } from '@/lib/stickerSeen'
+import { loadMapMode, saveMapMode, type MapMode } from '@/lib/mapPref'
 import SettingsPanel from '@/components/SettingsPanel.vue'
+
+/** 3D 小島另外載入（three.js 比較大）；載入失敗或裝置不支援就用原本的平面地圖 */
+const loadMap3D = () => import('@/components/map/Map3D.vue')
+const Map3D = defineAsyncComponent({
+  loader: loadMap3D,
+  onError: (_err, _retry, fail) => {
+    use3d.value = false
+    fail()
+  },
+})
+const use3d = ref(loadMapMode() === '3d')
+/** 大人在設定裡換立體／平面；開不起來自動換成平面時不記住，下次再試 */
+function setMapMode(mode: MapMode): void {
+  use3d.value = mode === '3d'
+  saveMapMode(mode)
+}
+const map3d = ref<{ focusOn: (i: number, smooth: boolean) => void } | null>(null)
 
 const props = defineProps<{ bookId: string }>()
 const route = useRoute()
@@ -186,6 +212,10 @@ const mascotPos = computed(() => {
 })
 
 function focus(i: number, smooth: boolean): void {
+  if (use3d.value) {
+    map3d.value?.focusOn(i, smooth)
+    return
+  }
   const el = scroller.value
   const p = points.value[i]
   if (!el || !p) return
@@ -194,19 +224,31 @@ function focus(i: number, smooth: boolean): void {
 
 let ro: ResizeObserver | null = null
 const timers: number[] = []
+let alive = true
+// 平面地圖出現時才量寬度（可能是 3D 開不起來才換過來的）
+watch(scroller, (el) => {
+  ro?.disconnect()
+  if (!el) return
+  width.value = el.clientWidth
+  ro = new ResizeObserver(() => (width.value = el.clientWidth))
+  ro.observe(el)
+  void nextTick(() => focus(mascotAt.value, false))
+})
 onMounted(async () => {
-  const el = scroller.value
-  if (el) {
-    width.value = el.clientWidth
-    ro = new ResizeObserver(() => (width.value = el.clientWidth))
-    ro.observe(el)
-  }
   if (!book.value) {
     void router.replace('/')
     return
   }
   await nextTick()
   if (willWalk) {
+    // 等小島載好再走，才看得到寵物跳過去（最多等 4 秒）
+    if (use3d.value) {
+      await Promise.race([
+        loadMap3D().catch(() => undefined),
+        new Promise((done) => timers.push(window.setTimeout(done, 4000))),
+      ])
+      if (!alive) return
+    }
     focus(walkFrom, false)
     timers.push(
       window.setTimeout(() => {
@@ -228,6 +270,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  alive = false
   clearTimeout(hintTimer)
   clearTimeout(restTimer)
   clearInterval(dayTimer)
@@ -352,7 +395,13 @@ async function startUnit(i: number): Promise<void> {
         ⚙️<b v-if="backupDue" class="dot" aria-hidden="true">!</b>
       </button>
     </div>
-    <SettingsPanel v-if="settingsOpen" @close="closeSettings" @backed-up="refreshBackup" />
+    <SettingsPanel
+      v-if="settingsOpen"
+      :map-mode="use3d ? '3d' : 'flat'"
+      @close="closeSettings"
+      @backed-up="refreshBackup"
+      @map-mode="setMapMode"
+    />
 
     <!-- 複習島：一直浮在地圖左下角；數字是還要複習幾個字，沒有字時點了會提示 -->
     <button
@@ -427,7 +476,34 @@ async function startUnit(i: number): Promise<void> {
       </div>
     </Transition>
 
-    <div ref="scroller" class="scroll">
+    <Map3D
+      v-if="use3d"
+      ref="map3d"
+      :units="units"
+      :states="states"
+      :crowned="crowned"
+      :mascot-at="mascotAt"
+      :walking="walking"
+      :shaking="shaking"
+      :pop-index="popIndex"
+      :rest="restToday"
+      @tap="tapNode"
+      @unsupported="use3d = false"
+    >
+      <button
+        v-if="myPet"
+        class="map-pet"
+        :class="{ walking }"
+        :aria-label="`${progress.data.pet?.name || '寵物'}，去寵物小屋`"
+        @click="goPetRoom"
+      >
+        <span class="pet-body">
+          <PetAvatar :pet="myPet" :hat="myHat" :outfits="myOutfits" />
+        </span>
+      </button>
+      <BoboMascot v-else :mood="walking ? 'walk' : 'idle'" />
+    </Map3D>
+    <div v-else ref="scroller" class="scroll">
       <div class="inner" :style="{ height: `${height}px` }">
         <svg class="road" :width="width" :height="height" aria-hidden="true">
           <path :d="roadAll" class="road-edge" />

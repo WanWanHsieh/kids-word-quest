@@ -15,12 +15,14 @@ import {
   type ParsedBackup,
 } from '@/lib/backup'
 import { sfx } from '@/lib/sfx'
+import type { MapMode } from '@/lib/mapPref'
 import { useSpeech } from '@/composables/useSpeech'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import ParentLock from '@/components/ParentLock.vue'
 
 // 設定：音效開關、備份紀錄、從檔案還原（給大人用，還原前一定先確認）
-const emit = defineEmits<{ close: []; backedUp: [] }>()
+const props = defineProps<{ mapMode: MapMode }>()
+const emit = defineEmits<{ close: []; backedUp: []; mapMode: [mode: MapMode] }>()
 const progress = useProgressStore()
 const speech = useSpeech()
 
@@ -55,6 +57,11 @@ function onVoice(e: Event): void {
 
 function tryVoice(): void {
   void speech.speak('Hello! Apple, banana, pencil case.')
+}
+
+function toggleMap(): void {
+  sfx.pop()
+  emit('mapMode', props.mapMode === '3d' ? 'flat' : '3d')
 }
 
 const last = ref(loadLastBackup())
@@ -239,6 +246,21 @@ onBeforeUnmount(() => {
               text="關"
               zy="ㄍㄨㄢ"
             /><ZhuyinText v-else text="開" zy="ㄎㄞ" />
+          </button>
+
+          <button
+            class="btn btn-secondary"
+            :aria-label="
+              mapMode === '3d' ? '地圖：立體，點一下換成平面' : '地圖：平面，點一下換成立體'
+            "
+            @click="toggleMap"
+          >
+            <span aria-hidden="true">🗺️</span>
+            <ZhuyinText text="地圖" zy="ㄉㄧˋ ㄊㄨˊ" />：<ZhuyinText
+              v-if="mapMode === '3d'"
+              text="立體"
+              zy="ㄌㄧˋ ㄊㄧˇ"
+            /><ZhuyinText v-else text="平面" zy="ㄆㄧㄥˊ ㄇㄧㄢˋ" />
           </button>
 
           <div v-if="voiceList.length > 0" class="voice">
