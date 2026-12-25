@@ -36,7 +36,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
   <section class="screen shelf bg-lav">
     <div class="corner"><FullscreenButton /></div>
     <div class="hello"><BoboMascot size="big" /></div>
-    <div class="books">
+    <div class="books" :class="{ many: books.length > 4 }">
       <RouterLink
         v-for="b in books"
         :key="b.id"
@@ -76,6 +76,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
   z-index: 5;
 }
 .hello {
+  flex-shrink: 0;
   margin: 24px 0 8px;
 }
 .books {
@@ -107,6 +108,18 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
   height: 40px;
   font-size: 20px;
   background: var(--surface-mint);
+}
+/* 超過 4 本：收緊一點，6 本以內手機一頁看得完 */
+.many {
+  gap: 14px 18px;
+  padding-top: 8px;
+}
+.many .book {
+  padding-block: 10px;
+  gap: 5px;
+}
+.many .cover {
+  font-size: 56px;
 }
 /* 待複習：跟地圖的複習島同一組（🏝️＋紫底白字的數字） */
 .review {

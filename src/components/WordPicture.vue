@@ -38,6 +38,10 @@ const light = computed(
       </span>
     </span>
 
+    <span v-else-if="pic.kind === 'numeral'" class="digit" :class="`len-${String(pic.n).length}`">{{
+      pic.n
+    }}</span>
+
     <span v-else-if="pic.kind === 'weekday'" class="cal" :class="{ weekend: pic.n >= 6 }">
       <span class="cal-top"><i /><i /></span>
       <span class="cal-day">{{ dayChar }}</span>
@@ -139,6 +143,13 @@ const light = computed(
   line-height: 1;
   color: var(--plate-violet);
   text-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+}
+/* 位數多就縮小，1000 才放得下 */
+.digit.len-3 {
+  font-size: calc(var(--pic-size, 100px) * 0.68);
+}
+.digit.len-4 {
+  font-size: calc(var(--pic-size, 100px) * 0.52);
 }
 .dots {
   display: flex;

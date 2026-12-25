@@ -5,6 +5,7 @@ import type { ArtId, FlagCode, Picture, Unit, Word } from '@/types/content'
 export const emoji = (char: string): Picture => ({ kind: 'emoji', char })
 export const color = (hex: string): Picture => ({ kind: 'color', hex })
 export const count = (n: number): Picture => ({ kind: 'count', n })
+export const numeral = (n: number): Picture => ({ kind: 'numeral', n })
 export const weekday = (n: number): Picture => ({ kind: 'weekday', n })
 export const month = (n: number): Picture => ({ kind: 'month', n })
 export const ordinal = (n: number): Picture => ({ kind: 'ordinal', n })

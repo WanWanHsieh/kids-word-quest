@@ -39,6 +39,9 @@ export function validateBook(book: Book): string[] {
       if (pic.kind === 'count' && !(Number.isInteger(pic.n) && pic.n >= 0 && pic.n <= 20)) {
         at(where, `數字圖 ${pic.n} 要是 0～20 的整數`)
       }
+      if (pic.kind === 'numeral' && !(Number.isInteger(pic.n) && pic.n > 20 && pic.n <= 9999)) {
+        at(where, `大數字圖 ${pic.n} 要是 21～9999 的整數`)
+      }
       if (pic.kind === 'weekday' && !(Number.isInteger(pic.n) && pic.n >= 1 && pic.n <= 7)) {
         at(where, `星期圖 ${pic.n} 要是 1～7`)
       }

@@ -33,6 +33,49 @@ export type ArtId =
   | 'yoghurt'
   | 'splits'
   | 'field'
+  | 'catch'
+  | 'wash-face'
+  | 'blocks'
+  | 'before'
+  | 'after'
+  | 'cage'
+  | 'chinese'
+  | 'japanese'
+  | 'stomachache'
+  | 'elbow'
+  | 'rock'
+  | 'action-figure'
+  | 'puppet'
+  | 'close'
+  | 'square'
+  | 'thick'
+  | 'thin'
+  | 'cube'
+  | 'tube'
+  | 'long'
+  | 'short'
+  | 'crew'
+  | 'fewer'
+  | 'uniform'
+  | 'hive'
+  | 'trousers'
+  | 'skirt'
+  | 'shorts'
+  | 'sweater'
+  | 'switch'
+  | 'turn-off'
+  | 'behind'
+  | 'in-front-of'
+  | 'between'
+  | 'next-to'
+  | 'opposite'
+  | 'every'
+  | 'come'
+  | 'plum'
+  | 'slide'
+  | 'hour'
+  | 'quarter'
+  | 'half'
 
 /** 國旗（自己畫：Windows 不顯示國旗 emoji） */
 export type FlagCode = 'tw' | 'uk' | 'us' | 'au' | 'jp' | 'kr'
@@ -42,6 +85,8 @@ export type Picture =
   | { kind: 'emoji'; char: string }
   | { kind: 'color'; hex: string }
   | { kind: 'count'; n: number }
+  /** 大一點的數字，只寫數字不畫點點：60、100、1000 */
+  | { kind: 'numeral'; n: number }
   /** 星期幾的月曆頁：1＝星期一 … 7＝星期天 */
   | { kind: 'weekday'; n: number }
   /** 月份的月曆頁：1～12 */

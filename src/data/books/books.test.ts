@@ -8,6 +8,8 @@ import tep03 from './tep03'
 import { tep03Zh } from './tep03.zh'
 import tep04 from './tep04'
 import { tep04Zh } from './tep04.zh'
+import tep05 from './tep05'
+import tep06 from './tep06'
 
 const tinyBook = (id: string): Book => ({
   id,
@@ -37,11 +39,14 @@ describe('書的資料', () => {
     for (const book of getBooks()) expect(validateBook(book)).toEqual([])
   })
 
-  it.each([tep02, tep03, tep04])('$title 有 20 關、每關 5 個字，沒有 Day 11', (book) => {
-    expect(book.units).toHaveLength(20)
-    expect(book.units.every((u) => u.words.length === 5)).toBe(true)
-    expect(book.units.map((u) => u.label)).not.toContain('11')
-  })
+  it.each([tep02, tep03, tep04, tep05, tep06])(
+    '$title 有 20 關、每關 5 個字，沒有 Day 11',
+    (book) => {
+      expect(book.units).toHaveLength(20)
+      expect(book.units.every((u) => u.words.length === 5)).toBe(true)
+      expect(book.units.map((u) => u.label)).not.toContain('11')
+    },
+  )
 
   it('注音組數和漢字數不符時會被抓出來', () => {
     const bad = tinyBook('bad')
@@ -91,6 +96,17 @@ describe('圖片檢查', () => {
     const errs = validateBook(bad).join()
     expect(errs).toContain('同一張圖')
     expect(errs).toContain('數字圖')
+  })
+
+  it('大數字圖要是 21～9999', () => {
+    const b = tinyBook('big')
+    const cat = b.units[0]!.words[0]!
+    const withN = (n: number): Book => ({
+      ...b,
+      units: [{ ...b.units[0]!, words: [{ ...cat, pic: { kind: 'numeral', n } }] }],
+    })
+    expect(validateBook(withN(1000))).toEqual([])
+    expect(validateBook(withN(5)).join()).toContain('大數字圖')
   })
 })
 
