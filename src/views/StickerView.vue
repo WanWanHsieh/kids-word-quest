@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getBook } from '@/data/books'
 import { useProgressStore } from '@/stores/progress'
@@ -7,7 +7,7 @@ import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import { countStickers, SHINY_STEPS, startPage, stickerPages, type Sticker } from '@/lib/stickers'
-import { markSeen, stickerScore } from '@/lib/stickerSeen'
+import { markSeen, newStickers } from '@/lib/stickerSeen'
 import WordSticker from '@/components/WordSticker.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 
@@ -28,7 +28,16 @@ const pages = computed(() =>
     : [],
 )
 const total = computed(() => countStickers(pages.value))
-const at = ref(startPage(pages.value))
+/** 上次打開之後才拿到、或才變閃亮的貼紙：標 NEW，點過就拿掉 */
+const fresh = reactive(book.value ? newStickers(book.value.id, pages.value) : new Set<string>())
+const freshPages = pages.value.map((p) => p.stickers.some((s) => fresh.has(s.word.id)))
+/** 先翻到最後一頁有新貼紙的；沒有新的就翻到最後拿到的那頁 */
+const at = ref(freshPages.includes(true) ? freshPages.lastIndexOf(true) : startPage(pages.value))
+/** 這次翻過的頁 */
+const visited = reactive(new Set([at.value]))
+/** 前面／後面還有沒翻到的新貼紙：箭頭亮紅點 */
+const moreBefore = computed(() => freshPages.some((on, i) => on && i < at.value && !visited.has(i)))
+const moreAfter = computed(() => freshPages.some((on, i) => on && i > at.value && !visited.has(i)))
 const page = computed(() => pages.value[at.value])
 /** 翻頁方向，決定新的一頁從哪邊滑進來 */
 const dir = ref<'next' | 'prev'>('next')
@@ -40,6 +49,7 @@ function turn(step: 1 | -1): void {
   hint.value = false
   dir.value = step > 0 ? 'next' : 'prev'
   at.value = to
+  visited.add(to)
 }
 
 // ── 點貼紙：放大並念英文；還沒拿到的提示要過關 ──
@@ -61,6 +71,7 @@ function tap(s: Sticker, ev: Event): void {
   hint.value = false
   openFrom = ev.currentTarget as HTMLElement
   open.value = s
+  fresh.delete(s.word.id)
   if (s.shiny) burstFrom(openFrom, 12)
   // 在點的當下就念：iPad 不讓網頁自己出聲
   void speech.speak(s.word.en)
@@ -79,7 +90,7 @@ function back(): void {
 onMounted(() => {
   if (!book.value) void router.replace('/')
   // 打開就算看過了，地圖上的紅點會消失
-  else markSeen(book.value.id, stickerScore(pages.value))
+  else markSeen(book.value.id, pages.value)
 })
 onBeforeUnmount(() => {
   clearTimeout(hintTimer)
@@ -111,11 +122,16 @@ onBeforeUnmount(() => {
                 class="slot"
                 :class="{ empty: !s.got }"
                 :aria-label="
-                  s.got ? `${s.word.en}${s.shiny ? '，閃亮貼紙' : ''}` : '還沒拿到的貼紙'
+                  s.got
+                    ? `${s.word.en}${s.shiny ? '，閃亮貼紙' : ''}${fresh.has(s.word.id) ? '，新的' : ''}`
+                    : '還沒拿到的貼紙'
                 "
                 @click="tap(s, $event)"
               >
-                <WordSticker v-if="s.got" class="art" :word="s.word" :shiny="s.shiny" />
+                <span v-if="s.got" class="art">
+                  <WordSticker :word="s.word" :shiny="s.shiny" />
+                  <b v-if="fresh.has(s.word.id)" class="new" lang="en" aria-hidden="true">NEW</b>
+                </span>
                 <span v-else class="art hole" aria-hidden="true">?</span>
                 <span class="en" lang="en" aria-hidden="true">{{ s.got ? s.word.en : '' }}</span>
               </button>
@@ -131,19 +147,24 @@ onBeforeUnmount(() => {
       </Transition>
 
       <nav class="nav">
-        <button class="round-btn" aria-label="上一頁" :disabled="at === 0" @click="turn(-1)">
-          ‹
+        <button
+          class="round-btn"
+          :aria-label="moreBefore ? '上一頁，前面有新貼紙' : '上一頁'"
+          :disabled="at === 0"
+          @click="turn(-1)"
+        >
+          ‹<i v-if="moreBefore" class="new-dot" aria-hidden="true" />
         </button>
         <span class="no" aria-live="polite" :aria-label="`第 ${at + 1} 頁，共 ${pages.length} 頁`">
           {{ at + 1 }} / {{ pages.length }}
         </span>
         <button
           class="round-btn"
-          aria-label="下一頁"
+          :aria-label="moreAfter ? '下一頁，後面有新貼紙' : '下一頁'"
           :disabled="at === pages.length - 1"
           @click="turn(1)"
         >
-          ›
+          ›<i v-if="moreAfter" class="new-dot" aria-hidden="true" />
         </button>
       </nav>
     </div>
@@ -278,6 +299,25 @@ onBeforeUnmount(() => {
 .grid li:nth-child(even) .art {
   rotate: 3deg;
 }
+.art {
+  position: relative;
+}
+.new {
+  position: absolute;
+  top: -8px;
+  left: -10px;
+  z-index: 1;
+  padding: 3px 11px;
+  border: 3px solid #fff;
+  border-radius: var(--radius-pill);
+  background: #e5383b;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  rotate: -8deg;
+  animation: pop-in 0.35s 0.2s var(--ease-pop) backwards;
+}
 .hole {
   aspect-ratio: 1;
   display: grid;
@@ -302,7 +342,18 @@ onBeforeUnmount(() => {
   gap: 26px;
 }
 .nav .round-btn {
+  position: relative;
   font-size: 38px;
+}
+.new-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e5383b;
 }
 .no {
   min-width: 90px;

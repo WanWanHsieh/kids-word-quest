@@ -1,47 +1,70 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getBooks } from '@/data/books'
-import { hasNewStickers, markSeen, SEEN_KEY, stickerScore } from './stickerSeen'
+import { markSeen, newStickers, SEEN_KEY } from './stickerSeen'
 import { stickerPages } from './stickers'
 
 const book = getBooks()[0]!
-const first = book.units[0]!
-const n = first.words.length
-const pass = { [first.id]: { stars: 3, mistakes: [], plays: 1 } }
+const [first, second] = [book.units[0]!, book.units[1]!]
+const ids = (u: typeof first) => u.words.map((w) => w.id)
+const rec = { stars: 3, mistakes: [], plays: 1 }
+const none = stickerPages(book)
+const one = stickerPages(book, { [first.id]: rec })
+const two = stickerPages(book, { [first.id]: rec, [second.id]: rec })
+const shinyId = first.words[1]!.id
+const oneShiny = stickerPages(book, { [first.id]: rec }, {}, [shinyId])
 
-describe('貼紙簿紅點', () => {
+describe('新貼紙', () => {
   beforeEach(() => localStorage.clear())
 
-  it('過關拿到貼紙、貼紙變閃亮，都算有新的', () => {
-    expect(stickerScore(stickerPages(book))).toBe(0)
-    expect(stickerScore(stickerPages(book, pass))).toBe(n)
-    expect(stickerScore(stickerPages(book, pass, {}, [first.words[0]!.id]))).toBe(n + 1)
+  it('沒有貼紙就沒有新的；從沒打開過，拿到的都是新的', () => {
+    expect(newStickers('a', none).size).toBe(0)
+    expect([...newStickers('a', one)]).toEqual(ids(first))
   })
 
-  it('一張都沒有不亮；有新的才亮，看過就不亮，再拿到又亮', () => {
-    expect(hasNewStickers('a', 0)).toBe(false)
-    expect(hasNewStickers('a', 5)).toBe(true)
-    markSeen('a', 5)
-    expect(hasNewStickers('a', 5)).toBe(false)
-    expect(hasNewStickers('a', 6)).toBe(true)
-    // 每本書分開記
-    expect(hasNewStickers('b', 5)).toBe(true)
-    markSeen('b', 5)
-    expect(hasNewStickers('a', 5)).toBe(false)
+  it('看過就不算新；再過一關，只有那一關是新的', () => {
+    markSeen('a', one)
+    expect(newStickers('a', one).size).toBe(0)
+    expect([...newStickers('a', two)]).toEqual(ids(second))
   })
 
-  it('還原舊備份後貼紙變少：不亮，之後拿到新的會亮', () => {
-    markSeen('a', 20)
-    expect(hasNewStickers('a', 5)).toBe(false)
-    expect(hasNewStickers('a', 10)).toBe(true)
+  it('看過的貼紙變閃亮，只有那一張是新的', () => {
+    markSeen('a', one)
+    expect([...newStickers('a', oneShiny)]).toEqual([shinyId])
+    markSeen('a', oneShiny)
+    expect(newStickers('a', oneShiny).size).toBe(0)
+  })
+
+  it('每本書分開記', () => {
+    markSeen('a', one)
+    expect(newStickers('b', one).size).toBe(first.words.length)
+    markSeen('b', one)
+    expect(newStickers('a', one).size).toBe(0)
+  })
+
+  it('舊紀錄只有張數：一樣多就沒有新的，之後拿到的標得出來', () => {
+    localStorage.setItem(SEEN_KEY, JSON.stringify({ a: first.words.length }))
+    expect(newStickers('a', one).size).toBe(0)
+    expect([...newStickers('a', two)]).toEqual(ids(second))
+  })
+
+  it('舊紀錄還沒換過來就又過了一關：後面多的算新的', () => {
+    localStorage.setItem(SEEN_KEY, JSON.stringify({ a: first.words.length }))
+    expect([...newStickers('a', two)]).toEqual(ids(second))
+  })
+
+  it('還原舊備份後貼紙變少：沒有新的，再拿到又算新的', () => {
+    markSeen('a', two)
+    expect(newStickers('a', one).size).toBe(0)
+    expect([...newStickers('a', two)]).toEqual(ids(second))
   })
 
   it('紀錄壞掉或儲存空間被擋，不會出錯', () => {
-    for (const bad of ['oops', '[1]', 'null', '{"a":"x"}']) {
+    for (const bad of ['oops', '[1]', 'null', '{"a":"x"}', '{"a":[1,null]}']) {
       localStorage.setItem(SEEN_KEY, bad)
-      expect(hasNewStickers('a', 1)).toBe(true)
+      expect(newStickers('a', one).size).toBe(first.words.length)
     }
-    markSeen('a', 1)
-    expect(hasNewStickers('a', 1)).toBe(false)
+    markSeen('a', one)
+    expect(newStickers('a', one).size).toBe(0)
     const blocked = {
       getItem: () => {
         throw new Error('blocked')
@@ -50,7 +73,7 @@ describe('貼紙簿紅點', () => {
         throw new Error('blocked')
       },
     } as unknown as Storage
-    expect(() => markSeen('a', 1, blocked)).not.toThrow()
-    expect(hasNewStickers('a', 1, blocked)).toBe(true)
+    expect(() => markSeen('a', one, blocked)).not.toThrow()
+    expect(newStickers('a', one, blocked).size).toBe(first.words.length)
   })
 })

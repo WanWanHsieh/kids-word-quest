@@ -26,7 +26,7 @@ import { getItem, getOutfits, getPet } from '@/data/petRoom'
 import { buildReviewUnit, dayKey, REVIEW_UNIT_ID, reviewCount as countReview } from '@/lib/review'
 import { loadLastBackup, needsBackup } from '@/lib/backup'
 import { stickerPages } from '@/lib/stickers'
-import { hasNewStickers, stickerScore } from '@/lib/stickerSeen'
+import { newStickers as findNewStickers } from '@/lib/stickerSeen'
 import { loadMapMode, saveMapMode, type MapMode } from '@/lib/mapPref'
 import SettingsPanel from '@/components/SettingsPanel.vue'
 
@@ -157,7 +157,7 @@ const newStickers = computed(() => {
     progress.scheduleOf(b.id),
     progress.shinyOf(b.id),
   )
-  return hasNewStickers(b.id, stickerScore(pages))
+  return findNewStickers(b.id, pages).size > 0
 })
 function goStickers(): void {
   sfx.pop()
