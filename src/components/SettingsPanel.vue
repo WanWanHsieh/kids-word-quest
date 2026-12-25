@@ -251,12 +251,14 @@ onBeforeUnmount(() => {
           <button
             class="btn btn-secondary"
             :aria-label="
-              mapMode === '3d' ? '地圖：立體，點一下換成平面' : '地圖：平面，點一下換成立體'
+              mapMode === '3d'
+                ? '地圖和小屋的畫面：立體，點一下換成平面'
+                : '地圖和小屋的畫面：平面，點一下換成立體'
             "
             @click="toggleMap"
           >
             <span aria-hidden="true">🗺️</span>
-            <ZhuyinText text="地圖" zy="ㄉㄧˋ ㄊㄨˊ" />：<ZhuyinText
+            <ZhuyinText text="畫面" zy="ㄏㄨㄚˋ ㄇㄧㄢˋ" />：<ZhuyinText
               v-if="mapMode === '3d'"
               text="立體"
               zy="ㄌㄧˋ ㄊㄧˇ"

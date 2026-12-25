@@ -1,0 +1,288 @@
+import type { FurnitureArtId, FurnitureItem } from '@/types/pet'
+import { FLOOR_TOP, ROOM_RATIO } from '@/data/petRoom'
+
+/*
+ * 3D 寵物小屋的位置計算（不碰畫面）。
+ * 存檔的位置跟平面小屋共用：x 是房間寬度 %，y 是房間高度 %（物品底部）。
+ * 3D 裡 x 是左右、z 是前後（越大越靠近鏡頭），牆上的東西 y 變成離地高度。
+ */
+/** 房間高度的 1% 是幾個單位長度 */
+const UNIT = 0.05
+export const ROOM_W = ROOM_RATIO * 100 * UNIT
+export const ROOM_D = 4.8
+export const WALL_H = 3.7
+/** 立體的東西看起來比平面小，家具都放大一點 */
+const FURN_SCALE = 1.12
+/** 存檔 y：最靠牆、最靠前 */
+const Y_BACK = FLOOR_TOP + 2
+const Y_FRONT = 99
+/** 牆上 1% 是多高 */
+const WALL_UNIT = WALL_H / FLOOR_TOP
+
+export interface Spot {
+  x: number
+  z: number
+}
+/** 地板上佔的範圍（中心＋寬、深） */
+export interface Foot extends Spot {
+  w: number
+  d: number
+}
+
+/** 家具前後有多深（牆上的東西用不到） */
+const DEPTH: Partial<Record<FurnitureArtId, number>> = {
+  bed: 1.5,
+  sofa: 1.1,
+  table: 0.95,
+  desk: 0.8,
+  chair: 0.75,
+  bookshelf: 0.55,
+  kitchen: 0.8,
+  lamp: 0.6,
+  plant: 0.7,
+  bear: 0.65,
+  vacuum: 0.55,
+  'xmas-tree': 1.6,
+  rug: 1.7,
+}
+
+const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
+
+export const sizeOf = (item: FurnitureItem): { w: number; d: number; h: number } => ({
+  w: item.w * UNIT * FURN_SCALE,
+  d: DEPTH[item.art] ?? 0.7,
+  h: item.h * UNIT * FURN_SCALE,
+})
+
+export const toX = (x: number): number => (x / 100 - 0.5) * ROOM_W
+export const fromX = (x: number): number => (x / ROOM_W + 0.5) * 100
+export const toZ = (y: number): number =>
+  ((clamp(y, Y_BACK, Y_FRONT) - Y_BACK) / (Y_FRONT - Y_BACK) - 0.5) * ROOM_D
+export const fromZ = (z: number): number => (z / ROOM_D + 0.5) * (Y_FRONT - Y_BACK) + Y_BACK
+/** 牆上物品的底部離地多高 */
+export function toWallY(item: FurnitureItem, y: number): number {
+  // 最高只到存檔允許的位置（clampSpot 的 h + 1），放手才不會往下彈
+  const top = Math.min(WALL_H - sizeOf(item).h - 0.08, (FLOOR_TOP - item.h - 1) * WALL_UNIT)
+  return clamp((FLOOR_TOP - y) * WALL_UNIT, 0.3, top)
+}
+export const fromWallY = (h: number): number => FLOOR_TOP - h / WALL_UNIT
+
+/** 整件都在房間裡 */
+export function clampFoot(f: Foot): Foot {
+  return {
+    ...f,
+    x: clamp(f.x, -ROOM_W / 2 + f.w / 2 + 0.05, ROOM_W / 2 - f.w / 2 - 0.05),
+    z: clamp(f.z, -ROOM_D / 2 + f.d / 2 + 0.05, ROOM_D / 2 - f.d / 2),
+  }
+}
+
+/** slack：碰到一點點不算（位置存檔時會四捨五入）；找新位置時要完全沒碰到 */
+const overlaps = (a: Foot, b: Foot, slack = 0.05): boolean =>
+  Math.abs(a.x - b.x) < (a.w + b.w) / 2 - slack && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - slack
+
+/**
+ * 立體的家具不能疊在一起：照順序放，撞到前面的就移到最近的空位。
+ * 剛拖過的排最後（moveFurniture），所以是它自己讓開。
+ */
+export function settle(feet: readonly Foot[]): Foot[] {
+  const placed: Foot[] = []
+  for (const raw of feet) {
+    const want = clampFoot(raw)
+    let best = want
+    if (placed.some((p) => overlaps(p, want))) {
+      let near = Infinity
+      const step = 0.15
+      for (let x = -ROOM_W / 2; x <= ROOM_W / 2; x += step) {
+        for (let z = -ROOM_D / 2; z <= ROOM_D / 2; z += step) {
+          const c = clampFoot({ ...want, x, z })
+          const dist = Math.hypot(c.x - want.x, c.z - want.z)
+          if (dist < near && !placed.some((p) => overlaps(p, c, 0))) {
+            near = dist
+            best = c
+          }
+        }
+      }
+    }
+    placed.push(best)
+  }
+  return placed
+}
+
+// ── 寵物走路：繞過家具 ──
+const CELL = 0.3
+const COLS = Math.floor((ROOM_W - 1) / CELL) + 1
+const ROWS = Math.floor((ROOM_D - 0.9) / CELL) + 1
+const cellX = (c: number): number => (c - (COLS - 1) / 2) * CELL
+const cellZ = (r: number): number => (r - (ROWS - 1) / 2) * CELL
+
+/** 寵物站得下嗎（左右要留半個身體） */
+export function isFree(p: Spot, feet: readonly Foot[]): boolean {
+  return !feet.some(
+    (f) => Math.abs(p.x - f.x) < f.w / 2 + 0.45 && Math.abs(p.z - f.z) < f.d / 2 + 0.32,
+  )
+}
+
+/** 離這裡最近、站得下的地方；房間塞滿就留在原地 */
+export function nearestFree(p: Spot, feet: readonly Foot[]): Spot {
+  const want = {
+    x: clamp(p.x, cellX(0), cellX(COLS - 1)),
+    z: clamp(p.z, cellZ(0), cellZ(ROWS - 1)),
+  }
+  if (isFree(want, feet)) return want
+  let best = want
+  let near = Infinity
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const c = { x: cellX(i % COLS), z: cellZ(Math.floor(i / COLS)) }
+    const dist = Math.hypot(c.x - want.x, c.z - want.z)
+    if (dist < near && isFree(c, feet)) {
+      near = dist
+      best = c
+    }
+  }
+  return best
+}
+
+function clearLine(a: Spot, b: Spot, feet: readonly Foot[]): boolean {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1)
+  for (let i = 1; i < n; i++) {
+    const t = i / n
+    if (!isFree({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, feet)) return false
+  }
+  return true
+}
+
+/** 從 from 走到 to 附近要經過的點（不含起點）；真的走不到就直接過去 */
+export function findPath(from: Spot, to: Spot, feet: readonly Foot[]): Spot[] {
+  const end = nearestFree(to, feet)
+  const start = nearestFree(from, feet)
+  const lead = isFree(from, feet) ? [] : [start]
+  if (clearLine(start, end, feet)) return [...lead, end]
+  const index = (p: Spot): number =>
+    clamp(Math.round(p.x / CELL + (COLS - 1) / 2), 0, COLS - 1) +
+    clamp(Math.round(p.z / CELL + (ROWS - 1) / 2), 0, ROWS - 1) * COLS
+  const spot = (i: number): Spot => ({ x: cellX(i % COLS), z: cellZ(Math.floor(i / COLS)) })
+  const free = Array.from({ length: COLS * ROWS }, (_, i) => isFree(spot(i), feet))
+  const s = index(nearestCell(start, free, spot))
+  const goal = index(nearestCell(end, free, spot))
+  const prev = new Map<number, number>([[s, -1]])
+  const queue = [s]
+  for (let q = 0; q < queue.length && !prev.has(goal); q++) {
+    const i = queue[q]!
+    const c = i % COLS
+    const r = Math.floor(i / COLS)
+    for (const [dc, dr] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      if (c + dc < 0 || c + dc >= COLS || r + dr < 0 || r + dr >= ROWS) continue
+      const n = i + dc + dr * COLS
+      if (!free[n] || prev.has(n)) continue
+      prev.set(n, i)
+      queue.push(n)
+    }
+  }
+  if (!prev.has(goal)) return [...lead, end]
+  const cells: Spot[] = [end]
+  for (let i = goal; i !== -1; i = prev.get(i)!) cells.unshift(spot(i))
+  // 一格一格走很呆板：看得到的地方就直接走過去
+  const path: Spot[] = []
+  let at = start
+  for (let i = 0; i < cells.length;) {
+    let far = i
+    for (let j = cells.length - 1; j > i; j--) {
+      if (clearLine(at, cells[j]!, feet)) {
+        far = j
+        break
+      }
+    }
+    at = cells[far]!
+    path.push(at)
+    i = far + 1
+  }
+  return [...lead, ...path]
+}
+function nearestCell(p: Spot, free: readonly boolean[], spot: (i: number) => Spot): Spot {
+  let best = p
+  let near = Infinity
+  free.forEach((ok, i) => {
+    if (!ok) return
+    const c = spot(i)
+    const dist = Math.hypot(c.x - p.x, c.z - p.z)
+    if (dist < near) {
+      near = dist
+      best = c
+    }
+  })
+  return best
+}
+
+// ── 寵物用家具 ──
+/** 坐上去的：離家具中心多遠、多高 */
+const SEAT: Partial<Record<FurnitureArtId, { x: number; y: number; z: number }>> = {
+  bed: { x: 0.35, y: 1.02, z: 0.05 },
+  sofa: { x: 0, y: 0.6, z: 0.24 },
+  chair: { x: 0, y: 0.55, z: 0.2 },
+  rug: { x: 0, y: 0.05, z: 0.1 },
+}
+/** 站旁邊的預設站哪邊（-1 左、1 右） */
+const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
+  bear: 1,
+  plant: 1,
+  'xmas-tree': 1,
+}
+
+export interface PlaySpot {
+  /** 先走到地板上的這裡 */
+  floor: Spot
+  /** 再跳上去；站旁邊的沒有 */
+  seat?: { x: number; y: number; z: number }
+}
+/** 寵物要用這件家具時站哪裡；others 是地板上所有家具（含自己） */
+export function playSpot(
+  art: FurnitureArtId,
+  foot: Foot,
+  others: readonly Foot[],
+  view?: readonly [number, number],
+): PlaySpot {
+  const seat = SEAT[art]
+  if (seat) {
+    const at = { x: foot.x + seat.x, y: seat.y, z: foot.z + seat.z }
+    const front = art === 'rug' ? at.z : foot.z + foot.d / 2 + 0.4
+    return { floor: nearestFree({ x: at.x, z: front }, others), seat: at }
+  }
+  const side = SIDE[art] ?? -1
+  const at = [side, -side].map((s) => ({
+    x: foot.x + s * (foot.w / 2 + 0.55),
+    z: foot.z + Math.min(0.25, foot.d / 4),
+  }))
+  // 站得下、而且目前看得到的那邊優先
+  const cost = (p: Spot): number => {
+    const free = nearestFree(p, others)
+    const out = view ? Math.max(0, view[0] - p.x, p.x - view[1]) : 0
+    return Math.hypot(free.x - p.x, free.z - p.z) + out
+  }
+  const [a, b] = at as [Spot, Spot]
+  return { floor: nearestFree(cost(b) < cost(a) - 0.05 ? b : a, others) }
+}
+
+/** 要坐上去、躺上去的家具：從左、右、前面挑走起來最近的一邊跳上去，不用繞一大圈 */
+export function boardSpot(foot: Foot, from: Spot, others: readonly Foot[]): Spot {
+  const side = foot.w / 2 + 0.55
+  const spots = [
+    { x: foot.x, z: foot.z + foot.d / 2 + 0.4 },
+    { x: foot.x - side, z: foot.z + 0.1 },
+    { x: foot.x + side, z: foot.z + 0.1 },
+  ].map((p) => nearestFree(p, others))
+  const walk = (to: Spot): number => {
+    let at = from
+    let sum = 0
+    for (const p of findPath(from, to, others)) {
+      sum += Math.hypot(p.x - at.x, p.z - at.z)
+      at = p
+    }
+    return sum
+  }
+  return spots.reduce((a, b) => (walk(b) < walk(a) - 0.2 ? b : a))
+}
