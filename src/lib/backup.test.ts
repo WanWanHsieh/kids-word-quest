@@ -21,7 +21,16 @@ function sample() {
   d.wallet = 4
   d.earned = 7
   d.owned = ['hat-crown']
-  d.pet = { kind: 'cat', name: '咪咪', hat: null, outfits: [], background: null, furniture: [] }
+  d.pet = {
+    kind: 'cat',
+    name: '咪咪',
+    hat: null,
+    outfits: [],
+    background: null,
+    furniture: [],
+    room: 'living',
+    away: {},
+  }
   return d
 }
 

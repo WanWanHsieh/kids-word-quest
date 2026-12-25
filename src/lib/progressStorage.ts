@@ -1,8 +1,9 @@
 import { getItem } from '@/data/petRoom'
+import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 8
+export const VERSION = 9
 
 export interface UnitRecord {
   stars: number
@@ -34,8 +35,15 @@ export interface PlacedFurniture {
   y: number
 }
 
-/** 寵物小屋裡的寵物；還沒孵蛋時是 null */
-export interface PetState {
+/** 一間房間的布置 */
+export interface RoomContent {
+  background: string | null
+  /** 擺出來的家具（後擺的畫在同一層的前面） */
+  furniture: PlacedFurniture[]
+}
+
+/** 寵物小屋裡的寵物；還沒孵蛋時是 null。background、furniture 是「現在這間」的 */
+export interface PetState extends RoomContent {
   /** 寵物種類 id（data/petRoom.ts 的 PETS） */
   kind: string
   name: string
@@ -43,9 +51,10 @@ export interface PetState {
   hat: string | null
   /** 穿著的衣服（每個位置最多一件，位置寫在清單檔） */
   outfits: string[]
-  background: string | null
-  /** 擺出來的家具（後擺的畫在同一層的前面） */
-  furniture: PlacedFurniture[]
+  /** 現在在哪一間（v9 起，2026-12-25；以前的小屋就是客廳） */
+  room: RoomId
+  /** 其他房間的布置；沒布置過的不會有。同一件家具只會在一間 */
+  away: Partial<Record<RoomId, RoomContent>>
 }
 
 export interface ProgressData {
@@ -130,6 +139,22 @@ function migratePet(raw: unknown): PetState | null {
   if (!isRecord(raw) || typeof raw.kind !== 'string' || typeof raw.name !== 'string') return null
   const name = raw.name.trim()
   if (!raw.kind || !name) return null
+  const rooms = isRecord(raw.away) ? raw.away : {}
+  // 不知道在哪一間（舊格式、壞掉）：當作 away 裡沒有的那一間，才不會蓋掉別間的布置。舊格式就是客廳
+  const room = isRoomId(raw.room)
+    ? raw.room
+    : (ROOM_IDS.find((id) => !isRecord(rooms[id])) ?? 'living')
+  const furniture = migrateFurniture(raw.furniture)
+  // 同一件家具只留一個：現在這間的優先
+  const placed = new Set(furniture.map((f) => f.id))
+  const away: PetState['away'] = {}
+  for (const id of ROOM_IDS) {
+    const r = rooms[id]
+    if (id === room || !isRecord(r)) continue
+    const kept = migrateFurniture(r.furniture).filter((f) => !placed.has(f.id))
+    kept.forEach((f) => placed.add(f.id))
+    away[id] = { background: idOrNull(r.background), furniture: kept }
+  }
   return {
     kind: raw.kind,
     name,
@@ -139,7 +164,9 @@ function migratePet(raw: unknown): PetState | null {
       ? strings(raw.outfits)
       : [idOrNull(raw.outfit)].filter((x): x is string => !!x),
     background: idOrNull(raw.background),
-    furniture: migrateFurniture(raw.furniture),
+    furniture,
+    room,
+    away,
   }
 }
 

@@ -122,3 +122,20 @@ export interface BackgroundItem extends ItemBase {
 }
 
 export type ShopItem = HatItem | OutfitItem | FurnitureItem | BackgroundItem
+
+/** 小屋的房間。id 會存進進度，不要改 */
+export const ROOM_IDS = ['living', 'bedroom', 'kitchen'] as const
+export type RoomId = (typeof ROOM_IDS)[number]
+export const isRoomId = (v: unknown): v is RoomId => ROOM_IDS.some((id) => id === v)
+
+export interface RoomDef {
+  id: RoomId
+  /** 換房間時寵物會念的英文 */
+  en: string
+  name: string
+  zy: string
+  icon: string
+  /** 還沒換背景時的牆壁和地板（CSS background）；3D 的在 room3d/roomLooks.ts */
+  wall: string
+  floor: string
+}

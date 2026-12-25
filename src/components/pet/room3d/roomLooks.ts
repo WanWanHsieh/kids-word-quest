@@ -54,6 +54,33 @@ const DEFAULT_LOOK: RoomLook = {
 }
 
 const LOOKS: Record<string, RoomLook> = {
+  // 房間還沒換背景時的樣子（room- 加房間 id；客廳用 DEFAULT_LOOK）
+  'room-bedroom': {
+    wall: { size: [1.1, 1.1], draw: dots('#cfe3f8', '#e6f1fd') },
+    floor: { size: [2.6, 2.6], draw: planks('#f0d2c6', '#e2bcae') },
+    trim: '#ffffff',
+  },
+  'room-kitchen': {
+    wall: {
+      size: [1.3, 1.3],
+      draw(x) {
+        fill(x, '#fff8e4')
+        x.fillStyle = '#fcf0cc'
+        x.fillRect(0, 0, 64, PX)
+        x.fillRect(128, 0, 64, PX)
+      },
+    },
+    floor: {
+      size: [1.6, 1.6],
+      draw(x) {
+        fill(x, '#fffdf8')
+        x.fillStyle = '#cfe6da'
+        x.fillRect(0, 0, 128, 128)
+        x.fillRect(128, 128, 128, 128)
+      },
+    },
+    trim: '#ffffff',
+  },
   'bg-grass': {
     wall: { size: [1.1, 1.1], draw: dots('#dcefb0', '#eaf7cc') },
     floor: {

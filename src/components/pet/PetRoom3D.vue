@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
 import type { Word } from '@/types/content'
@@ -788,6 +788,31 @@ function onPetClick(): void {
 }
 
 // ── 外面的變化 ──
+/** 沒換背景時用那間房間本來的牆和地板 */
+const shell = computed(() => props.look.background ?? `room-${props.look.room}`)
+// 換房間：牠跟著過去，站到中間。要排在 placed 的監看前面，新家具才不會當成「放到牠身上」
+let entering = false
+watch(
+  () => props.look.room,
+  () => {
+    halt()
+    drag = jump = null
+    dragId.value = busyAt = target = null
+    busy.value = null
+    held.value = lampOff.value = false
+    speed = goal = cam = 0
+    Object.assign(
+      pet,
+      { x: 0, y: 0, z: 1.3, lie: 0, lift: 0 },
+      nearestFree({ x: 0, z: 1.3 }, feet.value),
+    )
+    hopT = 1
+    entering = true
+    void nextTick(() => (entering = false))
+    rest()
+    wake()
+  },
+)
 watch(placed, (list) => {
   const fresh = new Set(scene?.setFurniture(list.map((p) => ({ id: p.item.id, art: p.item.art }))))
   for (const id of live.keys()) if (!find(id)) live.delete(id)
@@ -803,16 +828,13 @@ watch(placed, (list) => {
     // 家具放到寵物身上：牠自己讓開
     walkTo(pet)
   }
-  if (isNew) stepAside(isNew.foot)
+  if (isNew && !entering) stepAside(isNew.foot)
   wake()
 })
-watch(
-  () => props.look.background,
-  (id) => {
-    scene?.setRoom(id)
-    wake()
-  },
-)
+watch(shell, (id) => {
+  scene?.setRoom(id)
+  wake()
+})
 watch(dark, wake)
 watch(
   () => props.hop,
@@ -861,7 +883,7 @@ onMounted(() => {
   if (!canvas.value || !root.value) return
   try {
     scene = new RoomScene(canvas.value)
-    scene.setRoom(props.look.background)
+    scene.setRoom(shell.value)
     scene.setFurniture(placed.value.map((p) => ({ id: p.item.id, art: p.item.art })))
     scene.setPet(props.kind, hat.value, outfits.value)
   } catch {

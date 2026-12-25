@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { ShopItem } from '@/types/pet'
+import type { RoomDef, ShopItem } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
-import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES } from '@/data/petRoom'
+import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES, ROOMS } from '@/data/petRoom'
 import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { getBooks } from '@/data/books'
@@ -160,6 +160,17 @@ function hush(): void {
   sentence.value = false
   hop.value = false
 }
+/** 換房間：寵物跟著過去，念房間的英文 */
+function enter(r: RoomDef): void {
+  if (!progress.enterRoom(r.id)) return
+  const { id, en, name: zh, zy, icon } = r
+  react(
+    null,
+    { id: `room-${id}`, en, kk: '', zh, zy, ex: '', pic: { kind: 'emoji', char: icon } },
+    2600,
+  )
+  void speech.speak(en)
+}
 /** 用剛聽過的字說一句課本句子；沒有句子、或商店開著（房間變小，泡泡會擋住）回傳 false */
 function saySentence(): boolean {
   const w = shopOpen.value ? null : pickSentence(heard)
@@ -306,6 +317,7 @@ onBeforeUnmount(() => {
     <div v-else-if="look" class="body col">
       <component
         :is="use3d ? PetRoom3D : PetRoomScene"
+        :key="use3d ? '3d' : look.room"
         class="scene"
         :kind="kind"
         :look="look"
@@ -361,9 +373,25 @@ onBeforeUnmount(() => {
           </svg>
           <span class="gift-tag"><ZhuyinText text="禮物" zy="ㄌㄧˇ ㄨˋ" /></span>
         </button>
-        <button class="btn btn-primary shop-btn" type="button" @click="openShop">
-          <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
-        </button>
+        <div class="bottom">
+          <nav class="rooms" aria-label="房間">
+            <button
+              v-for="r in ROOMS"
+              :key="r.id"
+              class="room"
+              :class="{ on: look.room === r.id }"
+              type="button"
+              :aria-pressed="look.room === r.id"
+              @click="enter(r)"
+            >
+              <span class="ri" aria-hidden="true">{{ r.icon }}</span>
+              <ZhuyinText :text="r.name" :zy="r.zy" />
+            </button>
+          </nav>
+          <button class="btn btn-primary shop-btn" type="button" @click="openShop">
+            <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
+          </button>
+        </div>
       </template>
     </div>
     <GiftCard v-if="gift && giftOpen" :gift="gift" @accept="acceptGift" />
@@ -492,11 +520,47 @@ onBeforeUnmount(() => {
 }
 .shop-btn {
   flex: none;
-  align-self: center;
-  min-width: 180px;
-  min-height: 64px;
+  min-height: 72px;
+  padding: 0 12px;
+  gap: 4px;
+  font-size: 20px;
+}
+.bottom {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-size: 26px;
+}
+.rooms {
+  flex: 1;
+  max-width: 300px;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+}
+.room {
+  flex: 1;
+  min-width: 0;
+  height: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 21px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.ri {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.room.on {
+  background: var(--sun);
+  box-shadow: inset 0 0 0 3px var(--surface-hi);
 }
 @keyframes drawer-up {
   from {
