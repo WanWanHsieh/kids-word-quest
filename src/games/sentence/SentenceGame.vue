@@ -25,6 +25,9 @@ const used = ref<Set<number>>(new Set())
 const wrong = ref(0)
 const shakeId = ref(-1)
 const done = ref(false)
+/** 排好後加上中文會超出畫面：收起啵啵、縮小間距，不用捲動就看得到「下一句」 */
+const tight = ref(false)
+const rootEl = ref<HTMLElement | null>(null)
 const entering = ref(true)
 const intro = ref(true)
 const mood = ref<'idle' | 'jump' | 'dance'>('idle')
@@ -59,6 +62,7 @@ function startRound(): void {
   used.value = new Set()
   wrong.value = 0
   done.value = false
+  tight.value = false
   entering.value = true
   later(() => (entering.value = false), 900)
   mood.value = 'jump'
@@ -100,7 +104,11 @@ function complete(): void {
   mood.value = 'dance'
   // 排好就念整句，讓小孩跟著念；念完自己按下一句，不催
   say()
-  void nextTick(() => nextBtn.value?.focus({ preventScroll: true }))
+  void nextTick(() => {
+    const el = rootEl.value
+    tight.value = !!el && el.scrollHeight > el.clientHeight
+    nextBtn.value?.focus({ preventScroll: true })
+  })
 }
 
 function next(): void {
@@ -142,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen sentence bg-lav" :class="{ long: isLong }">
+  <section ref="rootEl" class="screen sentence bg-lav" :class="{ long: isLong, tight }">
     <div class="game-head col">
       <div class="violet-bar">
         <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
@@ -558,6 +566,22 @@ onBeforeUnmount(() => {
     height: 50px;
     padding: 0 14px;
     font-size: 26px;
+  }
+}
+/* 排好後放不下：先收啵啵的話；小手機再收進度、縮小間距 */
+.tight .dlg-wrap {
+  display: none;
+}
+@container (max-height: 720px) {
+  .tight .prog {
+    display: none;
+  }
+  .tight .mean {
+    margin-top: 8px;
+  }
+  .tight .tiles {
+    min-height: 0;
+    padding: 8px 12px 6px;
   }
 }
 @container (max-width: 420px) {

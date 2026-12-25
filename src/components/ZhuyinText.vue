@@ -9,12 +9,14 @@ const props = defineProps<{
   /** 單字的中文：太長時縮小、可以換行 */ wrap?: boolean
 }>()
 const cells = computed(() => toCells(props.text, props.zy))
-/** 標點、英文字母跟著前一個字：換行時不會自己掉到下一行 */
+const LATIN = /[A-Za-z]/
+/** 標點跟著前一個字、英文單字不拆開：換行時不會自己掉到下一行 */
 const groups = computed(() => {
   const out: ZhuyinCell[][] = []
   for (const c of cells.value) {
     const last = out[out.length - 1]
-    if (c.bpmf || !last) out.push([c])
+    const wordStart = LATIN.test(c.ch) && !LATIN.test(last?.[last.length - 1]?.ch ?? '')
+    if (c.bpmf || !last || wordStart) out.push([c])
     else last.push(c)
   }
   return out
