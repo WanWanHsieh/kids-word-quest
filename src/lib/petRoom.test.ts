@@ -446,6 +446,12 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-fridge').item)).toBe('snack')
     expect(actionFor(furn('furn-sink').item)).toBe('wash')
     expect(actionFor(furn('furn-dining').item)).toBe('cake')
+    expect(actionFor(furn('furn-tv').item)).toBe('watch')
+    expect(actionFor(furn('furn-piano').item)).toBe('music')
+    expect(actionFor(furn('furn-fishtank').item)).toBe('fish')
+    expect(actionFor(furn('furn-tent').item)).toBe('camp')
+    expect(actionFor(furn('furn-horse').item)).toBe('ride')
+    expect(actionFor(furn('furn-oven').item)).toBe('bake')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {

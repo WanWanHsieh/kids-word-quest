@@ -201,6 +201,12 @@ const ICON: Record<PetAction, string> = {
   snack: '🍎',
   wash: '💦',
   cake: '🍰',
+  watch: '📺',
+  music: '🎵',
+  fish: '🐟',
+  camp: '⭐',
+  ride: '🎠',
+  bake: '🍞',
   hop: '',
 }
 /** 身體要轉向哪裡（弧度）；0 是面對鏡頭 */
@@ -210,7 +216,9 @@ const toward = (dx: number, dz: number): number =>
   Math.max(-1, Math.min(1, Math.atan2(dx, Math.abs(dz))))
 
 /** 在家具上面，不是站旁邊 */
-const SIT = new Set<PetAction>(['sleep', 'sit', 'roll'])
+const SIT = new Set<PetAction>(['sleep', 'sit', 'roll', 'ride'])
+/** 搖搖馬現在歪幾度，寵物跟著一起 */
+const rocking = (): number => (reduced ? 0 : Math.sin(time * 2.6) * 0.11)
 function rest(): void {
   heading = 0
   strollAt = time + 1.5 + Math.random() * 2.5
@@ -369,6 +377,9 @@ function movePet(dt: number): boolean {
     moving = true
   } else if (busy.value === 'vacuum') {
     moving = true
+  } else if (busy.value === 'ride') {
+    pet.tilt = rocking()
+    moving = true
   } else if (busy.value && busy.value !== 'sleep') {
     hopY = Math.abs(Math.sin(time * 3.9)) * 0.05
     moving = true
@@ -474,7 +485,8 @@ function moveFurniture(dt: number): boolean {
       },
       { x: big * (1 + s), y: big * (1 - s), z: big * (1 + s) },
       Math.sin(l.swing * Math.PI * 4) * 0.14 * l.swing +
-        (mine && !reduced ? Math.sin(time * 9) * 0.02 : 0),
+        (mine && !reduced ? Math.sin(time * 9) * 0.02 : 0) +
+        (busy.value === 'ride' && busyAt?.id === p.item.id ? rocking() : 0),
     )
   }
   return moving

@@ -99,6 +99,42 @@ const RAINBOW = ['#f48aa8', '#fbb27a', '#fbe07a', '#98dba0', '#8cc8f4', '#b8a0f0
     d: `M31 126Q80 140 129 126Q${r - 3} ${y - 14} ${r} ${y}Q80 ${y + 12} ${l} ${y}Q${l + 3} ${y - 14} 31 126Z`,
   }
 })
+/** 星星睡衣的星星 */
+const PJ_STARS = [
+  [36, 122, 4],
+  [58, 129, 3],
+  [104, 126, 4],
+  [126, 132, 3],
+  [44, 140, 4],
+  [66, 145, 3],
+  [96, 143, 3.4],
+  [116, 145, 4],
+] as const
+/** 西瓜裙的籽 */
+const MELON_SEEDS = [
+  [42, 136],
+  [60, 141],
+  [80, 143],
+  [100, 141],
+  [118, 136],
+  [34, 145],
+  [51, 149],
+  [70, 151],
+  [90, 151],
+  [109, 149],
+  [126, 145],
+] as const
+/** 魔法斗篷的星星（身體兩邊露出來的地方） */
+const CAPE_STARS = [
+  [27, 128, 4],
+  [22, 146, 3],
+  [36, 153, 4],
+  [133, 128, 4],
+  [138, 146, 3],
+  [124, 153, 4],
+  [62, 155, 3],
+  [98, 155, 3],
+] as const
 </script>
 
 <script lang="ts">
@@ -133,6 +169,12 @@ export const OUTFIT_LAYERS: Record<OutfitShape, readonly OutfitLayer[]> = {
   astronaut: ['back', 'body'],
   bearpack: ['back', 'front'],
   rainbow: ['body'],
+  pajama: ['body'],
+  jersey: ['body'],
+  melon: ['body'],
+  wizard: ['back', 'front'],
+  bee: ['back', 'front'],
+  medal: ['front'],
 }
 
 /** 商店小圖要框住的範圍（SVG viewBox） */
@@ -164,6 +206,12 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
   astronaut: '0 0 160 156',
   bearpack: '2 50 168 102',
   rainbow: '2 116 156 54',
+  pajama: '10 100 140 56',
+  jersey: '10 100 140 56',
+  melon: '4 116 152 52',
+  wizard: '6 96 148 72',
+  bee: '-14 40 188 112',
+  medal: '34 104 92 56',
 }
 </script>
 
@@ -1096,6 +1144,205 @@ export const OUTFIT_THUMB: Record<OutfitShape, string> = {
       </g>
       <circle cx="77" cy="134.5" r="1.2" fill="#3a2a4a" />
       <circle cx="84" cy="134.5" r="1.2" fill="#3a2a4a" />
+    </template>
+
+    <!-- 星星睡衣：淡藍色，滿滿的黃星星，白領子和鈕扣 -->
+    <template v-else-if="shape === 'pajama'">
+      <clipPath :id="clip">
+        <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V112H24Z" />
+      </clipPath>
+      <ellipse cx="30" cy="108" rx="8" ry="7" :fill="color" transform="rotate(24 30 108)" />
+      <ellipse cx="130" cy="108" rx="8" ry="7" :fill="color" transform="rotate(-24 130 108)" />
+      <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="color" />
+        <polygon
+          v-for="(s, i) in PJ_STARS"
+          :key="i"
+          :points="star(s[0], s[1], s[2])"
+          fill="#f8e06a"
+          stroke="#f8e06a"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+        <path d="M80 120V152" stroke="#fff" stroke-width="2.4" />
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="`url(#${gloss})`" />
+      </g>
+      <g fill="#fff">
+        <path d="M80 122Q62 120 48 114Q50 126 66 131Z" />
+        <path d="M80 122Q98 120 112 114Q110 126 94 131Z" />
+        <circle cx="80" cy="133" r="2.6" stroke="#88a8d8" stroke-width="1" />
+        <circle cx="80" cy="143" r="2.6" stroke="#88a8d8" stroke-width="1" />
+      </g>
+    </template>
+
+    <!-- 足球衣：綠色 7 號，白領口和白邊 -->
+    <template v-else-if="shape === 'jersey'">
+      <clipPath :id="clip">
+        <path d="M24 100C26 136 52 150 80 150C108 150 134 136 136 100V112H24Z" />
+      </clipPath>
+      <ellipse cx="30" cy="108" rx="8" ry="7" :fill="color" transform="rotate(24 30 108)" />
+      <ellipse cx="130" cy="108" rx="8" ry="7" :fill="color" transform="rotate(-24 130 108)" />
+      <g :clip-path="layer === 'all' ? undefined : `url(#${clip})`">
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="color" />
+        <path d="M42 114V152M118 114V152" stroke="#fff" stroke-width="5" />
+        <path d="M22 112Q80 124 138 112V152H22Z" :fill="`url(#${gloss})`" />
+      </g>
+      <path
+        d="M50 115Q80 127 110 115"
+        fill="none"
+        stroke="#fff"
+        stroke-width="4.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M71 129H89L79 147"
+        fill="none"
+        stroke="#fff"
+        stroke-width="5.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </template>
+
+    <!-- 西瓜裙：紅色果肉、黑籽、白邊綠皮 -->
+    <template v-else-if="shape === 'melon'">
+      <path d="M30 123Q80 137 130 123L149 148Q80 174 11 148Z" fill="#4e9e50" />
+      <path d="M30 123Q80 137 130 123L145 144Q80 169 15 144Z" fill="#e8f8d0" />
+      <path d="M30 123Q80 137 130 123L142 140Q80 164 18 140Z" :fill="color" />
+      <ellipse
+        v-for="(s, i) in MELON_SEEDS"
+        :key="i"
+        :cx="s[0]"
+        :cy="s[1]"
+        rx="1.6"
+        ry="2.8"
+        fill="#4a2a3a"
+      />
+      <path d="M30 123Q80 137 130 123L149 148Q80 174 11 148Z" :fill="`url(#${gloss})`" />
+      <path d="M30 120Q80 134 130 120L130 127Q80 141 30 127Z" fill="#6cbc5c" />
+      <path d="M80 133C70 124 62 127 66 134C70 138 76 136 80 133Z" fill="#8cd47a" />
+      <path d="M80 133C90 124 98 127 94 134C90 138 84 136 80 133Z" fill="#8cd47a" />
+    </template>
+
+    <!-- 魔法斗篷：紫色，兩邊有金星星，金色領口和星星扣 -->
+    <template v-else-if="shape === 'wizard'">
+      <g v-if="on('back')">
+        <path
+          d="M38 102Q16 134 10 154Q24 164 38 157Q52 167 66 159Q80 168 94 159Q108 167 122 157Q136 164 150 154Q144 134 122 102Z"
+          :fill="color"
+        />
+        <path
+          d="M38 102Q16 134 10 154Q24 164 38 157Q52 167 66 159Q80 168 94 159Q108 167 122 157Q136 164 150 154Q144 134 122 102Z"
+          :fill="`url(#${gloss})`"
+        />
+        <polygon
+          v-for="(s, i) in CAPE_STARS"
+          :key="i"
+          :points="star(s[0], s[1], s[2])"
+          fill="#f8e06a"
+        />
+      </g>
+      <g v-if="on('front')">
+        <path
+          d="M40 107Q80 134 120 107"
+          fill="none"
+          stroke="#f8c830"
+          stroke-width="7"
+          stroke-linecap="round"
+        />
+        <path
+          d="M42 105Q80 131 118 105"
+          fill="none"
+          stroke="#fff3b8"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle cx="80" cy="122" r="8.5" :fill="color" stroke="#f8e06a" stroke-width="2" />
+        <polygon :points="star(80, 122, 5.6)" fill="#f8e06a" />
+      </g>
+    </template>
+
+    <!-- 蜜蜂翅膀：兩對圓圓的透明翅膀，背後一個條紋蜜蜂肚子，前面條紋背帶 -->
+    <template v-else-if="shape === 'bee'">
+      <g v-if="on('back')">
+        <g
+          v-for="m in [1, -1]"
+          :key="m"
+          :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'"
+        >
+          <g :fill="color" fill-opacity=".8" stroke="#fff" stroke-width="2.4">
+            <ellipse cx="22" cy="76" rx="35" ry="22" transform="rotate(32 22 76)" />
+            <ellipse cx="24" cy="116" rx="26" ry="16" transform="rotate(-18 24 116)" />
+          </g>
+          <g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9">
+            <path d="M46 92Q28 76 4 62" />
+            <path d="M34 82Q24 82 10 78" />
+            <path d="M44 110Q28 114 8 122" />
+          </g>
+        </g>
+        <path d="M80 150L74 138H86Z" fill="#4a3a4a" />
+        <ellipse cx="80" cy="108" rx="24" ry="34" fill="#f8d048" />
+        <path
+          d="M59 92Q80 99 101 92M56 108Q80 116 104 108M60 124Q80 131 100 124"
+          fill="none"
+          stroke="#4a3a4a"
+          stroke-width="7"
+        />
+        <ellipse cx="80" cy="108" rx="24" ry="34" :fill="`url(#${gloss})`" />
+      </g>
+      <g v-if="layer === 'front'">
+        <g
+          v-for="m in [1, -1]"
+          :key="m"
+          :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'"
+        >
+          <path
+            d="M40 112Q42 128 46 144"
+            fill="none"
+            stroke="#f8d048"
+            stroke-width="8"
+            stroke-linecap="round"
+          />
+          <path
+            d="M40 112Q42 128 46 144"
+            fill="none"
+            stroke="#4a3a4a"
+            stroke-width="8"
+            stroke-dasharray="4.5 5.5"
+            stroke-dashoffset="-4"
+          />
+        </g>
+      </g>
+    </template>
+
+    <!-- 金牌：藍白緞帶掛著一面星星金牌 -->
+    <template v-else-if="shape === 'medal'">
+      <path
+        d="M46 110L80 134L114 110"
+        fill="none"
+        :stroke="color"
+        stroke-width="9"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+      <path
+        d="M46 110L80 134L114 110"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+      <circle cx="80" cy="142" r="13" fill="#e8a820" />
+      <circle cx="80" cy="142" r="11" fill="#f8d048" />
+      <circle cx="80" cy="142" r="13" :fill="`url(#${gloss})`" />
+      <polygon
+        :points="star(80, 142.5, 7)"
+        fill="#fff6c8"
+        stroke="#fff6c8"
+        stroke-width="1"
+        stroke-linejoin="round"
+      />
     </template>
   </g>
 </template>

@@ -229,6 +229,185 @@ export const HATS: Partial<Record<string, (k: PetKit) => void>> = {
     )
     k.shape(new ConeGeometry(0.05, 0.15, 12), '#f8c830', [0.35, y, 0.21])
   },
+  'hat-chef'(k) {
+    const y = TOP - 0.04
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2
+      k.orb(i % 2 ? '#ffffff' : '#f6f2fc', [Math.sin(a) * 0.2, y + 0.33, Math.cos(a) * 0.2], 0.16)
+    }
+    k.orb('#ffffff', [0, y + 0.39, 0], [0.24, 0.19, 0.24])
+    k.rod('#f1ecfa', [0, y + 0.18, 0], 0.27, 0.2, undefined, 0.27)
+    k.rod('#ffffff', [0, y + 0.08, 0], 0.3, 0.17, undefined, 0.29)
+    k.shape(new TorusGeometry(0.3, 0.02, 8, 36), '#e2daf0', [0, y + 0.01, 0], undefined, FLAT)
+  },
+  'hat-party'(k) {
+    const y = TOP - 0.03
+    const H = 0.62
+    const r = (t: number): number => 0.27 * (1 - t)
+    // 一圈一圈的條紋
+    const bands = 7
+    for (let i = 0; i < bands; i++) {
+      const [a, b] = [i / bands, (i + 1) / bands]
+      k.rod(
+        i % 2 ? '#f8e06a' : '#f88fb4',
+        [0, y + ((a + b) / 2) * H, 0],
+        r(a),
+        H / bands,
+        undefined,
+        r(b),
+      )
+    }
+    k.shape(new TorusGeometry(0.27, 0.024, 8, 36), '#ffffff', [0, y + 0.01, 0], undefined, FLAT)
+    k.orb('#88c8f0', [0, y + H, 0], 0.085)
+  },
+  'hat-wizard'(k) {
+    const y = TOP - 0.02
+    k.rod('#7a5cd4', [0, y, 0], 0.52, 0.035, undefined, 0.5)
+    k.shape(new TorusGeometry(0.51, 0.022, 8, 40), '#5b45a8', [0, y, 0], undefined, FLAT)
+    // 越往上越細、越往右彎
+    const N = 30
+    const at = (t: number): [number, number, number] => [0.24 * t * t, y + 0.02 + t * 0.68, 0]
+    for (let i = 0; i < N; i++) {
+      const t = i / N
+      const p = at(t + 0.5 / N)
+      k.rod(
+        '#6a50c0',
+        p,
+        0.29 * (1 - t) + 0.015,
+        0.68 / N + 0.004,
+        undefined,
+        0.29 * (1 - t - 1 / N) + 0.015,
+      )
+    }
+    k.orb('#6a50c0', at(1), 0.022)
+    k.rod('#f8c830', [0, y + 0.07, 0], 0.296, 0.09, undefined, 0.266)
+    const pin = (t: number, a: number, size: number): void => {
+      const [cx, cy] = at(t)
+      const q = 0.29 * (1 - t) + 0.025
+      const f = facing(
+        new Vector3(cx + Math.sin(a) * q, cy, Math.cos(a) * q),
+        new Vector3(Math.sin(a), 0.4, Math.cos(a)).normalize(),
+      )
+      k.shape(starGeometry(), '#f8e06a', f.at(0, 0), [size, size, size * 0.6], f.rot)
+    }
+    pin(0.34, 0, 0.075)
+    pin(0.6, 0.5, 0.036)
+    pin(0.3, -1, 0.04)
+    pin(0.3, 1.1, 0.04)
+    pin(0.4, Math.PI, 0.06)
+  },
+  'hat-tiara'(k) {
+    // 前面半圈，戴在額頭上面
+    const y = py(46)
+    const r = 0.335
+    const at = (a: number, up = 0, out = 0): [number, number, number] => [
+      Math.sin(a) * (r + out),
+      y + up + (Math.cos(a) - 1) * -0.05,
+      Math.cos(a) * (r + out) * 0.84,
+    ]
+    const arc = Array.from({ length: 13 }, (_, i) => at(-1.45 + (i / 12) * 2.9))
+    k.tube('#f8c830', arc, 0.03)
+    k.tube(
+      '#ffe88a',
+      arc.map(([x, h, z]) => [x * 1.03, h + 0.035, z * 1.03]),
+      0.013,
+    )
+    for (const [a, h] of [
+      [0, 0.32],
+      [-0.48, 0.2],
+      [0.48, 0.2],
+      [-0.95, 0.13],
+      [0.95, 0.13],
+    ] as const) {
+      k.shape(
+        new ConeGeometry(0.085, h, 14),
+        '#f8c830',
+        at(a, h / 2 + 0.01),
+        [1, 1, 0.5],
+        [0, a, 0],
+      )
+      k.orb(a ? '#88c8f0' : '#ffffff', at(a, h + 0.02), 0.032)
+    }
+    k.shape(heartGeometry(0.062), '#f070a0', at(0, 0.1, 0.05))
+    for (const s of [-1, 1]) k.orb('#ffffff', at(s * 0.48, 0.05, 0.045), 0.024)
+  },
+  'hat-headphones'(k) {
+    const y = py(82)
+    const band = Array.from({ length: 17 }, (_, i): [number, number, number] => {
+      const a = (i / 16) * Math.PI
+      return [Math.cos(a) * 0.56, y + Math.sin(a) * 0.49, 0.03]
+    })
+    k.tube('#9a78f0', band, 0.042)
+    k.tube(
+      '#c8b4ff',
+      band.slice(4, 13).map(([x, h, z]) => [x * 1.03, h + 0.03, z]),
+      0.018,
+    )
+    const side = [0, 0, Math.PI / 2] as Triple
+    for (const s of [-1, 1]) {
+      k.rod('#ffffff', [s * 0.535, y - 0.02, 0.03], 0.15, 0.08, side)
+      k.rod(
+        '#f88fb4',
+        [s * 0.61, y - 0.02, 0.03],
+        s > 0 ? 0.17 : 0.13,
+        0.1,
+        side,
+        s > 0 ? 0.13 : 0.17,
+      )
+      k.orb('#ffd0e0', [s * 0.655, y - 0.02, 0.03], [0.02, 0.08, 0.08])
+    }
+  },
+  'hat-helmet'(k) {
+    const R = 0.67
+    const y = py(78)
+    /** 臉的開口：左右各開幾度、上緣在哪裡 */
+    const OPEN = 0.84
+    const BROW = 1.0
+    const CHIN = 2.05
+    const shell = (phi: number, len: number, t0: number, t1: number): void => {
+      const g = new SphereGeometry(R, 40, 18, phi, len, t0, t1 - t0)
+      k.shape(g.clone(), '#f4f6fb', [0, y, 0])
+      // 裡面那一面：左右翻過來，面就朝裡
+      k.shape(g, '#e4e9f4', [0, y, 0], [-0.985, 0.985, 0.985])
+    }
+    shell(Math.PI / 2 + OPEN, Math.PI * 2 - OPEN * 2, BROW, CHIN)
+    shell(0, Math.PI * 2, 0, BROW)
+    const on = (a: number, t: number): [number, number, number] => [
+      Math.sin(t) * Math.sin(a) * R,
+      y + Math.cos(t) * R,
+      Math.sin(t) * Math.cos(a) * R,
+    ]
+    const rim = [
+      ...Array.from({ length: 6 }, (_, i) => on(-OPEN, CHIN + ((BROW + 0.12 - CHIN) * i) / 5)),
+      ...Array.from({ length: 7 }, (_, i) => on(-OPEN + 0.14 + ((OPEN * 2 - 0.28) * i) / 6, BROW)),
+      ...Array.from({ length: 6 }, (_, i) =>
+        on(OPEN, BROW + 0.12 + ((CHIN - BROW - 0.12) * i) / 5),
+      ),
+    ]
+    k.tube('#aab4d0', rim, 0.034)
+    k.shape(
+      new TorusGeometry(Math.sin(CHIN) * R, 0.045, 10, 44),
+      '#aab4d0',
+      on(0, CHIN).map((v, i) => (i === 1 ? v : 0)) as Triple,
+      undefined,
+      FLAT,
+    )
+    k.clear(
+      new SphereGeometry(R * 0.99, 28, 14, Math.PI / 2 - OPEN, OPEN * 2, BROW, CHIN - BROW),
+      '#a8dcf8',
+      0.2,
+      [0, y, 0],
+    )
+    for (const s of [-1, 1]) {
+      k.rod('#ff9a5a', [s * R, y - 0.04, -0.02], 0.14, 0.09, [0, 0, Math.PI / 2])
+      k.orb('#ffc49a', [s * (R + 0.045), y - 0.04, -0.02], [0.02, 0.07, 0.07])
+    }
+    k.tube('#aab4d0', [on(Math.PI / 2, 0.5), [0.44, y + 0.86, 0]], 0.02)
+    k.orb('#ff6a78', [0.45, y + 0.89, 0], 0.055)
+    const [bx, by, bz] = on(0, 0.72)
+    const f = facing(new Vector3(bx, by, bz), new Vector3(0, Math.cos(0.72), Math.sin(0.72)))
+    k.shape(starGeometry(), '#5878d8', f.at(0, 0), [0.075, 0.075, 0.05], f.rot)
+  },
 }
 /** 這些帽子蓋住頭頂，小恐龍中間那根刺要收起來 */
 export const COVERS = new Set([
@@ -238,6 +417,10 @@ export const COVERS = new Set([
   'hat-top',
   'hat-straw',
   'hat-grad',
+  'hat-chef',
+  'hat-party',
+  'hat-wizard',
+  'hat-helmet',
 ])
 
 /** 還沒做成立體的帽子：把圖示立在頭上 */

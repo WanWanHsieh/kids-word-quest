@@ -7,10 +7,12 @@ import {
   TubeGeometry,
   Vector2,
   Vector3,
+  type BufferGeometry,
 } from 'three'
 import { starGeometry } from '@/components/three/builder'
 import type { OutfitItem, OutfitShape } from '@/types/pet'
 import {
+  facing,
   girth,
   heartGeometry,
   hemPoint,
@@ -93,6 +95,14 @@ function wing(s: number, m: P, ...c: (readonly [P, P, P])[]): Shape {
   return g
 }
 const BACK = -0.42
+/** 上衣布面上的一點：繞身體的角度 a（0 是正前方）、高度 y */
+const clothSpot = (a: number, y: number): Spot3 => {
+  const r = (girth(y) + CLOTH) * S
+  return facing(
+    new Vector3(Math.sin(a) * r, py(y), Math.cos(a) * r * 0.84),
+    new Vector3(Math.sin(a), 0, Math.cos(a)),
+  )
+}
 
 export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = {
   // ── 脖子 ──
@@ -144,7 +154,55 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
     heart(k, f, c, 0.095)
     k.orb(mix(c, WHITE, 0.75), f.at(-0.04, 0.035, 0.05), [0.022, 0.016, 0.01])
   },
+  medal(k, c) {
+    for (const s of [-1, 1]) {
+      const strap: [number, number][] = [
+        [80 + s * 38, 108],
+        [80 + s * 20, 120],
+        [80 + s * 2, 131],
+      ]
+      k.line(c, 8, 3, strap)
+      k.line(WHITE, 2, 7, strap)
+    }
+    const f = spotOn(80, 138, 6)
+    k.rod('#e8a820', f.at(0, 0), 0.125, 0.04, [Math.PI / 2 + f.rot[0], 0, 0])
+    k.rod(GOLD, f.at(0, 0, 0.012), 0.105, 0.04, [Math.PI / 2 + f.rot[0], 0, 0])
+    k.shape(starGeometry(), '#fff6c8', f.at(0, 0, 0.036), [0.062, 0.062, 0.04], f.rot)
+  },
   // ── 上衣 ──
+  pajama(k, c) {
+    top(k, c, mix(c, WHITE, 0.45), WHITE, 3.5)
+    for (const [row, y] of [119, 128, 136].entries()) {
+      for (const b of around(12)) {
+        const a = b + (row % 2 ? 0 : Math.PI / 12)
+        if (row % 2 && b === 0) continue
+        star(k, clothSpot(a, y), row === 1 ? 0.044 : 0.036)
+      }
+    }
+    for (const y of [122, 131, 139]) {
+      const f = spotOn(80, y, CLOTH + 0.4)
+      k.orb(WHITE, f.at(0, 0), [0.026, 0.026, 0.014], f.rot)
+    }
+  },
+  jersey(k, c) {
+    top(k, c, WHITE, WHITE, 3.5)
+    for (const s of [-1, 1]) {
+      k.line(WHITE, 4, CLOTH - 0.8, [
+        [80 + s * 42, 113],
+        [80 + s * 40, 124],
+        [80 + s * 33, 137],
+      ])
+    }
+    // 7 號
+    k.line(WHITE, 5, CLOTH + 0.5, [
+      [71, 120],
+      [89, 120],
+    ])
+    k.line(WHITE, 5, CLOTH + 0.5, [
+      [89, 120],
+      [79, 136],
+    ])
+  },
   shirt(k, c) {
     const rows = 5
     for (let i = 0; i < rows; i++) {
@@ -446,7 +504,93 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
     k.box(0.34, 0.15, 0.05, 0.03, c, p, tilt)
     k.shape(heartGeometry(0.036), WHITE, at(0, -0.01, 0.024), undefined, tilt)
   },
+  melon(k, c) {
+    const h: Hem = { top: 123, bottom: 149, flare: 21 }
+    k.frill(c, h, { to: 0.8 })
+    k.frill('#e8f8d0', h, { from: 0.8, to: 0.88 })
+    k.frill('#4e9e50', h, { from: 0.88 })
+    for (const [row, t] of [0.38, 0.62].entries()) {
+      for (const b of around(13)) {
+        const f = hemSpot(h, t, b + row * 0.24, 0.3)
+        k.orb('#4a2a3a', f.at(0, 0), [0.017, 0.032, 0.012], f.rot)
+      }
+    }
+    belt(k, '#6cbc5c')
+    const f = spotOn(80, 124, 8)
+    for (const s of [-1, 1]) {
+      k.orb('#8cd47a', f.at(s * 0.07, 0.01), [0.075, 0.04, 0.02], [f.rot[0], 0, s * 0.4])
+    }
+  },
   // ── 背後 ──
+  wizard(k, c) {
+    k.seam('#f8e06a', 2.4, cape(k, c))
+    // 裡布朝前面，兩邊露出來的地方也有星星
+    for (const s of [-1, 1]) {
+      for (const [a, t, r] of [
+        [1.62, 0.5, 0.05],
+        [1.75, 0.82, 0.062],
+        [2.05, 0.62, 0.045],
+      ] as const) {
+        const p = hemPoint(CAPE, t, s * a, -2)
+        star(k, facing(p, new Vector3(-s * 0.35, 0.1, 0.93).normalize()), r)
+      }
+    }
+    for (const a of [2.3, 2.75, 3.2, 3.65, 4.05]) {
+      star(k, hemSpot(CAPE, a % 1 > 0.5 ? 0.72 : 0.45, a, 1), 0.062)
+    }
+    k.chain('#f8c830', 3.2, 2)
+    const f = spotOn(80, 122, 6)
+    k.orb(c, f.at(0, 0), [0.085, 0.085, 0.035], f.rot)
+    star(k, { ...f, at: (u, v, w = 0) => f.at(u, v, w + 0.04) }, 0.06)
+  },
+  bee(k, c) {
+    for (const s of [-1, 1]) {
+      for (const [x, y, w, h, tilt] of [
+        [0.72, 0.84, 0.36, 0.22, 0.55],
+        [0.66, 0.42, 0.27, 0.16, -0.3],
+      ] as const) {
+        const pose = (g: BufferGeometry): BufferGeometry => g.scale(w, h, 1).rotateZ(s * tilt)
+        k.clear(pose(new SphereGeometry(1, 26, 14).scale(1, 1, 0.02)), c, 0.72, [s * x, y, BACK])
+        k.shape(pose(new TorusGeometry(1, 0.05, 8, 40).scale(1, 1, 0.25)), WHITE, [s * x, y, BACK])
+        const dx = Math.cos(tilt) * w * 0.75
+        const dy = Math.sin(tilt) * w * 0.75
+        k.seam(WHITE, 1.3, [
+          new Vector3(s * (x - dx), y - dy, BACK + 0.03),
+          new Vector3(s * x, y + 0.02, BACK + 0.03),
+          new Vector3(s * (x + dx), y + dy, BACK + 0.03),
+        ])
+      }
+      // 一段黃一段黑的背帶
+      const strap: [number, number][] = [
+        [80 + s * 44, 106],
+        [80 + s * 42.5, 112],
+        [80 + s * 41, 118],
+        [80 + s * 38.5, 124],
+        [80 + s * 35.5, 130],
+        [80 + s * 32, 136],
+      ]
+      for (let i = 0; i < 5; i++) {
+        k.line(i % 2 ? INK : GOLD, 7, 3.6, [strap[i]!, strap[i + 1]!])
+      }
+    }
+    // 背後的蜜蜂肚子
+    const [y, z] = [0.5, -0.5]
+    k.orb(GOLD, [0, y, z], [0.22, 0.32, 0.17])
+    for (const [d, r] of [
+      [0.15, 0.198],
+      [0, 0.224],
+      [-0.15, 0.198],
+    ] as const) {
+      k.shape(
+        new TorusGeometry(r, 0.032, 8, 32),
+        INK,
+        [0, y + d, z],
+        [1, 0.77, 1],
+        [Math.PI / 2, 0, 0],
+      )
+    }
+    k.orb(INK, [0, y - 0.33, z], [0.03, 0.06, 0.03])
+  },
   cape(k, c) {
     k.seam(GOLD, 3.6, cape(k, c))
     k.chain(c, 2.6, 2)

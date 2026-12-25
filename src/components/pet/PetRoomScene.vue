@@ -354,6 +354,12 @@ const ICON: Record<PetAction, string> = {
   snack: '🍎',
   wash: '💦',
   cake: '🍰',
+  watch: '📺',
+  music: '🎵',
+  fish: '🐟',
+  camp: '⭐',
+  ride: '🎠',
+  bake: '🍞',
   hop: '',
 }
 const mood = computed(() => {
@@ -576,6 +582,7 @@ onBeforeUnmount(() => {
             walking: pet.walking,
             carried: carrying?.moved,
             vacuuming: busy === 'vacuum',
+            riding: busy === 'ride',
             dancing,
           }"
           :style="{
@@ -867,6 +874,19 @@ onBeforeUnmount(() => {
 }
 /* 吸地板：寵物和吸塵器一起左右推。
    用 translate 屬性（不是 transform）：寵物面向左時 pet-btn 有 scaleX(-1)，translate 不會被鏡像，兩個才同方向 */
+/* 跟搖搖馬一起搖（FurnitureArt 的 rock） */
+.walker.riding .pet-btn {
+  transform-origin: 50% 130%;
+  animation: ride 1.2s ease-in-out infinite alternate;
+}
+@keyframes ride {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
 .walker.vacuuming .pet-btn,
 .furn.in-use.art-vacuum :deep(svg) {
   animation: push 1.1s ease-in-out infinite alternate;
