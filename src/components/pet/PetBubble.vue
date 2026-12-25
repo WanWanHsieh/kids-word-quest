@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import WordPicture from '@/components/WordPicture.vue'
+import { markWord } from '@/lib/petSentence'
 
-// 寵物頭上的說話泡泡：一句中文、一個英文單字、或考考你的題目（同時只會有一個）。
+// 寵物頭上的說話泡泡：一句中文、一個英文單字、一句課本句子、或考考你的題目（同時只會有一個）。
 // 平面和 3D 小屋共用，貼在外層方塊的正上方
-defineProps<{
+const props = defineProps<{
   saying: DialogLine | null
   word: Word | null
   asking: string | null
+  /** word 改成用課本句子說；點泡泡再聽一次 */
+  sentence: boolean
 }>()
+defineEmits<{ hear: [] }>()
+const parts = computed(() => (props.word ? markWord(props.word) : null))
 /** 給外面量寬度，靠近畫面邊邊時往中間移 */
 const el = ref<HTMLElement>()
 defineExpose({ el })
@@ -21,6 +26,25 @@ defineExpose({ el })
   <div v-if="saying" ref="el" :key="saying.text" class="bubble" aria-live="polite">
     <ZhuyinText :text="saying.text" :zy="saying.zy" />
   </div>
+  <button
+    v-else-if="word && sentence && parts"
+    ref="el"
+    :key="`ex-${word.id}`"
+    class="bubble word ex"
+    type="button"
+    :aria-label="`${word.ex} 再聽一次`"
+    @click="$emit('hear')"
+  >
+    <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
+    <span class="wtext">
+      <span class="en" lang="en"
+        >{{ parts[0] }}<u>{{ parts[1] }}</u
+        >{{ parts[2] }}</span
+      >
+      <ZhuyinText v-if="word.exZh" class="wzh" wrap :text="word.exZh.zh" :zy="word.exZh.zy" />
+    </span>
+    <span class="spk" aria-hidden="true">🔊</span>
+  </button>
   <div v-else-if="word" ref="el" :key="word.id" class="bubble word" aria-live="polite">
     <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
     <span class="wtext">
@@ -65,6 +89,36 @@ defineExpose({ el })
   gap: 10px;
   padding: 8px 16px 8px 12px;
   border-radius: 24px;
+}
+.bubble.ex {
+  width: max-content;
+  max-width: min(88cqw, 390px);
+  white-space: normal;
+  color: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.bubble.ex:active {
+  scale: 0.97;
+}
+.ex .wtext {
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+.ex .en {
+  font-size: 22px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.ex u {
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.spk {
+  flex: none;
+  font-size: 24px;
 }
 .bubble.ask {
   display: flex;

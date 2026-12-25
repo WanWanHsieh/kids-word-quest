@@ -44,11 +44,15 @@ const props = defineProps<{
   saying: DialogLine | null
   word: Word | null
   asking: string | null
+  /** 用課本句子說 word */
+  sentence: boolean
   dancing: boolean
   movable: readonly string[]
 }>()
 const emit = defineEmits<{
   tapPet: []
+  /** 點句子泡泡：再聽一次 */
+  hear: []
   place: [id: string, x: number, y: number]
   view: [x: number]
   unsupported: []
@@ -821,7 +825,7 @@ watch(
   },
 )
 watch(
-  () => [props.word, props.saying, props.asking],
+  () => [props.word, props.saying, props.asking, props.sentence],
   (now) => {
     if (now.some(Boolean) && !busy.value && !held.value) {
       if (time > asideUntil) halt()
@@ -900,7 +904,14 @@ const label = computed(() => {
       <span v-if="busy && ICON[busy]" :key="busy" class="doing" aria-hidden="true">{{
         ICON[busy]
       }}</span>
-      <PetBubble ref="bubble" :saying="saying" :word="word" :asking="asking" />
+      <PetBubble
+        ref="bubble"
+        :saying="saying"
+        :word="word"
+        :asking="asking"
+        :sentence="sentence"
+        @hear="emit('hear')"
+      />
       <button
         class="pet-btn"
         type="button"
@@ -914,7 +925,7 @@ const label = computed(() => {
       />
     </div>
     <button
-      v-show="!atStart"
+      v-show="!atStart && !sentence"
       class="nudge left"
       type="button"
       aria-label="往左看"
@@ -922,7 +933,13 @@ const label = computed(() => {
     >
       ‹
     </button>
-    <button v-show="!atEnd" class="nudge right" type="button" aria-label="往右看" @click="nudge(1)">
+    <button
+      v-show="!atEnd && !sentence"
+      class="nudge right"
+      type="button"
+      aria-label="往右看"
+      @click="nudge(1)"
+    >
       ›
     </button>
   </div>
