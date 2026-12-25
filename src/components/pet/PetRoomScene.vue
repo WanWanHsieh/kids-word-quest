@@ -7,10 +7,9 @@ import { DEFAULT_ROOM, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from 
 import { actionFor, clampSpot, furnitureAt, petSpot, restSpot, type PetAction } from '@/lib/petRoom'
 import { sfx } from '@/lib/sfx'
 import type { DialogLine } from '@/components/BoboDialog.vue'
-import ZhuyinText from '@/components/ZhuyinText.vue'
-import WordPicture from '@/components/WordPicture.vue'
 import PetAvatar from './PetAvatar.vue'
 import FurnitureArt from './FurnitureArt.vue'
+import PetBubble from './PetBubble.vue'
 
 // 小屋：一個比畫面寬、可以左右滑的長房間。家具用手指拖曳換位置；
 // 寵物自己在地板上走來走去（只在目前看得到的範圍裡走，才不會走丟），點牠會跳一下、說一句話。
@@ -450,14 +449,14 @@ function standStill(): void {
 
 // ── 說話的泡泡 ──
 const walkerEl = ref<HTMLElement>()
-const bubbleEl = ref<HTMLElement>()
+const bubble = ref<InstanceType<typeof PetBubble>>()
 /**
  * 泡泡移多少 px，長的單字才不會被切掉：
  * x：寵物靠近畫面左右邊時往中間移；y：寵物在很高的地方時往下移
  */
 const bubbleShift = reactive({ x: 0, y: 0 })
 function placeBubble(): void {
-  const [b, sc, rm] = [bubbleEl.value, scroller.value, roomEl.value]
+  const [b, sc, rm] = [bubble.value?.el, scroller.value, roomEl.value]
   if (!b || !sc || !rm) return
   const at = (pet.x / 100) * rm.offsetWidth - sc.scrollLeft
   const half = b.offsetWidth / 2 + 8
@@ -575,41 +574,13 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             >{{ ICON[busy] }}</span
           >
-          <div
-            v-if="saying"
-            ref="bubbleEl"
-            :key="saying.text"
-            class="bubble"
+          <PetBubble
+            ref="bubble"
+            :saying="saying"
+            :word="word"
+            :asking="asking"
             :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
-            aria-live="polite"
-          >
-            <ZhuyinText :text="saying.text" :zy="saying.zy" />
-          </div>
-          <div
-            v-else-if="word"
-            ref="bubbleEl"
-            :key="word.id"
-            class="bubble word"
-            :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
-            aria-live="polite"
-          >
-            <span class="wpic" aria-hidden="true"><WordPicture :pic="word.pic" /></span>
-            <span class="wtext">
-              <b lang="en">{{ word.en }}</b>
-              <ZhuyinText class="wzh" wrap :text="word.zh" :zy="word.zy" />
-            </span>
-          </div>
-          <div
-            v-else-if="asking"
-            ref="bubbleEl"
-            :key="`ask-${asking}`"
-            class="bubble ask"
-            :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
-            aria-live="polite"
-            lang="en"
-          >
-            Can you find<b>{{ asking }}?</b>
-          </div>
+          />
           <button
             class="pet-btn"
             type="button"
@@ -899,64 +870,6 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   transition: transform 0.2s;
-}
-.bubble {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  /* 用 translate 不用 transform：出場動畫會蓋掉 transform，泡泡會先偏一邊再跳回來 */
-  translate: -50% 0;
-  /* 不擋後面的家具 */
-  pointer-events: none;
-  z-index: 3;
-  padding: 4px 18px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 2px solid var(--surface-hi);
-  box-shadow: 0 0 0 3px var(--dialog-border);
-  font-size: 22px;
-  white-space: nowrap;
-  animation: pop-in 0.25s var(--ease-pop);
-}
-.bubble.word {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 24px;
-}
-.bubble.ask {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 22px 10px;
-  border-radius: 24px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.bubble.ask b {
-  font-size: 30px;
-  font-weight: 800;
-}
-.wpic {
-  flex: none;
-  width: 54px;
-  height: 54px;
-  --pic-size: 44px;
-}
-.wtext {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.2;
-}
-.wtext b {
-  font-size: 26px;
-  font-weight: 800;
-}
-.wzh {
-  font-size: 18px;
 }
 .nudge {
   position: absolute;

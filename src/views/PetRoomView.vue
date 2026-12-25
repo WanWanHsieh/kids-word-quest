@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ShopItem } from '@/types/pet'
 import type { Word } from '@/types/content'
@@ -15,12 +15,24 @@ import type { Round } from '@/games/listen-pick/rounds'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
+import { loadMapMode } from '@/lib/mapPref'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetHatch from '@/components/pet/PetHatch.vue'
 import PetRoomScene from '@/components/pet/PetRoomScene.vue'
 import PetShop from '@/components/pet/PetShop.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
 import PetQuiz from '@/components/pet/PetQuiz.vue'
+
+// 立體小屋（分開下載，選「平面」的人不用載）；裝置不支援或載不到就用平面小屋。
+// 要不要立體跟地圖用同一個設定
+const use3d = ref(loadMapMode() === '3d')
+const PetRoom3D = defineAsyncComponent({
+  loader: () => import('@/components/pet/PetRoom3D.vue'),
+  onError: (_err, _retry, fail) => {
+    use3d.value = false
+    fail()
+  },
+})
 
 const router = useRouter()
 const progress = useProgressStore()
@@ -223,7 +235,8 @@ onBeforeUnmount(() => {
     <PetHatch v-if="!pet || !kind" @done="onHatched" />
 
     <div v-else-if="look" class="body col">
-      <PetRoomScene
+      <component
+        :is="use3d ? PetRoom3D : PetRoomScene"
         class="scene"
         :kind="kind"
         :look="look"
@@ -236,6 +249,7 @@ onBeforeUnmount(() => {
         @tap-pet="tapPet"
         @place="onPlace"
         @view="viewX = $event"
+        @unsupported="use3d = false"
       />
       <div v-if="shopOpen" class="drawer">
         <button class="round-btn close" type="button" aria-label="收起商店" @click="closeShop">
