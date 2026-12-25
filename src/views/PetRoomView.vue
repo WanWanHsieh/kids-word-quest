@@ -9,6 +9,7 @@ import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { getBooks } from '@/data/books'
 import { useSpeech } from '@/composables/useSpeech'
+import { pickSentence } from '@/lib/petSentence'
 import { petWords } from '@/lib/petWords'
 import { buildPetQuiz } from '@/lib/petQuiz'
 import type { Round } from '@/games/listen-pick/rounds'
@@ -68,6 +69,12 @@ function onPlace(id: string, x: number, y: number): void {
 const shopOpen = ref(false)
 function openShop(): void {
   sfx.tap()
+  // 房間會變矮，句子泡泡太大會擋住
+  if (sentence.value) {
+    clearTimeout(timer)
+    speech.stop()
+    hush()
+  }
   shopOpen.value = true
 }
 function closeShop(): void {
@@ -111,12 +118,16 @@ function onHatched(k: string, name: string): void {
 }
 
 // 點寵物：跳一下，說一個學過的英文單字（畫面有圖和中文）。
-// 每說 3 個字，輪流「用剛剛的字考考你」和「說一句中文」（2026-12-25 使用者決定）
+// 每說 3 個字，用其中一個字說一句課本句子，再輪流「用剛剛的字考考你」和「說一句中文」
+//（2026-12-25 使用者決定）
 const speech = useSpeech()
 const WORDS_PER_LINE = 3
 const hop = ref(false)
 const saying = ref<DialogLine | null>(null)
 const word = ref<Word | null>(null)
+/** word 用課本句子說 */
+const sentence = ref(false)
+const SENTENCE_MS = 6500
 /** 這一輪還沒說的字；說完再洗一次牌 */
 let deck: Word[] = []
 let taps = 0
@@ -139,12 +150,31 @@ function react(line: DialogLine | null, w: Word | null, ms: number): void {
   requestAnimationFrame(() => (hop.value = true))
   saying.value = line
   word.value = w
+  sentence.value = false
   clearTimeout(timer)
-  timer = window.setTimeout(() => {
-    saying.value = null
-    word.value = null
-    hop.value = false
-  }, ms)
+  timer = window.setTimeout(hush, ms)
+}
+function hush(): void {
+  saying.value = null
+  word.value = null
+  sentence.value = false
+  hop.value = false
+}
+/** 用剛聽過的字說一句課本句子；沒有句子、或商店開著（房間變小，泡泡會擋住）回傳 false */
+function saySentence(): boolean {
+  const w = shopOpen.value ? null : pickSentence(heard)
+  if (!w) return false
+  react(null, w, SENTENCE_MS)
+  sentence.value = true
+  void speech.speak(w.ex)
+  return true
+}
+/** 點句子泡泡：再聽一次，泡泡重新計時 */
+function hearAgain(): void {
+  if (!word.value || !sentence.value) return
+  clearTimeout(timer)
+  timer = window.setTimeout(hush, SENTENCE_MS)
+  void speech.speak(word.value.ex)
 }
 /** 說一句中文 */
 function say(): void {
@@ -197,7 +227,12 @@ function closeQuiz(): void {
 function tapPet(): void {
   // 正在考試：點寵物是再聽一次題目
   if (quiz.value) return ask()
-  const w = taps++ % (WORDS_PER_LINE + 1) < WORDS_PER_LINE ? nextWord() : null
+  const turn = taps++ % (WORDS_PER_LINE + 2)
+  if (turn === WORDS_PER_LINE) {
+    if (saySentence()) return
+    taps++ // 這次沒有句子，直接換下一種
+  }
+  const w = turn < WORDS_PER_LINE ? nextWord() : null
   // 還沒過關、沒有學過的字：照舊說中文
   if (!w) {
     if (!startQuiz()) say()
@@ -244,9 +279,11 @@ onBeforeUnmount(() => {
         :saying="dancing ? RIGHT : saying"
         :word="word"
         :asking="quiz && !dancing ? quiz.answer.en : null"
+        :sentence="sentence"
         :dancing="dancing"
         :movable="movable"
         @tap-pet="tapPet"
+        @hear="hearAgain"
         @place="onPlace"
         @view="viewX = $event"
         @unsupported="use3d = false"

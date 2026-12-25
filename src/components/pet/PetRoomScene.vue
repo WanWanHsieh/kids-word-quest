@@ -24,6 +24,8 @@ const props = defineProps<{
   word: Word | null
   /** 寵物考考你：正在問哪個英文字；問的時候寵物停在原地等 */
   asking: string | null
+  /** 用課本句子說 word */
+  sentence: boolean
   /** 答對了，寵物跳舞 */
   dancing: boolean
   /** 真的擺出來的家具 id；試擺中還沒買的不能拖 */
@@ -31,6 +33,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   tapPet: []
+  /** 點句子泡泡：再聽一次 */
+  hear: []
   /** 拖曳家具放開：新的位置（房間 %） */
   place: [id: string, x: number, y: number]
   /** 目前畫面中間在房間的哪裡（房間寬度 %），新家具擺這附近 */
@@ -257,7 +261,7 @@ function viewRange(): [number, number] {
 }
 function walk(): void {
   if (busy.value) return
-  if (carrying.value || props.asking || props.dancing) {
+  if (carrying.value || props.word || props.asking || props.dancing) {
     // 手指還按著（可能只是點一下）、在考試或跳舞：等一下再走，不要讓散步停掉
     walkTimer = window.setTimeout(walk, 500)
     return
@@ -465,7 +469,7 @@ function placeBubble(): void {
   bubbleShift.y = Math.max(0, 6 - top)
 }
 watch(
-  () => [props.word, props.saying, props.asking],
+  () => [props.word, props.saying, props.asking, props.sentence],
   ([w, line, q]) => {
     if ((w || line || q) && !busy.value && !carrying.value?.moved) standStill()
     placeBubble()
@@ -579,6 +583,8 @@ onBeforeUnmount(() => {
             :saying="saying"
             :word="word"
             :asking="asking"
+            :sentence="sentence"
+            @hear="emit('hear')"
             :style="{ marginLeft: `${bubbleShift.x}px`, marginBottom: `${-bubbleShift.y}px` }"
           />
           <button
@@ -603,7 +609,7 @@ onBeforeUnmount(() => {
     </div>
 
     <button
-      v-show="!atStart"
+      v-show="!atStart && !sentence"
       class="nudge left"
       type="button"
       aria-label="往左看"
@@ -611,7 +617,13 @@ onBeforeUnmount(() => {
     >
       ‹
     </button>
-    <button v-show="!atEnd" class="nudge right" type="button" aria-label="往右看" @click="nudge(1)">
+    <button
+      v-show="!atEnd && !sentence"
+      class="nudge right"
+      type="button"
+      aria-label="往右看"
+      @click="nudge(1)"
+    >
       ›
     </button>
   </div>
