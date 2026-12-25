@@ -17,6 +17,8 @@ import {
   moveFurniture,
   previewLook,
   shortBy,
+  goRoom,
+  awayRoomOf,
 } from './petRoom'
 import {
   CATEGORIES,
@@ -337,6 +339,8 @@ describe('進度 v1 → v2', () => {
       name: '咪咪',
       hat: 'hat-top',
       outfits: ['outfit-cape'],
+      room: 'living',
+      away: {},
       background: null,
       furniture: [{ id: 'x', x: 50, y: 90 }],
     })
@@ -508,5 +512,91 @@ describe('家長加減星星', () => {
     const d = { ...emptyProgress(), wallet: 4, earned: 10 }
     adjustStars(d, -3)
     expect([d.wallet, d.earned]).toEqual([1, 7])
+  })
+})
+
+describe('三間房間', () => {
+  const start = () => {
+    const d = emptyProgress()
+    hatchPet(d, 'cat', '咪咪')
+    d.owned = ['furn-bear', 'furn-sofa', 'bg-sky', 'bg-grass']
+    equip(d, getItem('furn-bear')!, { x: 30, y: 90 })
+    equip(d, getItem('furn-sofa')!)
+    equip(d, getItem('bg-sky')!)
+    return d
+  }
+  const bear = { id: 'furn-bear', x: 30, y: 90 }
+
+  it('新房間是空的；回到客廳，家具和背景都在原位', () => {
+    const d = start()
+    const before = structuredClone(d.pet!.furniture)
+    expect(goRoom(d, 'living')).toBe(false)
+    expect(goRoom(d, 'bedroom')).toBe(true)
+    expect(d.pet).toMatchObject({ room: 'bedroom', background: null, furniture: [] })
+    goRoom(d, 'kitchen')
+    goRoom(d, 'living')
+    expect(d.pet).toMatchObject({ room: 'living', background: 'bg-sky', furniture: before })
+    expect(d.pet?.away).not.toHaveProperty('living')
+  })
+
+  it('每間的背景各自換', () => {
+    const d = start()
+    goRoom(d, 'bedroom')
+    equip(d, getItem('bg-grass')!)
+    goRoom(d, 'living')
+    expect(d.pet?.background).toBe('bg-sky')
+    goRoom(d, 'bedroom')
+    expect(d.pet?.background).toBe('bg-grass')
+  })
+
+  it('家具擺到這間，就從別間搬走；收起來不影響別間', () => {
+    const d = start()
+    goRoom(d, 'bedroom')
+    expect(awayRoomOf(d.pet, 'furn-bear')).toBe('living')
+    expect(equip(d, getItem('furn-bear')!)).toBe(true)
+    expect(awayRoomOf(d.pet, 'furn-bear')).toBeNull()
+    equip(d, getItem('furn-bear')!)
+    goRoom(d, 'living')
+    expect(d.pet?.furniture.map((f) => f.id)).toEqual(['furn-sofa'])
+  })
+
+  it('舊進度（v8）的小屋變成客廳，東西和位置都不變', () => {
+    const pet = {
+      kind: 'cat',
+      name: '咪咪',
+      hat: null,
+      outfits: [],
+      background: 'bg-sky',
+      furniture: [bear],
+    }
+    const d = migrate({ version: 8, wallet: 7, earned: 9, owned: ['furn-bear'], pet })
+    expect(d).toMatchObject({ version: VERSION, wallet: 7, earned: 9, owned: ['furn-bear'] })
+    expect(d.pet).toEqual({ ...pet, room: 'living', away: {} })
+  })
+
+  it('存檔再讀回來一樣；壞掉或重複的家具會整理掉', () => {
+    const d = start()
+    goRoom(d, 'kitchen')
+    expect(migrate(JSON.parse(JSON.stringify(d))).pet).toEqual(d.pet)
+    const bad = migrate({
+      ...d,
+      pet: {
+        ...d.pet,
+        room: 'garage',
+        furniture: [bear],
+        away: {
+          living: { background: 'bg-sky', furniture: [bear, { id: 'furn-sofa', x: 16, y: 86 }] },
+          bedroom: { background: 3, furniture: [bear] },
+          kitchen: 'x',
+          attic: {},
+        },
+      },
+    }).pet
+    // 不知道在哪一間：放到沒有布置的廚房，客廳的布置還在
+    expect(bad).toMatchObject({ room: 'kitchen', furniture: [bear] })
+    expect(bad?.away).toEqual({
+      living: { background: 'bg-sky', furniture: [{ id: 'furn-sofa', x: 16, y: 86 }] },
+      bedroom: { background: null, furniture: [] },
+    })
   })
 })

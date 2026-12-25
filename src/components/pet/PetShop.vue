@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import type { ItemCategory, ShopItem } from '@/types/pet'
-import { CATEGORIES, SHOP } from '@/data/petRoom'
-import { isEquipped, shortBy, type Spot } from '@/lib/petRoom'
+import { CATEGORIES, getRoom, SHOP } from '@/data/petRoom'
+import { awayRoomOf, isEquipped, shortBy, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
@@ -25,6 +25,11 @@ const items = computed(() =>
 const pet = computed(() => progress.data.pet)
 const owned = (it: ShopItem): boolean => progress.data.owned.includes(it.id)
 const equipped = (it: ShopItem): boolean => isEquipped(pet.value, it)
+/** 擺在別間的家具：是哪一間 */
+const elsewhere = (it: ShopItem) => {
+  const id = it.category === 'furniture' ? awayRoomOf(pet.value, it.id) : null
+  return id ? getRoom(id) : null
+}
 const short = (it: ShopItem): number => shortBy(progress.data, it)
 
 function pickTab(c: ItemCategory): void {
@@ -61,6 +66,8 @@ const action = computed(() => {
   const it = selected.value
   if (!it) return null
   if (!owned(it)) return short(it) > 0 ? { kind: 'short' as const } : { kind: 'buy' as const }
+  // 每件家具只有一個：從別間搬來這間
+  if (elsewhere(it)) return { kind: 'toggle' as const, text: '搬過來', zy: 'ㄅㄢ ㄍㄨㄛˋ ˙ㄌㄞ' }
   const [on, off] = ACTION[it.category]
   const [text, zy] = equipped(it) ? off : on
   return { kind: 'toggle' as const, text, zy }
@@ -112,7 +119,7 @@ async function act(ev: Event): Promise<void> {
         class="tile"
         :class="{ on: selected?.id === it.id }"
         :aria-pressed="selected?.id === it.id"
-        :aria-label="`${it.name}，${owned(it) ? '有了' : `${it.price} 顆星`}`"
+        :aria-label="`${it.name}，${owned(it) ? '有了' : `${it.price} 顆星`}${elsewhere(it) ? `，在${elsewhere(it)?.name}` : ''}`"
         @click="pick(it)"
       >
         <span class="art"><ItemArt class="ico" :item="it" /></span>
@@ -120,6 +127,9 @@ async function act(ev: Event): Promise<void> {
           ><ZhuyinText :text="it.name" :zy="it.zy"
         /></span>
         <span v-if="equipped(it)" class="chk" aria-hidden="true">✓</span>
+        <span v-else-if="elsewhere(it)" class="chk away" aria-hidden="true">{{
+          elsewhere(it)?.icon
+        }}</span>
         <span v-if="owned(it)" class="tag mine" aria-hidden="true"
           ><ZhuyinText text="有了" zy="ㄧㄡˇ ˙ㄌㄜ"
         /></span>
@@ -273,6 +283,9 @@ async function act(ev: Event): Promise<void> {
   line-height: 30px;
   text-align: center;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.chk.away {
+  background: var(--surface-hi);
 }
 .bar {
   flex: none;

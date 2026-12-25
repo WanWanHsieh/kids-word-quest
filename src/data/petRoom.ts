@@ -1,5 +1,5 @@
 import type { DialogLine } from '@/components/BoboDialog.vue'
-import type { BackgroundItem, ItemCategory, OutfitItem, PetKind, ShopItem } from '@/types/pet'
+import type { ItemCategory, OutfitItem, PetKind, RoomDef, RoomId, ShopItem } from '@/types/pet'
 
 /**
  * 寵物小屋的清單：寵物、商品、預設名字、寵物會說的話。
@@ -68,11 +68,37 @@ export const FLOOR_TOP = 56
 /** 寵物的高度（房間高度的百分比） */
 export const PET_H = 30
 
-/** 還沒換背景時的小屋 */
-export const DEFAULT_ROOM: Pick<BackgroundItem, 'wall' | 'floor'> = {
-  wall: 'radial-gradient(rgba(255,255,255,.35) 4px, transparent 4.5px) 0 0 / 30px 30px, #e4d6fa',
-  floor: 'repeating-linear-gradient(90deg, #e8c8a0 0 46px, #dcb890 46px 48px)',
-}
+/** 小屋的房間（2026-12-25 使用者要求多兩間），順序就是按鈕的順序 */
+export const ROOMS: readonly RoomDef[] = [
+  {
+    id: 'living',
+    en: 'living room',
+    name: '客廳',
+    zy: 'ㄎㄜˋ ㄊㄧㄥ',
+    icon: '🛋️',
+    wall: 'radial-gradient(rgba(255,255,255,.35) 4px, transparent 4.5px) 0 0 / 30px 30px, #e4d6fa',
+    floor: 'repeating-linear-gradient(90deg, #e8c8a0 0 46px, #dcb890 46px 48px)',
+  },
+  {
+    id: 'bedroom',
+    en: 'bedroom',
+    name: '臥室',
+    zy: 'ㄨㄛˋ ㄕˋ',
+    icon: '🛏️',
+    wall: 'radial-gradient(rgba(255,255,255,.5) 4px, transparent 4.5px) 0 0 / 30px 30px, #cfe3f8',
+    floor: 'repeating-linear-gradient(90deg, #f0d2c6 0 46px, #e4c0b2 46px 48px)',
+  },
+  {
+    id: 'kitchen',
+    en: 'kitchen',
+    name: '廚房',
+    zy: 'ㄔㄨˊ ㄈㄤˊ',
+    icon: '🍳',
+    wall: 'repeating-linear-gradient(90deg, #fcf0cc 0 28px, #fff8e4 28px 56px)',
+    floor: 'repeating-conic-gradient(#cfe6da 0 25%, #fffdf8 0 50%) 0 0 / 48px 48px',
+  },
+]
+export const getRoom = (id: RoomId): RoomDef => ROOMS.find((r) => r.id === id) ?? ROOMS[0]!
 
 export const CATEGORIES: readonly { id: ItemCategory; name: string; zy: string }[] = [
   { id: 'hat', name: '帽子', zy: 'ㄇㄠˋ ˙ㄗ' },

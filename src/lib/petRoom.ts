@@ -1,5 +1,5 @@
 import type { PetState, PlacedFurniture, ProgressData } from './progressStorage'
-import type { FurnitureItem, ShopItem } from '@/types/pet'
+import { ROOM_IDS, type FurnitureItem, type RoomId, type ShopItem } from '@/types/pet'
 import { FLOOR_TOP, getItem, PET_H, ROOM_RATIO } from '@/data/petRoom'
 
 /** 過關拿幾顆星：第一次 3 顆，重玩已經過關的單元 1 顆 */
@@ -76,6 +76,8 @@ export function hatchPet(
     outfits: [],
     background: null,
     furniture: [],
+    room: 'living',
+    away: {},
   }
   data.pet = pet
   if (gift) {
@@ -97,6 +99,31 @@ export function isEquipped(pet: PetState | null, item: ShopItem): boolean {
     case 'furniture':
       return pet.furniture.some((f) => f.id === item.id)
   }
+}
+
+/** 換到另一間：現在這間的布置收進 away，拿出那一間的（沒布置過就是空的） */
+export function goRoom(data: ProgressData, to: RoomId): boolean {
+  const pet = data.pet
+  if (!pet || pet.room === to) return false
+  const next = pet.away[to] ?? { background: null, furniture: [] }
+  const { [to]: _gone, ...rest } = pet.away
+  pet.away = { ...rest, [pet.room]: { background: pet.background, furniture: pet.furniture } }
+  pet.room = to
+  pet.background = next.background
+  pet.furniture = next.furniture
+  return true
+}
+
+/** 這件家具擺在別的哪一間；沒有就是 null */
+export function awayRoomOf(pet: PetState | null, id: string): RoomId | null {
+  return ROOM_IDS.find((r) => pet?.away[r]?.furniture.some((f) => f.id === id)) ?? null
+}
+
+/** 從別間拿走這件家具（每件只有一個，擺到這間就要從那間搬走） */
+function takeAway(pet: PetState, id: string): void {
+  const from = awayRoomOf(pet, id)
+  const room = from && pet.away[from]
+  if (room) room.furniture = room.furniture.filter((f) => f.id !== id)
 }
 
 /**
@@ -145,6 +172,7 @@ export function equip(data: ProgressData, item: ShopItem, at?: Spot): boolean {
       pet.background = on ? item.id : null
       break
     case 'furniture':
+      if (on) takeAway(pet, item.id)
       pet.furniture = on
         ? [...pet.furniture, placeNew(item, at)]
         : pet.furniture.filter((f) => f.id !== item.id)

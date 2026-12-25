@@ -14,6 +14,7 @@ import {
   clearReward,
   equip,
   moveFurniture,
+  goRoom,
   hatchPet,
   type BuyResult,
   type Spot,
@@ -22,7 +23,7 @@ import { claimGift } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
 import { useParentStore } from './parent'
-import type { ShopItem } from '@/types/pet'
+import type { RoomId, ShopItem } from '@/types/pet'
 import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
 import { keepShiny } from '@/lib/stickers'
 import { getBook, getBooks } from '@/data/books'
@@ -165,6 +166,11 @@ export const useProgressStore = defineStore('progress', () => {
     return claimGift(data.value, gift, at)
   }
 
+  /** 小屋換到另一間；已經在那間回傳 false */
+  function enterRoom(to: RoomId): boolean {
+    return goRoom(data.value, to)
+  }
+
   /** 拖曳家具放到新位置 */
   function placeFurniture(id: string, x: number, y: number): void {
     moveFurniture(data.value, id, x, y)
@@ -194,6 +200,7 @@ export const useProgressStore = defineStore('progress', () => {
     hatch,
     toggleItem,
     acceptGift,
+    enterRoom,
     placeFurniture,
     toggleMuted,
     restore,

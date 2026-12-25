@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
 import type { Word } from '@/types/content'
-import { DEFAULT_ROOM, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from '@/data/petRoom'
+import { getRoom, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from '@/data/petRoom'
 import { actionFor, clampSpot, furnitureAt, petSpot, restSpot, type PetAction } from '@/lib/petRoom'
 import { sfx } from '@/lib/sfx'
 import type { DialogLine } from '@/components/BoboDialog.vue'
@@ -51,7 +51,7 @@ const reduced =
 
 const room = computed(() => {
   const bg = getItem(props.look.background)
-  return bg?.category === 'background' ? bg : DEFAULT_ROOM
+  return bg?.category === 'background' ? bg : getRoom(props.look.room)
 })
 const hat = computed(() => {
   const it = getItem(props.look.hat)
