@@ -223,6 +223,12 @@ export type PetAction =
   | 'snack'
   | 'wash'
   | 'cake'
+  | 'watch'
+  | 'music'
+  | 'fish'
+  | 'camp'
+  | 'ride'
+  | 'bake'
   | 'hop'
 const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bed: 'sleep',
@@ -243,6 +249,12 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   fridge: 'snack',
   sink: 'wash',
   dining: 'cake',
+  tv: 'watch',
+  piano: 'music',
+  fishtank: 'fish',
+  tent: 'camp',
+  horse: 'ride',
+  oven: 'bake',
 }
 export function actionFor(item: FurnitureItem): PetAction {
   return FURNITURE_ACTION[item.art] ?? 'hop'
@@ -320,6 +332,11 @@ const BESIDE: Partial<
   fridge: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   sink: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   dining: { side: -1, gap: (hw) => hw * 0.9, dy: 2 },
+  tv: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  piano: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  fishtank: { side: 1, gap: (hw) => hw + 4.5, dy: 1 },
+  tent: { side: -1, gap: (hw) => hw + 3, dy: 1 },
+  oven: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
   'xmas-tree': { side: 1, gap: (hw) => hw, dy: 3 },
   plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },
@@ -362,6 +379,8 @@ export function restSpot(
       return nearSpot(f.x, f.y + h * 0.2)
     case 'chair':
       return nearSpot(f.x, f.y - h * 0.2) // 坐在椅墊上
+    case 'horse':
+      return nearSpot(f.x - hw * 0.6, f.y - h * 0.4) // 騎在坐墊上
     default:
       return petSpot(f.x, f.y + 2) // 牆上的東西：站在下面
   }

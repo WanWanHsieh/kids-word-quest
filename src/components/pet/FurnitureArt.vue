@@ -40,6 +40,12 @@ const VIEW: Record<FurnitureArtId, string> = {
   fridge: '0 0 90 180',
   sink: '0 0 110 120',
   dining: '0 0 150 80',
+  tv: '0 0 120 120',
+  piano: '0 0 130 130',
+  fishtank: '0 0 100 110',
+  tent: '0 0 170 170',
+  horse: '0 0 150 130',
+  oven: '0 0 95 120',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [
@@ -594,6 +600,249 @@ const view = computed(() => VIEW[props.art])
         fill="#ffe078"
       />
     </g>
+
+    <!-- 電視：畫面是山坡和太陽，看電視時太陽會動；下面是電視櫃 -->
+    <g v-else-if="art === 'tv'">
+      <ellipse cx="60" cy="116" rx="54" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M44 10L58 22L76 4"
+        fill="none"
+        stroke="#8a84a8"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <rect x="6" y="16" width="108" height="66" rx="11" fill="#5a5478" />
+      <rect x="13" y="23" width="94" height="52" rx="6" fill="#a8e4f8" />
+      <circle class="gleam" cx="36" cy="40" r="9" fill="#f8e06a" />
+      <path d="M13 66Q34 48 58 60T107 52V69Q107 75 101 75H19Q13 75 13 69Z" fill="#8fd47a" />
+      <path d="M13 70Q50 60 107 68V69Q107 75 101 75H19Q13 75 13 69Z" fill="#6cbf5c" />
+      <ellipse cx="80" cy="37" rx="13" ry="5" fill="#fff" />
+      <rect x="6" y="16" width="108" height="66" rx="11" :fill="S" />
+      <rect x="38" y="80" width="44" height="7" rx="3" fill="#4a4468" />
+      <rect x="4" y="86" width="112" height="28" rx="8" fill="#e0b088" />
+      <rect x="11" y="92" width="46" height="16" rx="5" fill="#f3d0ac" />
+      <rect x="63" y="92" width="46" height="16" rx="5" fill="#f3d0ac" />
+      <circle cx="34" cy="100" r="3" fill="#b07850" />
+      <circle cx="86" cy="100" r="3" fill="#b07850" />
+      <rect x="4" y="86" width="112" height="28" rx="8" :fill="D" />
+    </g>
+
+    <!-- 鋼琴：彈的時候音符會飄起來 -->
+    <g v-else-if="art === 'piano'">
+      <ellipse cx="65" cy="126" rx="58" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="10" y="18" width="110" height="106" rx="10" fill="#c07a5a" />
+      <rect x="4" y="12" width="122" height="13" rx="6.5" fill="#d8946e" />
+      <rect x="18" y="31" width="94" height="30" rx="6" fill="#d8946e" />
+      <rect x="44" y="28" width="42" height="28" rx="3" fill="#fffaf0" />
+      <path d="M50 36H80M50 42H80M50 48H72" stroke="#c8b8d8" stroke-width="2" />
+      <circle cx="58" cy="42" r="2.6" fill="#5a4a6a" />
+      <circle cx="70" cy="37" r="2.6" fill="#5a4a6a" />
+      <rect x="2" y="64" width="126" height="22" rx="6" fill="#a8644a" />
+      <rect x="8" y="66" width="114" height="15" rx="3" fill="#fffdf8" />
+      <path
+        d="M22 66V81M36 66V81M50 66V81M65 66V81M79 66V81M93 66V81M107 66V81"
+        stroke="#d8d0e4"
+        stroke-width="1.6"
+      />
+      <path d="M22 66V74M36 66V74M65 66V74M79 66V74M93 66V74" stroke="#4a3a4a" stroke-width="7" />
+      <rect x="12" y="86" width="12" height="38" rx="5" fill="#a8644a" />
+      <rect x="106" y="86" width="12" height="38" rx="5" fill="#a8644a" />
+      <ellipse cx="58" cy="118" rx="5" ry="3" fill="#f8c860" />
+      <ellipse cx="72" cy="118" rx="5" ry="3" fill="#f8c860" />
+      <rect x="10" y="18" width="110" height="106" rx="10" :fill="S" />
+      <rect x="10" y="18" width="110" height="106" rx="10" :fill="D" />
+      <g class="steam">
+        <g fill="#a87bff">
+          <ellipse cx="28" cy="4" rx="6" ry="4.6" />
+          <path d="M32 4V-16L43 -12V-7L34 -10V4Z" />
+        </g>
+        <g fill="#f070a0">
+          <ellipse cx="92" cy="-2" rx="6" ry="4.6" />
+          <path d="M96 -2V-22L107 -18V-13L98 -16V-2Z" />
+        </g>
+      </g>
+    </g>
+
+    <!-- 魚缸：兩隻魚、水草；看魚時冒泡泡 -->
+    <g v-else-if="art === 'fishtank'">
+      <ellipse cx="50" cy="106" rx="44" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="8" y="70" width="84" height="35" rx="8" fill="#e0b088" />
+      <rect x="15" y="77" width="33" height="21" rx="5" fill="#f3d0ac" />
+      <rect x="52" y="77" width="33" height="21" rx="5" fill="#f3d0ac" />
+      <circle cx="43" cy="88" r="2.8" fill="#b07850" />
+      <circle cx="57" cy="88" r="2.8" fill="#b07850" />
+      <rect x="8" y="70" width="84" height="35" rx="8" :fill="D" />
+      <rect x="4" y="8" width="92" height="64" rx="10" fill="#d4f0fc" />
+      <path d="M4 20Q27 14 50 20T96 20V62Q96 72 86 72H14Q4 72 4 62Z" fill="#8fd4f4" />
+      <path d="M4 60Q30 53 54 59T96 58V62Q96 72 86 72H14Q4 72 4 62Z" fill="#f4dca8" />
+      <g fill="none" stroke="#5cb86a" stroke-width="5" stroke-linecap="round">
+        <path d="M18 62C10 52 24 46 17 34" />
+        <path d="M27 62C32 54 22 50 28 42" />
+      </g>
+      <path d="M80 62Q80 48 88 48Q92 54 88 62Z" fill="#f08aa8" />
+      <g>
+        <ellipse cx="50" cy="35" rx="12" ry="8" fill="#f88848" />
+        <path d="M60 35L71 27V43Z" fill="#f88848" />
+        <path d="M50 27.5Q54 35 50 42.5" stroke="#fff" stroke-width="3.4" fill="none" />
+        <circle cx="43" cy="33" r="1.9" fill="#3a2a4a" />
+      </g>
+      <g>
+        <ellipse cx="66" cy="52" rx="8.5" ry="6" fill="#f8d048" />
+        <path d="M59 52L51 46V58Z" fill="#f8d048" />
+        <circle cx="70.5" cy="50.5" r="1.5" fill="#3a2a4a" />
+      </g>
+      <rect x="4" y="8" width="92" height="64" rx="10" :fill="S" />
+      <rect x="2" y="4" width="96" height="9" rx="4.5" fill="#7a9ae0" />
+      <g class="steam" fill="#fff" opacity=".9">
+        <circle cx="38" cy="26" r="3" />
+        <circle cx="34" cy="18" r="2.2" />
+        <circle cx="76" cy="42" r="2.6" />
+        <circle cx="80" cy="33" r="3.2" />
+        <circle cx="78" cy="23" r="2" />
+      </g>
+    </g>
+
+    <!-- 小帳篷：粉紅色三角帳篷，門簾往兩邊開，裡面有抱枕 -->
+    <g v-else-if="art === 'tent'">
+      <ellipse cx="85" cy="164" rx="80" ry="5" fill="#2b1b5e" opacity=".14" />
+      <path d="M78 22L70 4M92 22L100 4" stroke="#c08a5c" stroke-width="6" stroke-linecap="round" />
+      <path
+        d="M85 18L160 160H10Z"
+        fill="#f8b8d8"
+        stroke="#f8b8d8"
+        stroke-width="10"
+        stroke-linejoin="round"
+      />
+      <path d="M85 14L104 50Q85 58 66 50Z" fill="#a080f8" />
+      <g fill="#fff" opacity=".9">
+        <circle cx="50" cy="102" r="4" />
+        <circle cx="34" cy="136" r="4" />
+        <circle cx="120" cy="102" r="4" />
+        <circle cx="136" cy="136" r="4" />
+        <circle cx="62" cy="72" r="3.4" />
+        <circle cx="108" cy="72" r="3.4" />
+      </g>
+      <path d="M85 62Q112 112 124 163H46Q58 112 85 62Z" fill="#6a4a8a" />
+      <ellipse cx="85" cy="155" rx="34" ry="8" fill="#f8d8a0" />
+      <rect
+        x="66"
+        y="132"
+        width="24"
+        height="20"
+        rx="7"
+        fill="#88c8f0"
+        transform="rotate(-10 78 142)"
+      />
+      <rect
+        x="84"
+        y="134"
+        width="22"
+        height="18"
+        rx="7"
+        fill="#f8e06a"
+        transform="rotate(8 95 143)"
+      />
+      <path d="M85 62Q80 118 38 163H52Q62 162 66 150Q84 110 85 62Z" fill="#ffe3f0" />
+      <path d="M85 62Q90 118 132 163H118Q108 162 104 150Q86 110 85 62Z" fill="#ffe3f0" />
+      <circle cx="65" cy="138" r="4" fill="#f8c830" />
+      <circle cx="105" cy="138" r="4" fill="#f8c830" />
+      <path d="M85 18L160 160H10Z" :fill="S" />
+      <path d="M85 18L160 160H10Z" :fill="D" opacity=".6" />
+      <g class="steam" fill="#f8e06a">
+        <path d="M30 40l3 7 7 .6-5.4 4.6 1.7 7-6.3-3.8-6.3 3.8 1.7-7-5.4-4.6 7-.6Z" />
+        <path d="M140 34l3 7 7 .6-5.4 4.6 1.7 7-6.3-3.8-6.3 3.8 1.7-7-5.4-4.6 7-.6Z" />
+      </g>
+    </g>
+
+    <!-- 搖搖馬：寵物騎上去會前後搖 -->
+    <g v-else-if="art === 'horse'">
+      <ellipse cx="75" cy="126" rx="60" ry="4" fill="#2b1b5e" opacity=".14" />
+      <g class="rock">
+        <path
+          d="M8 104Q75 140 142 104"
+          fill="none"
+          stroke="#c08a5c"
+          stroke-width="9"
+          stroke-linecap="round"
+        />
+        <path
+          d="M48 76L38 112M98 76L108 112"
+          stroke="#e0b078"
+          stroke-width="13"
+          stroke-linecap="round"
+        />
+        <path
+          d="M28 66C8 62 6 84 14 94"
+          fill="none"
+          stroke="#f08ab0"
+          stroke-width="10"
+          stroke-linecap="round"
+        />
+        <ellipse cx="70" cy="68" rx="46" ry="22" fill="#f4cc98" />
+        <path
+          d="M88 66C94 50 96 34 104 24C112 14 130 14 134 26L144 40C148 50 138 56 128 50L122 48C120 62 114 74 104 80Z"
+          fill="#f4cc98"
+        />
+        <path
+          d="M108 22L110 8L120 16Z"
+          fill="#f4cc98"
+          stroke="#f4cc98"
+          stroke-width="4"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M108 18C96 24 90 38 86 54C94 58 102 50 104 42C110 38 114 28 112 20Z"
+          fill="#f08ab0"
+        />
+        <circle cx="124" cy="31" r="3.4" fill="#3a2a4a" />
+        <circle cx="125.2" cy="29.8" r="1.2" fill="#fff" />
+        <ellipse cx="130" cy="43" rx="4" ry="2.6" fill="#f8a090" opacity=".8" />
+        <path d="M42 50Q66 38 90 50L86 66Q66 74 46 66Z" fill="#9a78f0" />
+        <path
+          d="M42 50Q66 38 90 50"
+          fill="none"
+          stroke="#f8d048"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path d="M96 50L108 44" stroke="#c08a5c" stroke-width="6" stroke-linecap="round" />
+        <ellipse cx="70" cy="68" rx="46" ry="22" :fill="D" />
+      </g>
+    </g>
+
+    <!-- 烤箱：窗戶裡有麵包，烤的時候冒熱氣 -->
+    <g v-else-if="art === 'oven'">
+      <ellipse cx="47.5" cy="116" rx="43" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="12" y="104" width="12" height="12" rx="4" fill="#c86a5c" />
+      <rect x="71" y="104" width="12" height="12" rx="4" fill="#c86a5c" />
+      <rect x="4" y="14" width="87" height="96" rx="11" fill="#f2907c" />
+      <rect x="1" y="10" width="93" height="11" rx="5.5" fill="#fffaf4" />
+      <rect x="10" y="25" width="75" height="15" rx="7" fill="#fff0e4" />
+      <circle cx="21" cy="32.5" r="4.6" fill="#88b8f0" />
+      <circle cx="35" cy="32.5" r="4.6" fill="#f8c860" />
+      <circle cx="74" cy="32.5" r="4.6" fill="#8fd47a" />
+      <rect x="45" y="28.5" width="19" height="8" rx="3" fill="#5a4a6a" />
+      <path d="M50 32.500H59" stroke="#8ff0c0" stroke-width="2" stroke-linecap="round" />
+      <rect x="10" y="46" width="75" height="57" rx="9" fill="#f8b0a0" />
+      <rect x="18" y="58" width="59" height="38" rx="7" fill="#5a3a50" />
+      <rect x="18" y="58" width="59" height="38" rx="7" fill="#f8a040" opacity=".3" />
+      <path d="M22 88H73" stroke="#c8b8c8" stroke-width="2.6" />
+      <path d="M28 87V80Q28 70 38 70Q42 66 47.5 70Q53 66 57 70Q67 70 67 80V87Z" fill="#f0b868" />
+      <path
+        d="M39 74L36 81M49 73L46 81M59 74L56 81"
+        stroke="#d08a40"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
+      <rect x="20" y="50" width="55" height="5" rx="2.5" fill="#fffaf4" />
+      <rect x="4" y="14" width="87" height="96" rx="11" :fill="S" />
+      <rect x="4" y="14" width="87" height="96" rx="11" :fill="D" />
+      <g class="steam" fill="#fff">
+        <circle cx="34" cy="2" r="7" />
+        <circle cx="48" cy="-6" r="9" />
+        <circle cx="62" cy="1" r="7" />
+      </g>
+    </g>
   </svg>
 </template>
 
@@ -670,6 +919,21 @@ const view = computed(() => VIEW[props.art])
 }
 .active .gleam {
   animation: write 0.5s ease-in-out infinite alternate;
+}
+/* 搖搖馬前後搖；寵物跟著一起搖（PetRoomScene） */
+.rock {
+  transform-origin: 50% 100%;
+}
+.active .rock {
+  animation: rock 1.2s ease-in-out infinite alternate;
+}
+@keyframes rock {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
 }
 .active .pen {
   animation: write 0.35s ease-in-out infinite alternate;

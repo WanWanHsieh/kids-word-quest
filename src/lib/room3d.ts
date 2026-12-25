@@ -50,6 +50,12 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   fridge: 0.75,
   sink: 0.75,
   dining: 1,
+  tv: 0.65,
+  piano: 0.85,
+  fishtank: 0.65,
+  tent: 1.55,
+  horse: 0.65,
+  oven: 0.8,
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
@@ -231,6 +237,7 @@ const SEAT: Partial<Record<FurnitureArtId, { x: number; y: number; z: number }>>
   sofa: { x: 0, y: 0.6, z: 0.24 },
   chair: { x: 0, y: 0.55, z: 0.2 },
   rug: { x: 0, y: 0.05, z: 0.1 },
+  horse: { x: -0.12, y: 0.66, z: 0.04 },
 }
 /** 站旁邊的預設站哪邊（-1 左、1 右） */
 const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
@@ -240,7 +247,16 @@ const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
 }
 
 /** 站斜前方，不站旁邊：比較高，站旁邊會被它的門或隔壁的家具擋住 */
-const IN_FRONT = new Set<FurnitureArtId>(['wardrobe', 'mirror', 'fridge', 'sink'])
+const IN_FRONT = new Set<FurnitureArtId>([
+  'wardrobe',
+  'mirror',
+  'fridge',
+  'sink',
+  'tv',
+  'piano',
+  'oven',
+  'tent',
+])
 
 export interface PlaySpot {
   /** 先走到地板上的這裡 */

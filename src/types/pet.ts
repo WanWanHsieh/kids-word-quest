@@ -49,9 +49,16 @@ export type OutfitShape =
   | 'astronaut'
   | 'bearpack'
   | 'rainbow'
+  | 'pajama'
+  | 'jersey'
+  | 'melon'
+  | 'wizard'
+  | 'bee'
+  | 'medal'
 
 /** 手繪帽子的代號（components/pet/HatArt.vue 依這個畫） */
-export type HatArtId = 'santa' | 'antlers'
+export type HatArtId =
+  'santa' | 'antlers' | 'chef' | 'party' | 'wizard' | 'tiara' | 'headphones' | 'helmet'
 
 interface ItemBase {
   /** 全清單唯一，存進進度 */
@@ -100,6 +107,12 @@ export type FurnitureArtId =
   | 'fridge'
   | 'sink'
   | 'dining'
+  | 'tv'
+  | 'piano'
+  | 'fishtank'
+  | 'tent'
+  | 'horse'
+  | 'oven'
 
 /** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
 export type FurniturePlace = 'wall' | 'floor' | 'rug'
