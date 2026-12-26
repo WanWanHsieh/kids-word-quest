@@ -11,6 +11,7 @@ import { tep04Zh } from './tep04.zh'
 import tep05 from './tep05'
 import { tep05Zh } from './tep05.zh'
 import tep06 from './tep06'
+import { tep06Zh } from './tep06.zh'
 
 const tinyBook = (id: string): Book => ({
   id,
@@ -66,6 +67,7 @@ describe('例句翻譯', () => {
     { book: tep03, table: tep03Zh },
     { book: tep04, table: tep04Zh },
     { book: tep05, table: tep05Zh },
+    { book: tep06, table: tep06Zh },
   ])('$book.title 每一句都有中文，也沒有對不到例句的翻譯', ({ book, table }) => {
     const words = book.units.flatMap((u) => u.words)
     expect(words.filter((x) => !x.exZh).map((x) => x.ex)).toEqual([])
