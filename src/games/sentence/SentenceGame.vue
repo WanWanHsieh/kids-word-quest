@@ -25,9 +25,31 @@ const used = ref<Set<number>>(new Set())
 const wrong = ref(0)
 const shakeId = ref(-1)
 const done = ref(false)
-/** 排好後加上中文會超出畫面：收起啵啵、縮小間距，不用捲動就看得到「下一句」 */
+/** 整個畫面放不下：先縮小間距，還是放不下才收起啵啵。字卡和「下一句」不用捲動、也不會被擋住 */
 const tight = ref(false)
+const noBuddy = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
+/** 先照寬鬆的排，放不下才收緊；換句、排好、轉方向都要重量一次 */
+let fitting = 0
+async function fit(): Promise<void> {
+  const mine = ++fitting
+  const over = async (): Promise<boolean> => {
+    await nextTick()
+    const el = rootEl.value
+    return !!el && el.scrollHeight > el.clientHeight
+  }
+  tight.value = false
+  noBuddy.value = false
+  const loose = await over()
+  // 量到一半又要重量：交給後面那一次
+  if (!loose || mine !== fitting) return
+  tight.value = true
+  const still = await over()
+  if (mine === fitting) noBuddy.value = still
+}
+let resize: ResizeObserver | undefined
+/** 字型晚到，字會變寬、換行，要重量 */
+const onFonts = (): void => void fit()
 const entering = ref(true)
 const intro = ref(true)
 const mood = ref<'idle' | 'jump' | 'dance'>('idle')
@@ -62,7 +84,7 @@ function startRound(): void {
   used.value = new Set()
   wrong.value = 0
   done.value = false
-  tight.value = false
+  void fit()
   entering.value = true
   later(() => (entering.value = false), 900)
   mood.value = 'jump'
@@ -104,11 +126,8 @@ function complete(): void {
   mood.value = 'dance'
   // 排好就念整句，讓小孩跟著念；念完自己按下一句，不催
   say()
-  void nextTick(() => {
-    const el = rootEl.value
-    tight.value = !!el && el.scrollHeight > el.clientHeight
-    nextBtn.value?.focus({ preventScroll: true })
-  })
+  void fit()
+  void nextTick(() => nextBtn.value?.focus({ preventScroll: true }))
 }
 
 function next(): void {
@@ -136,6 +155,11 @@ onMounted(() => {
     emit('finish', { total: 0, mistakes: [] })
     return
   }
+  if (rootEl.value && typeof ResizeObserver !== 'undefined') {
+    resize = new ResizeObserver(() => void fit())
+    resize.observe(rootEl.value)
+  }
+  document.fonts?.addEventListener?.('loadingdone', onFonts)
   sfx.win()
   later(() => {
     intro.value = false
@@ -144,13 +168,19 @@ onMounted(() => {
   }, 1500)
 })
 onBeforeUnmount(() => {
+  resize?.disconnect()
+  document.fonts?.removeEventListener?.('loadingdone', onFonts)
   timers.forEach((t) => clearTimeout(t))
   speech.stop()
 })
 </script>
 
 <template>
-  <section ref="rootEl" class="screen sentence bg-lav" :class="{ long: isLong, tight }">
+  <section
+    ref="rootEl"
+    class="screen sentence bg-lav"
+    :class="{ long: isLong, tight, 'no-buddy': noBuddy }"
+  >
     <div class="game-head col">
       <div class="violet-bar">
         <button class="round-btn" aria-label="回地圖" @click="exit">←</button>
@@ -417,6 +447,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   align-content: flex-start;
   gap: 14px 12px;
+  /* 不能被壓扁，不然字卡會跑到啵啵的對話框底下 */
+  flex: none;
   min-height: 100px;
   padding: 26px 16px 0;
 }
@@ -466,7 +498,8 @@ onBeforeUnmount(() => {
 
 .dlg-wrap {
   margin-top: auto;
-  padding: 56px 20px 26px;
+  /* 上面留給啵啵站的高度，才不會蓋到字卡 */
+  padding: 92px 20px 26px;
 }
 .sentence .dlg-bobo {
   width: 72px;
@@ -486,7 +519,7 @@ onBeforeUnmount(() => {
     padding-top: 20px;
   }
   .dlg-wrap {
-    padding: 46px 20px 18px;
+    padding: 88px 20px 18px;
   }
 }
 /* 小手機：啵啵的話收起來，圖和喇叭縮小，字卡才放得下 */
@@ -569,11 +602,21 @@ onBeforeUnmount(() => {
     font-size: 26px;
   }
 }
-/* 排好後放不下：先收啵啵的話；小手機再收進度、縮小間距 */
-.tight .dlg-wrap {
+/* 放不下：先縮小間距（小手機再收進度），不夠才收啵啵 */
+.no-buddy .dlg-wrap {
   display: none;
 }
-@container (max-height: 800px) {
+@container (max-height: 800px) or (max-width: 500px) {
+  .tight .pic2 {
+    --pic-size: 52px;
+    width: 84px;
+    height: 84px;
+  }
+  .tight .listen {
+    width: 72px;
+    height: 72px;
+    font-size: 36px;
+  }
   .tight .line {
     gap: 16px 8px;
     padding-top: 24px;
