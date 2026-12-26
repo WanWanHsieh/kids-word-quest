@@ -1,5 +1,6 @@
 import type { Book } from '@/types/content'
-import { art, day, emoji, PLURAL, w } from './helpers'
+import { art, day, emoji, PLURAL, w, withSentenceZh } from './helpers'
+import { tep06Zh } from './tep06.zh'
 
 /*
  * TEP/TEPI 06 單字書（100 字，Day 1～21，書上沒有 Day 11）。
@@ -494,4 +495,6 @@ const tep06: Book = {
   ],
 }
 
-export default tep06
+const book: Book = { ...tep06, units: withSentenceZh(tep06.units, tep06Zh) }
+
+export default book
