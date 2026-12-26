@@ -4,13 +4,13 @@ import { useRouter } from 'vue-router'
 import type { FurnitureItem, RoomDef, ShopItem } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
-import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES, ROOMS } from '@/data/petRoom'
+import { GIFT_ITEM_ID, getItem, getPet, PET_LINES, PET_NAMES } from '@/data/petRoom'
 import { previewLook, type Spot } from '@/lib/petRoom'
 import { useProgressStore } from '@/stores/progress'
 import { getBooks } from '@/data/books'
 import { useSpeech } from '@/composables/useSpeech'
 import { pickSentence } from '@/lib/petSentence'
-import { petWords } from '@/lib/petWords'
+import { asWord, petWords } from '@/lib/petWords'
 import { buildPetQuiz, buildSentenceQuiz, type PetAsk } from '@/lib/petQuiz'
 import type { Round } from '@/games/listen-pick/rounds'
 import { pendingGift } from '@/lib/gifts'
@@ -21,6 +21,8 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetHatch from '@/components/pet/PetHatch.vue'
 import PetRoomScene from '@/components/pet/PetRoomScene.vue'
 import PetShop from '@/components/pet/PetShop.vue'
+import RoomTabs from '@/components/pet/RoomTabs.vue'
+import InviteCard from '@/components/pet/InviteCard.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
 import PetQuiz from '@/components/pet/PetQuiz.vue'
 
@@ -106,6 +108,16 @@ function acceptGift(): void {
   say()
 }
 
+// ── 邀請參觀：把小屋做成連結傳給朋友（不用家長密碼，2026-12-26 使用者決定）──
+const inviting = ref(false)
+function openInvite(): void {
+  sfx.tap()
+  clearTimeout(timer)
+  speech.stop()
+  hush()
+  inviting.value = true
+}
+
 function back(): void {
   sfx.tap()
   if (router.options.history.state.back) router.back()
@@ -161,16 +173,6 @@ function hush(): void {
   hop.value = false
 }
 const NAME_MS = 2600
-/** 房間、家具的名字借用單字泡泡來顯示；不是課本單字，不會拿去考 */
-const asWord = (id: string, it: { en: string; name: string; zy: string }, icon = ''): Word => ({
-  id,
-  en: it.en,
-  kk: '',
-  zh: it.name,
-  zy: it.zy,
-  ex: '',
-  pic: { kind: 'emoji', char: icon },
-})
 /** 換房間：寵物跟著過去，念房間的英文 */
 function enter(r: RoomDef): void {
   if (!progress.enterRoom(r.id)) return
@@ -366,6 +368,11 @@ onBeforeUnmount(() => {
         @close="closeQuiz"
       />
       <template v-else>
+        <!-- 寵物說話時先藏起來，不要擋到泡泡 -->
+        <button v-if="!saying && !word" class="invite-btn" type="button" @click="openInvite">
+          <span aria-hidden="true">💌</span
+          ><ZhuyinText text="邀請參觀" zy="ㄧㄠ ㄑㄧㄥˇ ㄘㄢ ㄍㄨㄢ" />
+        </button>
         <button
           v-if="gift"
           class="gift-box"
@@ -391,26 +398,14 @@ onBeforeUnmount(() => {
           <span class="gift-tag"><ZhuyinText text="禮物" zy="ㄌㄧˇ ㄨˋ" /></span>
         </button>
         <div class="bottom">
-          <nav class="rooms" aria-label="房間">
-            <button
-              v-for="r in ROOMS"
-              :key="r.id"
-              class="room"
-              :class="{ on: look.room === r.id }"
-              type="button"
-              :aria-pressed="look.room === r.id"
-              @click="enter(r)"
-            >
-              <span class="ri" aria-hidden="true">{{ r.icon }}</span>
-              <ZhuyinText :text="r.name" :zy="r.zy" />
-            </button>
-          </nav>
+          <RoomTabs :room="look.room" @enter="enter" />
           <button class="btn btn-primary shop-btn" type="button" @click="openShop">
             <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
           </button>
         </div>
       </template>
     </div>
+    <InviteCard v-if="pet && kind && inviting" :pet="pet" :kind="kind" @close="inviting = false" />
     <GiftCard v-if="gift && giftOpen" :gift="gift" @accept="acceptGift" />
   </section>
 </template>
@@ -457,6 +452,23 @@ onBeforeUnmount(() => {
 .scene {
   flex: 1;
   min-height: 200px;
+}
+.invite-btn {
+  position: absolute;
+  top: 36px;
+  left: 28px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 3px solid var(--surface-hi);
+  box-shadow: 0 0 0 3px var(--dialog-border);
+  color: var(--text);
+  font-size: 18px;
 }
 .gift-box {
   position: absolute;
@@ -548,36 +560,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-.rooms {
-  flex: 1;
-  max-width: 300px;
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
-}
-.room {
-  flex: 1;
-  min-width: 0;
-  height: 68px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 21px;
-  font-size: 16px;
-  line-height: 1.2;
-}
-.ri {
-  font-size: 24px;
-  line-height: 1.1;
-}
-.room.on {
-  background: var(--sun);
-  box-shadow: inset 0 0 0 3px var(--surface-hi);
 }
 @keyframes drawer-up {
   from {

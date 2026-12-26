@@ -31,6 +31,8 @@ const props = defineProps<{
   dancing: boolean
   /** 真的擺出來的家具 id；試擺中還沒買的不能拖 */
   movable: readonly string[]
+  /** 參觀別人的小屋：家具只能點，不能搬 */
+  visiting?: boolean
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -210,6 +212,12 @@ function onUp(e: PointerEvent, cancelled = false): void {
 }
 
 // ── 點家具的反應 ──
+/** 參觀時不能拿起來，點一下照樣有反應、念英文 */
+function onFurnClick(item: FurnitureItem): void {
+  if (!props.visiting) return
+  poke(item)
+  emit('name', item)
+}
 const lampOff = ref(false)
 /** 剛被點的家具（播一次小動畫） */
 const poked = ref<string | null>(null)
@@ -543,10 +551,11 @@ onBeforeUnmount(() => {
             [`art-${f.item.art}`]: true,
             'in-use': busyAt?.id === f.item.id,
             rug: f.item.place === 'rug',
+            fixed: visiting,
             fresh: !appeared.has(f.item.id),
           }"
           role="img"
-          :aria-label="`${f.item.name}，可以拖`"
+          :aria-label="visiting ? f.item.name : `${f.item.name}，可以拖`"
           :style="{
             left: `${f.x}%`,
             top: `${f.y}%`,
@@ -555,6 +564,7 @@ onBeforeUnmount(() => {
             zIndex: drag?.id === f.item.id ? 5000 : depth(f.y, f.item.place),
           }"
           @pointerdown="onDown($event, f)"
+          @click="onFurnClick(f.item)"
           @pointermove="onMove"
           @pointerup="onUp"
           @pointercancel="onUp($event, true)"
@@ -681,6 +691,10 @@ onBeforeUnmount(() => {
 .wall {
   position: absolute;
   inset: 0 0 auto 0;
+}
+.furn.fixed {
+  touch-action: auto;
+  cursor: pointer;
 }
 .floor {
   position: absolute;

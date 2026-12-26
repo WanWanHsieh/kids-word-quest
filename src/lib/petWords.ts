@@ -25,3 +25,18 @@ export function petWords(
   }
   return [...shuffle(first, rng), ...shuffle(rest, rng)]
 }
+
+/** 房間、家具的名字借用單字泡泡來顯示；不是課本單字，不會拿去考 */
+export const asWord = (
+  id: string,
+  it: { en: string; name: string; zy: string },
+  icon = '',
+): Word => ({
+  id,
+  en: it.en,
+  kk: '',
+  zh: it.name,
+  zy: it.zy,
+  ex: '',
+  pic: { kind: 'emoji', char: icon },
+})

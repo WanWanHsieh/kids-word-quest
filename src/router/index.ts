@@ -57,6 +57,13 @@ const router = createRouter({
       name: 'pet',
       component: () => import('@/views/PetRoomView.vue'),
     },
+    {
+      // 參觀朋友的小屋：小屋的布置就寫在網址裡（lib/visit.ts）
+      path: '/visit/:code',
+      name: 'visit',
+      component: () => import('@/views/VisitView.vue'),
+      props: true,
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
