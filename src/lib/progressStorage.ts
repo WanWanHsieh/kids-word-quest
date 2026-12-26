@@ -1,9 +1,10 @@
+import { GIFT_NOTES, GIFT_SENDERS } from '@/data/gifts'
 import { getItem } from '@/data/petRoom'
 import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 9
+export const VERSION = 10
 
 export interface UnitRecord {
   stars: number
@@ -57,6 +58,15 @@ export interface PetState extends RoomContent {
   away: Partial<Record<RoomId, RoomContent>>
 }
 
+/** 家長送的、還沒拆的禮物。同一樣東西只會有一份，所以用 itemId 認 */
+export interface Parcel {
+  itemId: string
+  /** 卡片文字：GIFT_NOTES 的 id */
+  note: string
+  /** 誰送的：GIFT_SENDERS 的 id；null 是不寫 */
+  from: string | null
+}
+
 export interface ProgressData {
   version: typeof VERSION
   /** books[bookId][unitId] */
@@ -75,6 +85,8 @@ export interface ProgressData {
   gifts: string[]
   /** 拿過的閃亮貼紙：shiny[bookId] 是單字 id，拿到就不收回（v8 起，2026-12-25） */
   shiny: Record<string, string[]>
+  /** 家長送的、還沒拆的禮物，先送的先拆（v10 起，2026-12-26） */
+  parcels: Parcel[]
 }
 
 export function emptyProgress(): ProgressData {
@@ -89,6 +101,7 @@ export function emptyProgress(): ProgressData {
     schedule: {},
     gifts: [],
     shiny: {},
+    parcels: [],
   }
 }
 
@@ -197,7 +210,24 @@ export function migrate(raw: unknown): ProgressData {
       if (bookId !== '__proto__') data.shiny[bookId] = strings(ids)
     }
   }
+  data.parcels = migrateParcels(raw.parcels)
   return data
+}
+
+/** 商品不在了的丟掉；卡片文字認不得就用預設的 */
+function migrateParcels(raw: unknown): Parcel[] {
+  if (!Array.isArray(raw)) return []
+  const out: Parcel[] = []
+  for (const p of raw) {
+    if (!isRecord(p) || typeof p.itemId !== 'string' || !getItem(p.itemId)) continue
+    if (out.some((x) => x.itemId === p.itemId)) continue
+    out.push({
+      itemId: p.itemId,
+      note: (GIFT_NOTES.find((n) => n.id === p.note) ?? GIFT_NOTES[0]!).id,
+      from: GIFT_SENDERS.find((s) => s.id === p.from)?.id ?? null,
+    })
+  }
+  return out
 }
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/

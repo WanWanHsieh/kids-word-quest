@@ -28,3 +28,18 @@ export const GIFTS: readonly Gift[] = [
     sign: { text: '聖誕老公公送的', zy: 'ㄕㄥˋ ㄉㄢˋ ㄌㄠˇ ㄍㄨㄥ ˙ㄍㄨㄥ ㄙㄨㄥˋ ˙ㄉㄜ' },
   },
 ]
+
+/** 家長模式「送禮物」的卡片文字（2026-12-26）。id 會存進進度，不要改；第一個是預設 */
+export const GIFT_NOTES: readonly (DialogLine & { id: string })[] = [
+  { id: 'great', text: '你好棒！', zy: 'ㄋㄧˇ ㄏㄠˇ ㄅㄤˋ' },
+  { id: 'birthday', text: '生日快樂！', zy: 'ㄕㄥ ㄖˋ ㄎㄨㄞˋ ㄌㄜˋ' },
+  { id: 'new-year', text: '新年快樂！', zy: 'ㄒㄧㄣ ㄋㄧㄢˊ ㄎㄨㄞˋ ㄌㄜˋ' },
+  { id: 'gift', text: '送你禮物', zy: 'ㄙㄨㄥˋ ㄋㄧˇ ㄌㄧˇ ㄨˋ' },
+]
+
+/** 誰送的；不寫的話存 null。卡片上會接「送的」 */
+export const GIFT_SENDERS: readonly (DialogLine & { id: string })[] = [
+  { id: 'mom', text: '媽媽', zy: 'ㄇㄚ ˙ㄇㄚ' },
+  { id: 'dad', text: '爸爸', zy: 'ㄅㄚˋ ˙ㄅㄚ' },
+  { id: 'parents', text: '爸爸媽媽', zy: 'ㄅㄚˋ ˙ㄅㄚ ㄇㄚ ˙ㄇㄚ' },
+]
