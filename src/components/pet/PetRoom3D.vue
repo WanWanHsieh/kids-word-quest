@@ -49,6 +49,8 @@ const props = defineProps<{
   sentence: boolean
   dancing: boolean
   movable: readonly string[]
+  /** 參觀別人的小屋：家具只能點，不能搬 */
+  visiting?: boolean
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -672,7 +674,8 @@ function onDown(e: PointerEvent): void {
   const p = local(e)
   const hit = scene.pick(p.x, p.y)
   const f = hit.kind === 'furniture' ? find(hit.id) : undefined
-  if (f && props.movable.includes(f.item.id)) start(e, 'furniture', f.item.id, f.at, f.item)
+  if (f && (props.visiting || props.movable.includes(f.item.id)))
+    start(e, 'furniture', f.item.id, f.at, f.item)
   else start(e, 'pan')
 }
 function onPetDown(e: PointerEvent): void {
@@ -687,6 +690,8 @@ function onMove(e: PointerEvent): void {
   if (!drag.moved) {
     if (Math.hypot(p.x - drag.sx, p.y - drag.sy) < SLOP) return
     drag.moved = true
+    // 參觀時手指從家具上滑過去，就是在捲房間
+    if (drag.kind === 'furniture' && props.visiting) drag.kind = 'pan'
     if (drag.kind === 'furniture') {
       sfx.tap()
       keepSpots()
@@ -945,7 +950,7 @@ onBeforeUnmount(() => {
 
 const label = computed(() => {
   const names = placed.value.map((p) => p.item.name)
-  return names.length ? `小屋，擺了${names.join('、')}，可以拖` : '小屋'
+  return names.length ? `小屋，擺了${names.join('、')}${props.visiting ? '' : '，可以拖'}` : '小屋'
 })
 </script>
 
