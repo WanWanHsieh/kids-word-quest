@@ -4,6 +4,7 @@ import type { Book } from '@/types/content'
 import {
   loadProgress,
   saveProgress,
+  type Parcel,
   type ProgressData,
   type UnitRecord,
 } from '@/lib/progressStorage'
@@ -19,7 +20,7 @@ import {
   type BuyResult,
   type Spot,
 } from '@/lib/petRoom'
-import { claimGift } from '@/lib/gifts'
+import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
 import { useParentStore } from './parent'
@@ -166,6 +167,15 @@ export const useProgressStore = defineStore('progress', () => {
     return claimGift(data.value, gift, at)
   }
 
+  /** 家長送禮物；不能送（已經有了、送過了）回傳 false */
+  function sendGift(parcel: Parcel): boolean {
+    return sendParcel(data.value, parcel)
+  }
+
+  function takeBackGift(itemId: string): void {
+    takeBackParcel(data.value, itemId)
+  }
+
   /** 小屋換到另一間；已經在那間回傳 false */
   function enterRoom(to: RoomId): boolean {
     return goRoom(data.value, to)
@@ -200,6 +210,8 @@ export const useProgressStore = defineStore('progress', () => {
     hatch,
     toggleItem,
     acceptGift,
+    sendGift,
+    takeBackGift,
     enterRoom,
     placeFurniture,
     toggleMuted,
