@@ -110,7 +110,7 @@ function leave(): void {
           @click="pick(it)"
         >
           <span class="art"><ItemArt class="ico" :item="it" /></span>
-          <span class="name" :class="{ long: it.name.length > 3 }"
+          <span class="name" :class="{ long: it.name.length > 3, longer: it.name.length > 4 }"
             ><ZhuyinText :text="it.name" :zy="it.zy"
           /></span>
           <span v-if="state(it) === 'owned'" class="tag"
@@ -289,6 +289,9 @@ function leave(): void {
 }
 .name.long {
   font-size: 13px;
+}
+.name.longer {
+  font-size: 10.5px;
 }
 .tag {
   padding: 0 10px;

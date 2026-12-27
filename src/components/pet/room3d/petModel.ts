@@ -1,7 +1,7 @@
 import { CylinderGeometry, Group, Mesh, type MeshLambertMaterial, type Object3D } from 'three'
 import type { HatItem, OutfitItem, PetKind } from '@/types/pet'
 import { PetKit, px, py, S } from './petBody'
-import { COVERS, HATS, iconHat } from './petHats'
+import { COVERS, COVERS_BACK, HATS, iconHat } from './petHats'
 import { OUTFITS, sleeveOf } from './petWear'
 
 /** 立體寵物。原點在兩腳中間的地上，臉朝 z 正向 */
@@ -28,7 +28,7 @@ export class PetModel {
     k.skin(pet.body)
     k.patch(pet.belly, 80, 122, 32, 19, 0.6)
     for (const s of [-1, 1]) k.patch(pet.cheek, 80 + s * 40, 104, 10, 6, 0.8)
-    this.ears(pet, !!hat && COVERS.has(hat.id))
+    this.ears(pet, !!hat && COVERS.has(hat.id), !!hat && COVERS_BACK.has(hat.id))
     if (pet.ears === 'cat') {
       k.stroke(INK, 3.2, 72, 100, 76, 106, 80, 100)
       k.stroke(INK, 3.2, 80, 100, 84, 106, 88, 100)
@@ -120,7 +120,7 @@ export class PetModel {
     return m
   }
 
-  private ears(pet: PetKind, covered: boolean): void {
+  private ears(pet: PetKind, covered: boolean, low: boolean): void {
     const k = this.kit
     if (pet.ears === 'cat') {
       for (const s of [-1, 1]) {
@@ -145,7 +145,7 @@ export class PetModel {
       k.shape(spike(0.12, 0.26), c, [-0.2, 1.12, 0], undefined, [0, 0, 0.35])
       if (!covered) k.shape(spike(0.14, 0.32), c, [0.02, 1.24, 0])
       k.shape(spike(0.12, 0.26), c, [0.24, 1.11, 0], undefined, [0, 0, -0.4])
-      k.shape(spike(0.13, 0.26), c, [0, 0.98, -0.34], undefined, [-0.95, 0, 0])
+      if (!low) k.shape(spike(0.13, 0.26), c, [0, 0.98, -0.34], undefined, [-0.95, 0, 0])
       k.shape(spike(0.12, 0.24), c, [0, 0.68, -0.48], undefined, [-1.4, 0, 0])
     }
   }

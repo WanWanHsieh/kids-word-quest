@@ -49,7 +49,7 @@ function pickTab(c: ItemCategory): void {
       @click="emit('pick', it, $event)"
     >
       <span class="art"><ItemArt class="ico" :item="it" /></span>
-      <span class="name" :class="{ long: it.name.length > 3 }"
+      <span class="name" :class="{ long: it.name.length > 3, longer: it.name.length > 4 }"
         ><ZhuyinText :text="it.name" :zy="it.zy"
       /></span>
       <slot :it="it" />
@@ -117,11 +117,14 @@ function pickTab(c: ItemCategory): void {
   height: 46px;
 }
 .name {
-  font-size: 18px;
+  font-size: min(18px, 4.6cqw);
 }
 /* 四個字以上（加注音）縮小一點，才不會跟隔壁疊在一起 */
 .name.long {
-  font-size: 13px;
+  font-size: min(13px, 3.3cqw);
+}
+.name.longer {
+  font-size: min(10.5px, 2.7cqw);
 }
 .empty {
   flex: 1;
