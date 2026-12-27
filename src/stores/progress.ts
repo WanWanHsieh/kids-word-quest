@@ -25,6 +25,7 @@ import {
 } from '@/lib/petRoom'
 import { buyFish, plantSeed, waterPlot } from '@/lib/garden'
 import { claimTask, noteDone, openBox, syncDaily } from '@/lib/daily'
+import { noteDay, noteMisses } from '@/lib/study'
 import { bookDollId, BOSS_STARS, bossCount, bossReady, bossUnits } from '@/lib/boss'
 import { getItem } from '@/data/petRoom'
 import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
@@ -104,9 +105,14 @@ export const useProgressStore = defineStore('progress', () => {
       }
     })
   }
+  /** 做了一件事：算進今日任務，也記下今天練過 */
+  function did(what: 'practice' | 'quiz' | 'play'): void {
+    noteDone(today(), what)
+    noteDay(data.value)
+  }
   /** 寵物考考你答對一題 */
   function noteQuiz(): void {
-    noteDone(today(), 'quiz')
+    did('quiz')
   }
   /** 拿任務的星星；回傳拿到幾顆 */
   function claimDaily(t: TaskId): number {
@@ -126,7 +132,8 @@ export const useProgressStore = defineStore('progress', () => {
    */
   function completeUnit(bookId: string, unitId: string, mistakes: readonly string[]): number {
     // 先出今天的任務，再改紀錄（不然會拿改過的紀錄決定出什麼）
-    noteDone(today(), 'play')
+    did('play')
+    noteMisses(data.value, bookId, mistakes)
     const book = (data.value.books[bookId] ??= {})
     const prev = book[unitId]
     const gained = clearReward(prev?.stars)
@@ -151,7 +158,8 @@ export const useProgressStore = defineStore('progress', () => {
     practiced: readonly string[],
     missed: readonly string[],
   ): ReviewOutcome {
-    noteDone(today(), 'practice')
+    did('practice')
+    noteMisses(data.value, bookId, missed)
     const out = applyReview(
       (data.value.books[bookId] ??= {}),
       practiced,
@@ -171,7 +179,8 @@ export const useProgressStore = defineStore('progress', () => {
   function completeChallenge(bookId: string, unitId: string, missed: readonly string[]): number {
     const rec = data.value.books[bookId]?.[unitId]
     if (!rec || rec.stars <= 0) return 0
-    noteDone(today(), 'practice')
+    did('practice')
+    noteMisses(data.value, bookId, missed)
     if (missed.length > 0) {
       rec.mistakes = [...new Set([...rec.mistakes, ...missed])]
       return 0
@@ -194,7 +203,8 @@ export const useProgressStore = defineStore('progress', () => {
     const none = { stars: 0, doll: null }
     const b = getBook(bookId)
     if (!b || !bossReady(b, recordsOf(bookId), n)) return none
-    noteDone(today(), 'play')
+    did('play')
+    noteMisses(data.value, bookId, missed)
     for (const u of bossUnits(b, n)) {
       const rec = data.value.books[bookId]![u.id]!
       const wrong = u.words.filter((w) => missed.includes(w.id)).map((w) => w.id)
