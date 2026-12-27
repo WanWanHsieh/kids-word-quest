@@ -51,6 +51,8 @@ const props = defineProps<{
   movable: readonly string[]
   /** 參觀別人的小屋：家具只能點，不能搬 */
   visiting?: boolean
+  /** 正在播放的家具（電視、音響） */
+  on?: string | null
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -145,7 +147,7 @@ let darkNow = 0
 /** 剛被點的家具，動畫播到幾秒 */
 const poked = new Map<string, number>()
 const playing = (id: string): boolean =>
-  !reduced && (busyAt?.id === id || (poked.get(id) ?? 0) > time)
+  !reduced && (busyAt?.id === id || props.on === id || (poked.get(id) ?? 0) > time)
 function poke(item: FurnitureItem): void {
   if (item.art === 'lamp') {
     lampOff.value = !lampOff.value
@@ -414,7 +416,8 @@ function movePet(dt: number): boolean {
   if (held.value || props.word || props.saying || props.asking) {
     if (!path.length && !busy.value) heading = 0
   }
-  if (props.dancing && !reduced) {
+  // 音響放歌會跳很久：偶爾才轉一圈
+  if (props.dancing && !reduced && (!props.on || time % 6 < 1.26)) {
     pet.yaw += dt * 5
     heading = 0
   } else {
@@ -786,8 +789,9 @@ function onUp(e: PointerEvent): void {
     if (cancelled || !f) return
     poke(f.item)
     const act = actionFor(f.item)
-    if (props.asking || props.dancing) return
-    if (act !== 'hop' && busyAt?.id !== d.id) {
+    if (props.asking) return
+    // 正在跳舞就不走過去；還是要說點了什麼，才能再點一次音響關掉
+    if (!props.dancing && act !== 'hop' && busyAt?.id !== d.id) {
       use(f)
       keepGoing = true
     }
@@ -877,7 +881,7 @@ watch(shell, (id) => {
   scene?.setRoom(id)
   wake()
 })
-watch(dark, wake)
+watch([dark, () => props.on], wake)
 watch(
   () => props.hop,
   (on) => {

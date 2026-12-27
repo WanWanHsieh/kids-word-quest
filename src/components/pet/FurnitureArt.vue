@@ -53,6 +53,7 @@ const VIEW: Record<FurnitureArtId, string> = {
   towels: '0 0 120 100',
   cabinet: '0 0 110 120',
   washer: '0 0 100 130',
+  stereo: '0 0 130 110',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [
@@ -69,6 +70,13 @@ const BULBS = [
   [47, 170, '#c8a8f8'],
   [84, 170, '#ff8fa8'],
   [104, 160, '#ffe066'],
+] as const
+/** 音響飄出來的音符：位置、顏色 */
+const NOTES = [
+  [20, 0, '#ff7fb0'],
+  [48, 18, '#ffb82e'],
+  [78, 6, '#4fc4bb'],
+  [108, 0, '#8f6fe0'],
 ] as const
 const view = computed(() => VIEW[props.art])
 </script>
@@ -1060,6 +1068,42 @@ const view = computed(() => VIEW[props.art])
         <circle cx="74" cy="46" r="5" />
       </g>
     </g>
+
+    <!-- 音響：放歌時喇叭一大一小、音符飄起來 -->
+    <g v-else-if="art === 'stereo'">
+      <ellipse cx="65" cy="106" rx="62" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="44" y="40" width="42" height="7" rx="3" fill="#fffaf4" />
+      <ellipse cx="65" cy="39" rx="17" ry="3.5" fill="#4a4468" />
+      <ellipse cx="65" cy="38" rx="6" ry="1.6" fill="#ff9fc4" />
+      <rect x="38" y="46" width="54" height="56" rx="7" fill="#8fd8d2" />
+      <rect x="44" y="54" width="42" height="19" rx="4" fill="#3f3a5c" />
+      <path d="M49 69V64M65 69V62M81 69V65" stroke="#ffe07a" stroke-width="4" />
+      <path d="M57 69V58M73 69V58" stroke="#ff9fc4" stroke-width="4" />
+      <circle cx="51" cy="86" r="6" fill="#ff8fb8" />
+      <circle cx="66" cy="86" r="4" fill="#ffe07a" />
+      <circle cx="79" cy="86" r="4" fill="#fff" />
+      <g v-for="x in [23, 107]" :key="x">
+        <rect :x="x - 20" y="6" width="40" height="98" rx="10" fill="#b99af0" />
+        <rect :x="x - 16" y="11" width="32" height="88" rx="8" fill="#d9c6fa" />
+        <g class="cone">
+          <circle :cx="x" cy="30" r="10" fill="#fffaf4" />
+          <circle :cx="x" cy="30" r="7.5" fill="#4a4468" />
+          <circle :cx="x" cy="30" r="3" fill="#ff9fc4" />
+        </g>
+        <g class="cone">
+          <circle :cx="x" cy="70" r="15" fill="#fffaf4" />
+          <circle :cx="x" cy="70" r="12" fill="#4a4468" />
+          <circle :cx="x" cy="70" r="5" fill="#ff9fc4" />
+        </g>
+        <rect :x="x - 20" y="6" width="40" height="98" rx="10" :fill="D" />
+      </g>
+      <g class="steam">
+        <g v-for="[x, y, c] in NOTES" :key="c" :transform="`translate(${x} ${y})`" :fill="c">
+          <ellipse rx="5" ry="3.8" />
+          <path d="M3 0V-15L10 -11V-7L5.5 -10V0Z" />
+        </g>
+      </g>
+    </g>
   </svg>
 </template>
 
@@ -1150,6 +1194,19 @@ const view = computed(() => VIEW[props.art])
   }
   to {
     transform: rotate(5deg);
+  }
+}
+/* 音響的喇叭 */
+.cone {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.active .cone {
+  animation: cone 0.24s ease-in-out infinite alternate;
+}
+@keyframes cone {
+  to {
+    transform: scale(1.12);
   }
 }
 /* 洗衣機裡的衣服轉圈、水龍頭的水往下掉 */

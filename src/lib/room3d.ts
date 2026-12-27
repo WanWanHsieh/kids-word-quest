@@ -61,6 +61,7 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   washstand: 0.75,
   shower: 1.2,
   washer: 0.8,
+  stereo: 0.6,
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
