@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Unit } from '@/types/content'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { MapThemeId, Unit } from '@/types/content'
 import { spotAt } from '@/lib/islandLayout'
 import { toFramePx, useFrame } from '@/composables/useFrame'
 import { prefersReducedMotion } from '@/composables/useBurst'
+import { MAP_LOOKS } from '@/lib/mapThemes'
+import { ISLAND_LOOKS } from './islandLooks'
 import { IslandScene, type PadState, type ScreenSpot } from './islandScene'
 
 /*
@@ -11,6 +13,7 @@ import { IslandScene, type PadState, type ScreenSpot } from './islandScene'
  * 只有在動的時候才重畫，停下來就不耗電。點關卡之後要做什麼由 MapView 決定。
  */
 const props = defineProps<{
+  theme: MapThemeId
   units: readonly Unit[]
   states: readonly PadState[]
   crowned: readonly boolean[]
@@ -22,6 +25,15 @@ const props = defineProps<{
   rest: boolean
 }>()
 const emit = defineEmits<{ tap: [i: number, ev: Event]; unsupported: [] }>()
+
+const look = computed(() => MAP_LOOKS[props.theme])
+/** 天空裡的雪花、泡泡、星星：位置固定，每次都一樣 */
+const floats = Array.from({ length: 18 }, (_, k) => ({
+  left: `${(k * 37 + 5) % 97}%`,
+  '--top': `${(k * 23 + 3) % 58}%`,
+  '--size': `${6 + ((k * 5) % 9)}px`,
+  animationDelay: `${-((k * 1.7) % 12)}s`,
+}))
 
 const frame = useFrame()
 const root = ref<HTMLElement | null>(null)
@@ -252,7 +264,7 @@ function onLost(e: Event): void {
 onMounted(() => {
   if (!canvas.value || !root.value) return
   try {
-    scene = new IslandScene(canvas.value)
+    scene = new IslandScene(canvas.value, ISLAND_LOOKS[props.theme])
     syncPads()
   } catch {
     scene?.dispose()
@@ -284,6 +296,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="map3d"
+    :style="{ background: look.sky }"
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"
@@ -291,7 +304,20 @@ onBeforeUnmount(() => {
     @click.capture="onClickCapture"
     @wheel.passive="onWheel"
   >
-    <span v-for="k in 3" :key="k" class="cloud" :class="`c${k}`" aria-hidden="true" />
+    <template v-if="look.float === 'cloud'">
+      <span v-for="k in 3" :key="k" class="cloud" :class="`c${k}`" aria-hidden="true" />
+    </template>
+    <!-- 在島的後面飄，不會擋到數字 -->
+    <template v-else>
+      <i
+        v-for="(f, k) in floats"
+        :key="k"
+        class="float"
+        :class="look.float"
+        :style="f"
+        aria-hidden="true"
+      />
+    </template>
     <canvas ref="canvas" aria-hidden="true" />
     <button
       v-for="(u, i) in units"
@@ -326,7 +352,6 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
-  background: linear-gradient(to bottom, #c8a8f8, #dccbfb 55%, #a6e6f8 100%);
 }
 canvas {
   position: absolute;
@@ -458,6 +483,45 @@ canvas {
   scale: 0.55;
   animation-delay: -29s;
 }
+.float {
+  position: absolute;
+  top: var(--top);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+}
+.float.snow {
+  opacity: 0.9;
+  animation: fall 12s linear infinite;
+}
+.float.bubble {
+  width: calc(var(--size) * 1.8);
+  height: calc(var(--size) * 1.8);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.3);
+  animation: fall 12s linear infinite reverse;
+}
+.float.star {
+  width: calc(var(--size) * 0.45);
+  height: calc(var(--size) * 0.45);
+  background: #fff6c8;
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes fall {
+  from {
+    top: -4%;
+  }
+  to {
+    top: 62%;
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
 @keyframes drift {
   from {
     left: -110px;
@@ -478,6 +542,7 @@ canvas {
 }
 @media (prefers-reduced-motion: reduce) {
   .cloud,
+  .float,
   .node.current::after {
     animation: none;
   }

@@ -17,6 +17,7 @@ import { useParentStore } from '@/stores/parent'
 import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
+import { MAP_LOOKS, themeOf } from '@/lib/mapThemes'
 import { decorations, mapHeight, nodePoint, smoothPath } from '@/lib/mapLayout'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -184,7 +185,10 @@ const roadAll = computed(() => smoothPath(points.value))
 const roadDone = computed(() =>
   smoothPath(points.value.slice(0, Math.max(currentIndex.value + 1, 1))),
 )
-const decos = computed(() => decorations(height.value))
+/** 每本書的地圖主題不一樣 */
+const theme = computed(() => themeOf(book.value))
+const look = computed(() => MAP_LOOKS[theme.value])
+const decos = computed(() => decorations(height.value, look.value.decos))
 
 // 吉祥物位置；剛過關時從上一關走過來
 const walkFrom = Number(route.query.walk)
@@ -478,7 +482,9 @@ async function startUnit(i: number): Promise<void> {
 
     <Map3D
       v-if="use3d"
+      :key="book.id"
       ref="map3d"
+      :theme="theme"
       :units="units"
       :states="states"
       :crowned="crowned"
@@ -503,7 +509,17 @@ async function startUnit(i: number): Promise<void> {
       </button>
       <BoboMascot v-else :mood="walking ? 'walk' : 'idle'" />
     </Map3D>
-    <div v-else ref="scroller" class="scroll">
+    <div
+      v-else
+      ref="scroller"
+      class="scroll"
+      :style="{
+        '--ground': look.ground,
+        '--fade': look.fade,
+        '--road': look.road,
+        '--dash': look.dash,
+      }"
+    >
       <div class="inner" :style="{ height: `${height}px` }">
         <svg class="road" :width="width" :height="height" aria-hidden="true">
           <path :d="roadAll" class="road-edge" />
@@ -526,7 +542,7 @@ async function startUnit(i: number): Promise<void> {
           class="cloud no-motion-hide"
           :style="{ top: `${80 + (k - 1) * 430}px`, animationDelay: `${-k * 5}s` }"
           aria-hidden="true"
-          >☁️</span
+          >{{ look.cloud }}</span
         >
 
         <button
@@ -845,7 +861,7 @@ async function startUnit(i: number): Promise<void> {
   position: relative;
   margin-top: 12px;
   padding-bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 16px);
-  background: #c9e08a;
+  background: var(--ground);
 }
 .inner {
   position: relative;
@@ -853,7 +869,7 @@ async function startUnit(i: number): Promise<void> {
   background:
     radial-gradient(rgba(255, 255, 255, 0.18) 4px, transparent 4.5px) 0 0 / 34px 34px,
     radial-gradient(rgba(255, 255, 255, 0.18) 4px, transparent 4.5px) 17px 17px / 34px 34px,
-    linear-gradient(to top, #c9e08a 0, #dcd0f6 12%, #c8a8f8 58%, #d8c8f8 100%);
+    linear-gradient(to top, var(--ground) 0, var(--fade));
 }
 .road {
   position: absolute;
@@ -869,11 +885,11 @@ async function startUnit(i: number): Promise<void> {
   stroke-width: 40;
 }
 .road-base {
-  stroke: var(--surface);
+  stroke: var(--road);
   stroke-width: 30;
 }
 .road-dash {
-  stroke: var(--line);
+  stroke: var(--dash);
   stroke-width: 5;
   stroke-dasharray: 2 14;
 }

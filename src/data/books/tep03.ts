@@ -10,6 +10,7 @@ const tep03: Book = {
   id: 'tep03',
   title: 'TEP/TEPI 03',
   cover: '📘',
+  map: 'ocean',
   units: [
     day(1, [
       w('his', 'hɪz', '他的', 'ㄊㄚ ˙ㄉㄜ', "It's his toothbrush.", emoji('🙋‍♂️')),

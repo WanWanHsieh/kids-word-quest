@@ -130,10 +130,15 @@ export interface Unit {
   games?: readonly string[]
 }
 
+/** 地圖的主題；每本書可以不一樣 */
+export type MapThemeId = 'meadow' | 'ocean' | 'snow' | 'candy' | 'space'
+
 export interface Book {
   id: string
   title: string
   /** 書的封面 emoji，書架上顯示 */
   cover: string
+  /** 地圖主題；省略＝草原 */
+  map?: MapThemeId
   units: readonly Unit[]
 }
