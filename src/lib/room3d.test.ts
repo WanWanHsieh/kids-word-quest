@@ -18,13 +18,19 @@ import {
   toX,
   toZ,
   boardSpot,
+  playMove,
   playSpot,
+  shotAt,
   WALL_H,
   type Foot,
 } from './room3d'
 
 const all = SHOP.filter((i): i is FurnitureItem => i.category === 'furniture')
 const floor = all.filter((i) => i.place === 'floor')
+/** 全部家具的面積已經比一間房間大，分幾間擺：一間 24 件（實測 28 件以內都排得開） */
+const rooms = Array.from({ length: Math.ceil(floor.length / 24) }, (_, n) =>
+  floor.filter((_, i) => i % Math.ceil(floor.length / 24) === n),
+)
 const footOf = (i: FurnitureItem, x = i.x, y = i.y): Foot => ({
   ...sizeOf(i),
   x: toX(x),
@@ -54,19 +60,19 @@ describe('位置換算', () => {
 })
 
 describe('settle', () => {
-  it('全部家具都擺出來也不會疊在一起、不會超出房間', () => {
-    const placed = settle(floor.map((i) => footOf(i)))
+  it.each(rooms)('一間擺 24 件也不會疊在一起、不會超出房間', (...list) => {
+    const placed = settle(list.map((i) => footOf(i)))
     placed.forEach((a, i) => {
       expect(clampFoot(a)).toEqual(a)
       placed.slice(i + 1).forEach((b) => expect(hit(a, b)).toBe(false))
     })
   })
-  it('全部擠在同一點也排得開', () => {
-    const placed = settle(floor.map((i) => footOf(i, 50, 80)))
+  it.each(rooms)('全部擠在同一點也排得開', (...list) => {
+    const placed = settle(list.map((i) => footOf(i, 50, 80)))
     placed.forEach((a, i) => placed.slice(i + 1).forEach((b) => expect(hit(a, b)).toBe(false)))
   })
-  it('排好的位置存檔再讀出來，不會又移動', () => {
-    const once = settle(floor.map((i) => footOf(i, 50, 80)))
+  it.each(rooms)('排好的位置存檔再讀出來，不會又移動', (...list) => {
+    const once = settle(list.map((i) => footOf(i, 50, 80)))
     const saved = once.map((f) => ({
       ...f,
       x: toX(Math.round(fromX(f.x) * 10) / 10),
@@ -82,6 +88,41 @@ describe('settle', () => {
     const [p, q] = settle([a, { ...a, x: 0.3 }])
     expect(p).toEqual(a)
     expect(hit(p!, q!)).toBe(false)
+  })
+})
+
+describe('會帶著寵物動的家具', () => {
+  it('溜滑梯：從上面溜到下面再跳回來', () => {
+    expect(playMove('slide', 0, 0)).toMatchObject({ x: 0, y: 0 })
+    const end = playMove('slide', 0, 1.9)!
+    expect(end.x).toBeGreaterThan(0.8)
+    expect(end.y).toBeLessThan(-0.5)
+    expect(playMove('slide', 0, 3.2)!.y).toBeCloseTo(0)
+  })
+  it('一開始不會突然跳走，其他家具不會動', () => {
+    for (const art of ['slide', 'swing', 'trampoline'] as const) {
+      const m = playMove(art, 0.5, 0)!
+      expect(Math.hypot(m.x, m.y, m.z)).toBeLessThan(0.001)
+    }
+    expect(playMove('sofa', 1, 1)).toBeNull()
+  })
+  it('彈跳床和鞦韆不會跳進地板、不會飛出房間', () => {
+    for (let t = 0; t < 8; t += 0.1) {
+      for (const art of ['swing', 'trampoline', 'slide'] as const) {
+        const m = playMove(art, t, t)!
+        expect(m.y).toBeGreaterThan(-0.7)
+        expect(m.y).toBeLessThan(1)
+        expect(Math.abs(m.z)).toBeLessThan(0.8)
+      }
+    }
+  })
+  it('投籃：球一圈接一圈，不會突然跳到別的地方', () => {
+    let [x, y, z] = shotAt(0)
+    for (let t = 0.02; t < 4; t += 0.02) {
+      const [a, b, c] = shotAt(t)
+      expect(Math.hypot(a - x, b - y, c - z)).toBeLessThan(0.35)
+      ;[x, y, z] = [a, b, c]
+    }
   })
 })
 
@@ -116,10 +157,12 @@ describe('寵物走路', () => {
 
 describe('playSpot', () => {
   it('每件地板家具寵物都有地方站', () => {
-    const feet = settle(floor.map((i) => footOf(i)))
-    floor.forEach((i, k) => {
-      expect(isFree(playSpot(i.art, feet[k]!, feet).floor, feet)).toBe(true)
-    })
+    for (const list of rooms) {
+      const feet = settle(list.map((i) => footOf(i)))
+      list.forEach((i, k) => {
+        expect(isFree(playSpot(i.art, feet[k]!, feet).floor, feet)).toBe(true)
+      })
+    }
   })
   it('衣櫃、冰箱這種高的：站斜前方，旁邊有別的家具也看得到寵物', () => {
     for (const art of ['wardrobe', 'mirror', 'fridge', 'sink'] as const) {

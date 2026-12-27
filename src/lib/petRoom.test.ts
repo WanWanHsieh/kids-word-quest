@@ -477,6 +477,18 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-washstand').item)).toBe('wash')
     expect(actionFor(furn('furn-shower').item)).toBe('shower')
     expect(actionFor(furn('furn-washer').item)).toBe('laundry')
+    expect(actionFor(furn('furn-slide').item)).toBe('slide')
+    expect(actionFor(furn('furn-swing').item)).toBe('swing')
+    expect(actionFor(furn('furn-trampoline').item)).toBe('bounce')
+    expect(actionFor(furn('furn-fireplace').item)).toBe('warm')
+    expect(actionFor(furn('furn-bunk-bed').item)).toBe('sleep')
+    expect(actionFor(furn('furn-moon-lamp').item)).toBe('nap')
+    expect(actionFor(furn('furn-easel').item)).toBe('paint')
+    expect(actionFor(furn('furn-globe').item)).toBe('globe')
+    expect(actionFor(furn('furn-hoop').item)).toBe('shoot')
+    expect(actionFor(furn('furn-popcorn').item)).toBe('popcorn')
+    expect(actionFor(furn('furn-icecream').item)).toBe('icecream')
+    expect(actionFor(furn('furn-capsule').item)).toBe('cheer')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {

@@ -21,6 +21,7 @@ import { Builder, puck, starGeometry, type Triple } from '@/components/three/bui
 import type { FurnitureArtId } from '@/types/pet'
 import { bossDoll } from './bossDoll'
 import { plot, pond, soil } from './garden'
+import { PLAYGROUND } from './playground'
 
 /*
  * 3D 家具（原創，全部用程式捏出來）：配色照平面版 FurnitureArt.vue，圓角、沒有輪廓線。
@@ -39,10 +40,27 @@ export interface Glow {
 /** 寵物在用、或剛被點時會動的零件 */
 export interface Loose {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial | MeshLambertMaterial>
-  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈；beat：跟著音樂一大一小；
+  /** sway：鞦韆，繞著原點前後盪；dip：彈跳床的床面；flame：火一直跳；turn：斜斜地自轉；shoot：籃球；still：不動（半透明的罩子）；
+   *  door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈；beat：跟著音樂一大一小；
    *  bob：一直輕輕上下飄；swim：一直繞圈游（home 是左右半徑、高度、前後半徑） */
   kind:
-    'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball' | 'drop' | 'spin' | 'beat' | 'bob' | 'swim'
+    | 'steam'
+    | 'pen'
+    | 'cloud'
+    | 'door'
+    | 'lid'
+    | 'ball'
+    | 'drop'
+    | 'spin'
+    | 'beat'
+    | 'bob'
+    | 'swim'
+    | 'sway'
+    | 'dip'
+    | 'flame'
+    | 'turn'
+    | 'shoot'
+    | 'still'
   home: Triple
   phase: number
 }
@@ -147,7 +165,7 @@ export class Kit extends Builder {
 }
 
 /** 往外凸一點點的平面圖形（旗子、星星、山） */
-function slab(points: readonly [number, number][], depth: number): BufferGeometry {
+export function slab(points: readonly [number, number][], depth: number): BufferGeometry {
   const s = new Shape()
   points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)))
   s.closePath()
@@ -175,6 +193,7 @@ const ART: Record<FurnitureArtId, (k: Kit, look: string) => void> = {
   soil,
   plot,
   pond,
+  ...PLAYGROUND,
   'boss-meadow': bossDoll('meadow'),
   'boss-ocean': bossDoll('ocean'),
   'boss-snow': bossDoll('snow'),

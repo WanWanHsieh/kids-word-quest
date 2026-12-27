@@ -15,6 +15,7 @@ import {
   isFree,
   nearestFree,
   boardSpot,
+  playMove,
   playSpot,
   ROOM_D,
   ROOM_W,
@@ -197,6 +198,8 @@ let strollAt = 1.2
 /** 正在家具上做的事；null 是在散步 */
 const busy = ref<PetAction | null>(null)
 let busyAt: { id: string; x: number; z: number } | null = null
+/** 溜滑梯、鞦韆、彈跳床：從哪裡開始動 */
+let ride: { art: FurnitureItem['art']; from: Pose } | null = null
 const held = ref(false)
 /** 抱著寵物時，手指底下那件家具（會放大一點） */
 let target: string | null = null
@@ -229,6 +232,16 @@ const ICON: Record<PetAction, string> = {
   potty: '🧻',
   shower: '🚿',
   laundry: '👕',
+  slide: '💨',
+  swing: '🎵',
+  bounce: '⭐',
+  warm: '🔥',
+  nap: '💤',
+  paint: '🎨',
+  globe: '🌏',
+  shoot: '🏀',
+  popcorn: '🍿',
+  icecream: '🍦',
   hop: '',
 }
 /** 身體要轉向哪裡（弧度）；0 是面對鏡頭 */
@@ -238,7 +251,18 @@ const toward = (dx: number, dz: number): number =>
   Math.max(-1, Math.min(1, Math.atan2(dx, Math.abs(dz))))
 
 /** 在家具上面，不是站旁邊 */
-const SIT = new Set<PetAction>(['sleep', 'sit', 'roll', 'ride', 'bath', 'potty', 'shower'])
+const SIT = new Set<PetAction>([
+  'sleep',
+  'sit',
+  'roll',
+  'ride',
+  'bath',
+  'potty',
+  'shower',
+  'slide',
+  'swing',
+  'bounce',
+])
 /** 搖搖馬現在歪幾度，寵物跟著一起 */
 const rocking = (): number => (reduced ? 0 : Math.sin(time * 2.6) * 0.11)
 function rest(): void {
@@ -313,6 +337,7 @@ function begin(p: Placed): void {
   busy.value = act
   busySince = time
   busyAt = { id: p.item.id, x: p.at.x, z: p.at.z }
+  ride = { art: p.item.art, from: { x: pet.x, y: pet.y, z: pet.z } }
   const l = live.get(p.item.id)
   if (l && p.item.place !== 'rug') l.bounce = 1
   sfx.pop()
@@ -361,7 +386,15 @@ function movePet(dt: number): boolean {
   pet.tilt = 0
   pet.sx = 1
   pet.sy = reduced ? 1 : 1 + Math.sin(time * (busy.value === 'sleep' ? 1.7 : 2.4)) * 0.013
-  if (jump) {
+  const move =
+    busy.value && ride && !reduced && !jump ? playMove(ride.art, time, time - busySince) : null
+  if (move && ride) {
+    pet.x = ride.from.x + move.x
+    pet.y = ride.from.y + move.y
+    pet.z = ride.from.z + move.z
+    heading = move.yaw
+    moving = true
+  } else if (jump) {
     jump.t = Math.min(1, jump.t + dt / JUMP_S)
     const { from, to, t } = jump
     pet.x = from.x + (to.x - from.x) * t
@@ -401,6 +434,9 @@ function movePet(dt: number): boolean {
     moving = true
   } else if (busy.value === 'ride') {
     pet.tilt = rocking()
+    moving = true
+  } else if (busy.value === 'nap') {
+    pet.tilt = Math.sin(time * 1.3) * 0.07
     moving = true
   } else if (busy.value && busy.value !== 'sleep') {
     hopY = Math.abs(Math.sin(time * 3.9)) * 0.05
@@ -454,7 +490,11 @@ function movePet(dt: number): boolean {
       yaw: pet.yaw + (1 - Math.cos(turn * Math.PI)) * Math.PI,
       face: faceNow(),
       step: stride,
-      wave: !reduced && (props.dancing || hopT > 0 || busy.value === 'cheer'),
+      wave:
+        !reduced &&
+        (props.dancing ||
+          hopT > 0 ||
+          ['cheer', 'slide', 'bounce', 'shoot'].includes(busy.value ?? '')),
       x: pet.x + push,
       y: pet.y + hopY + pet.lift,
       grounded: pet.y < 0.1 || held.value,
@@ -464,7 +504,7 @@ function movePet(dt: number): boolean {
   return moving || held.value
 }
 function faceNow(): Face {
-  if (busy.value === 'sleep') return 'sleep'
+  if (busy.value === 'sleep' || busy.value === 'nap') return 'sleep'
   if (busy.value || props.dancing || held.value) return 'happy'
   // 每四秒多眨一次眼
   return !reduced && time % 4.4 > 4.28 ? 'sleep' : 'open'

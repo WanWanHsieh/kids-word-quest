@@ -20,7 +20,7 @@ import {
   type Object3D,
 } from 'three'
 import type { FurnitureArtId, HatItem, OutfitItem, PetKind } from '@/types/pet'
-import { ROOM_D, ROOM_W, WALL_H } from '@/lib/room3d'
+import { bounceHeight, ROOM_D, ROOM_W, shotAt, swingAngle, WALL_H } from '@/lib/room3d'
 import { buildFurniture, type Piece } from './furniture'
 import { fence } from './garden'
 import { PetModel, type Face } from './petModel'
@@ -60,6 +60,8 @@ const FOV = 28
 /** 鏡頭往下看幾度 */
 const PITCH = 21
 const RAD = Math.PI / 180
+/** 關燈時會照亮旁邊的家具 */
+const WARM: FurnitureArtId[] = ['xmas-tree', 'fireplace', 'moonlamp']
 
 interface Entry {
   piece: Piece
@@ -267,6 +269,25 @@ export class RoomScene {
           // 沿著圈圈的方向游，尾巴左右擺一下
           mesh.rotation.y =
             Math.atan2(-Math.cos(a) * z, -Math.sin(a) * x) + Math.sin(time * 5 + phase) * 0.12
+        } else if (kind === 'sway' || kind === 'dip') {
+          // 跟寵物一樣從不動慢慢盪起來（lib/room3d.ts 的 playMove）
+          const soft = (mesh.userData.soft ?? 0) + ((on ? 1 : 0) - (mesh.userData.soft ?? 0)) * ease
+          mesh.userData.soft = soft
+          if (kind === 'sway') mesh.rotation.x = -swingAngle(time) * soft
+          else mesh.position.y = y - Math.max(0, 0.25 - bounceHeight(time)) * 0.5 * soft
+        } else if (kind === 'flame') {
+          const t = Math.sin(time * (on ? 11 : 5) + phase)
+          mesh.scale.set(1 - t * 0.06, (on ? 1.15 : 1) + t * 0.12, 1 - t * 0.06)
+        } else if (kind === 'turn') {
+          mesh.rotation.set(0, on ? time * 1.8 : mesh.rotation.y, 0.4, 'ZYX')
+        } else if (kind === 'shoot') {
+          const p = on ? shotAt(time) : home
+          // 從寵物站的那一邊丟
+          const flip = on && this.pet.position.x > piece.group.position.x ? -1 : 1
+          mesh.position.set(p[0] * flip, p[1], p[2])
+          mesh.rotation.x = on ? -time * 6 : 0
+        } else if (kind === 'still') {
+          continue
         } else if (kind === 'beat') {
           mesh.scale.setScalar(on ? 1 + Math.abs(Math.sin(time * 6.5 + phase)) * 0.16 : 1)
         } else if (kind === 'spin') {
@@ -293,8 +314,14 @@ export class RoomScene {
     this.moon.intensity = 5 * dark
     for (const m of this.skies) m.color.set('#ffffff').lerp(this.night, dark * 0.75)
     let tree: Object3D | null = null
+    let best = WARM.length
     for (const { piece, art } of this.entries.values()) {
-      if (art === 'xmas-tree') tree = piece.group
+      // 暖暖的光只有一盞：聖誕樹、壁爐、月亮燈，照順序選一個
+      const rank = WARM.indexOf(art)
+      if (rank >= 0 && rank < best) {
+        best = rank
+        tree = piece.group
+      }
       for (const g of piece.glows) {
         if (g.kind === 'sky') g.material.color.copy(g.base).lerp(this.night, dark)
         else if (g.kind === 'shade') {

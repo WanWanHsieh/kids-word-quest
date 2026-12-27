@@ -249,6 +249,16 @@ export type PetAction =
   | 'potty'
   | 'shower'
   | 'laundry'
+  | 'slide'
+  | 'swing'
+  | 'bounce'
+  | 'warm'
+  | 'nap'
+  | 'paint'
+  | 'globe'
+  | 'shoot'
+  | 'popcorn'
+  | 'icecream'
   | 'hop'
 const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   bed: 'sleep',
@@ -280,6 +290,18 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   washstand: 'wash',
   shower: 'shower',
   washer: 'laundry',
+  slide: 'slide',
+  swing: 'swing',
+  trampoline: 'bounce',
+  fireplace: 'warm',
+  bunk: 'sleep',
+  moonlamp: 'nap',
+  easel: 'paint',
+  globe: 'globe',
+  hoop: 'shoot',
+  popcorn: 'popcorn',
+  icecream: 'icecream',
+  capsule: 'cheer',
   plot: 'water',
   pond: 'fish',
 }
@@ -366,6 +388,14 @@ const BESIDE: Partial<
   oven: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   washstand: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   washer: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  fireplace: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  moonlamp: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  easel: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  globe: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  hoop: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  popcorn: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  icecream: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
+  capsule: { side: -1, gap: (hw) => hw + 4.5, dy: 1 },
   bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
   'xmas-tree': { side: 1, gap: (hw) => hw, dy: 3 },
   plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },
@@ -416,6 +446,14 @@ export function restSpot(
       return nearSpot(f.x, f.y - h * 0.2)
     case 'shower':
       return nearSpot(f.x, f.y - h * 0.05) // 站在底盤上，水龍頭下面
+    case 'bunk':
+      return nearSpot(f.x - hw * 0.15, f.y - h * 0.22) // 睡下鋪
+    case 'slide':
+      return nearSpot(f.x - hw * 0.13, f.y - h * 0.47) // 滑道最上面，往右滑下來
+    case 'swing':
+      return nearSpot(f.x, f.y - h * 0.22) // 坐在座板上
+    case 'trampoline':
+      return nearSpot(f.x, f.y - h * 0.5)
     case 'horse':
       return nearSpot(f.x - hw * 0.6, f.y - h * 0.4) // 騎在坐墊上
     default:

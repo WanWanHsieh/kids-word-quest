@@ -16,6 +16,7 @@ const props = defineProps<{
 const uid = useId()
 const shine = `f-shine-${uid}`
 const shade = `f-shade-${uid}`
+const clip = `f-clip-${uid}`
 const S = `url(#${shine})`
 const D = `url(#${shade})`
 
@@ -57,6 +58,18 @@ const VIEW: Record<FurnitureArtId, string> = {
   cabinet: '0 0 110 120',
   washer: '0 0 100 130',
   stereo: '0 0 130 110',
+  slide: '0 0 230 220',
+  swing: '0 0 200 230',
+  trampoline: '0 0 180 80',
+  fireplace: '0 0 160 160',
+  bunk: '0 0 230 210',
+  moonlamp: '0 0 80 110',
+  easel: '0 0 100 160',
+  globe: '0 0 75 110',
+  hoop: '0 0 120 230',
+  popcorn: '0 0 110 190',
+  icecream: '0 0 160 210',
+  capsule: '0 0 90 150',
   // 花園固定的東西畫在 garden/GardenArt.vue
   soil: '0 0 110 130',
   plot: '0 0 110 130',
@@ -1086,6 +1099,399 @@ const boss = computed(() =>
       </g>
     </g>
 
+    <!-- 溜滑梯 -->
+    <g v-else-if="art === 'slide'">
+      <ellipse cx="115" cy="215" rx="108" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path d="M18 40V214M82 40V214" stroke="#6898e0" stroke-width="9" stroke-linecap="round" />
+      <path
+        d="M18 128H82M18 152H82M18 176H82M18 200H82"
+        stroke="#ffd45c"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <path d="M50 2L98 46Q50 56 2 46Z" fill="#7ccc7a" />
+      <path d="M50 2L98 46Q50 56 2 46Z" :fill="D" />
+      <circle cx="50" cy="5" r="5" fill="#ffd45c" />
+      <rect x="10" y="102" width="80" height="13" rx="6" fill="#88b8f0" />
+      <path d="M150 150V212" stroke="#6898e0" stroke-width="9" stroke-linecap="round" />
+      <path
+        d="M84 100C120 106 146 178 178 186H218Q226 186 226 194T218 203H172C136 200 112 128 84 122Z"
+        fill="#ff9fc4"
+      />
+      <path
+        d="M84 100C120 106 146 178 178 186H222"
+        fill="none"
+        stroke="#ff7fb0"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+    </g>
+
+    <!-- 鞦韆：盪的時候跟寵物一起搖（PetRoomScene 的 sway） -->
+    <g v-else-if="art === 'swing'">
+      <ellipse cx="100" cy="225" rx="92" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M32 14L8 224M32 14L52 224M168 14L148 224M168 14L192 224"
+        stroke="#6ab45a"
+        stroke-width="9"
+        stroke-linecap="round"
+      />
+      <path d="M22 130H42M158 130H178" stroke="#8fd47a" stroke-width="7" stroke-linecap="round" />
+      <path d="M22 14H178" stroke="#7ccc7a" stroke-width="13" stroke-linecap="round" />
+      <g class="sway">
+        <path d="M48 16V180M152 16V180" stroke="#f0c89a" stroke-width="5" stroke-linecap="round" />
+        <rect x="38" y="176" width="124" height="14" rx="7" fill="#f0a848" />
+        <rect x="38" y="176" width="124" height="6" rx="3" fill="#f8c860" />
+      </g>
+    </g>
+
+    <!-- 彈跳床 -->
+    <g v-else-if="art === 'trampoline'">
+      <ellipse cx="90" cy="76" rx="82" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M20 40V72M160 40V72M62 52V76M118 52V76"
+        stroke="#8a94b0"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <path d="M4 32V42C4 70 176 70 176 42V32Z" fill="#6898e0" />
+      <ellipse cx="90" cy="32" rx="86" ry="28" fill="#88b8f0" />
+      <ellipse cx="90" cy="32" rx="86" ry="28" :fill="S" />
+      <ellipse class="mat" cx="90" cy="32" rx="68" ry="20" fill="#5a5488" />
+      <path d="M84 26L90 18L96 26L105 27L98 33L100 41L90 37L80 41L82 33L75 27Z" fill="#ffe07a" />
+    </g>
+
+    <!-- 壁爐：火一直輕輕跳，寵物來取暖時更旺 -->
+    <g v-else-if="art === 'fireplace'">
+      <ellipse cx="80" cy="156" rx="76" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="8" y="24" width="144" height="126" rx="8" fill="#d97f6c" />
+      <rect x="16" y="40" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="50" y="40" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="86" y="40" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="120" y="40" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="14" y="62" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="122" y="62" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="14" y="88" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="122" y="88" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="14" y="114" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="122" y="114" width="24" height="10" rx="3" fill="#ea9a88" />
+      <rect x="8" y="24" width="144" height="126" rx="8" :fill="D" />
+      <path d="M42 146V94C42 50 118 50 118 94V146Z" fill="#f4dcc0" />
+      <path d="M50 146V96C50 60 110 60 110 96V146Z" fill="#4a3040" />
+      <g class="flame">
+        <path
+          d="M80 78C88 96 106 106 102 126C99 142 61 142 58 126C55 110 74 102 80 78Z"
+          fill="#ff9038"
+        />
+        <path
+          d="M81 100C86 110 95 116 92 128C89 138 71 138 68 128C66 118 78 112 81 100Z"
+          fill="#ffd84c"
+        />
+      </g>
+      <path
+        d="M58 141L102 133M58 133L102 141"
+        stroke="#a8705a"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <rect x="2" y="146" width="156" height="10" rx="5" fill="#c9a690" />
+      <rect x="0" y="16" width="160" height="14" rx="6" fill="#a8705a" />
+      <rect x="0" y="16" width="160" height="6" rx="3" fill="#c08a6c" />
+      <rect x="24" y="4" width="8" height="13" rx="3" fill="#fff8ec" />
+      <rect x="128" y="4" width="8" height="13" rx="3" fill="#fff8ec" />
+      <circle cx="28" cy="2" r="3" fill="#ffb82e" />
+      <circle cx="132" cy="2" r="3" fill="#ffb82e" />
+    </g>
+
+    <!-- 雙層床：寵物睡下鋪 -->
+    <g v-else-if="art === 'bunk'">
+      <ellipse cx="115" cy="205" rx="110" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path d="M12 12V202M218 12V202" stroke="#c08a5c" stroke-width="14" stroke-linecap="round" />
+      <rect x="16" y="28" width="42" height="26" rx="11" fill="#fff" />
+      <path d="M12 48H218V66H12Z" fill="#fff8f0" />
+      <path d="M66 40H206Q216 40 216 50V72H66Z" fill="#f8b8d8" />
+      <rect x="66" y="40" width="14" height="32" rx="6" fill="#ffe3f0" />
+      <rect x="8" y="66" width="214" height="16" rx="7" fill="#e0b078" />
+      <rect x="16" y="144" width="42" height="26" rx="11" fill="#fff" />
+      <path d="M12 162H218V180H12Z" fill="#fff8f0" />
+      <path d="M66 154H206Q216 154 216 164V186H66Z" fill="#88b8f0" />
+      <rect x="66" y="154" width="14" height="32" rx="6" fill="#d3e6fc" />
+      <rect x="8" y="180" width="214" height="16" rx="7" fill="#e0b078" />
+      <path
+        d="M80 26H150M80 26V44M115 26V44M150 26V44"
+        stroke="#e0b078"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <path d="M168 26V202M204 26V202" stroke="#ffd45c" stroke-width="8" stroke-linecap="round" />
+      <path
+        d="M168 56H204M168 86H204M168 116H204M168 146H204M168 176H204"
+        stroke="#f8c23c"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+    </g>
+
+    <!-- 月亮燈 -->
+    <g v-else-if="art === 'moonlamp'">
+      <ellipse cx="40" cy="106" rx="28" ry="4" fill="#2b1b5e" opacity=".14" />
+      <circle cx="38" cy="46" r="42" fill="#fff0a0" opacity=".16" />
+      <path d="M40 82V98" stroke="#a8705a" stroke-width="7" />
+      <rect x="16" y="94" width="48" height="12" rx="6" fill="#c08a6c" />
+      <path d="M56 14A38 38 0 1 0 62 78A34 34 0 0 1 56 14Z" fill="#ffdf6b" />
+      <path d="M56 14A38 38 0 1 0 62 78A34 34 0 0 1 56 14Z" :fill="S" />
+      <path
+        d="M12 46Q17 51 22 46M25 48Q29 52 33 47"
+        fill="none"
+        stroke="#8a5a48"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M19 60Q23 64 27 60"
+        fill="none"
+        stroke="#8a5a48"
+        stroke-width="2.4"
+        stroke-linecap="round"
+      />
+      <circle cx="12" cy="55" r="3.6" fill="#ffab8f" />
+      <circle cx="34" cy="56" r="3.6" fill="#ffab8f" />
+      <path
+        class="bulb"
+        d="M64 30L66.5 36L73 36.5L68 41L69.5 47L64 43.5L58.5 47L60 41L55 36.5L61.5 36Z"
+        fill="#fff3b0"
+      />
+      <path
+        class="bulb b1"
+        d="M70 58L71.6 62L76 62.3L72.6 65.2L73.7 69.5L70 67.2L66.3 69.5L67.4 65.2L64 62.3L68.4 62Z"
+        fill="#fff3b0"
+      />
+    </g>
+
+    <!-- 畫架 -->
+    <g v-else-if="art === 'easel'">
+      <ellipse cx="50" cy="155" rx="40" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path
+        d="M50 6V30M30 100L16 152M70 100L84 152M50 100V146"
+        stroke="#c08a5c"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <rect x="4" y="22" width="92" height="78" rx="5" fill="#fffdf6" />
+      <rect
+        x="4"
+        y="22"
+        width="92"
+        height="78"
+        rx="5"
+        fill="none"
+        stroke="#f0dcc0"
+        stroke-width="4"
+      />
+      <rect x="9" y="27" width="82" height="68" rx="2" fill="#d8f2fc" />
+      <circle cx="72" cy="43" r="9" fill="#ffd84c" />
+      <path d="M9 78Q28 52 48 74Q66 58 91 76V95H9Z" fill="#8fd47a" />
+      <path d="M9 88Q40 74 91 88V95H9Z" fill="#6ab45a" />
+      <rect x="2" y="99" width="96" height="9" rx="4" fill="#e0b078" />
+      <circle cx="18" cy="98" r="4" fill="#ff8fb8" />
+      <circle cx="29" cy="98" r="4" fill="#ffd84c" />
+      <circle cx="40" cy="98" r="4" fill="#88b8f0" />
+      <g class="pen">
+        <path d="M60 66L82 46" stroke="#a8705a" stroke-width="4" stroke-linecap="round" />
+        <path
+          d="M54 71L62 62L65 66Z"
+          fill="#ff7fb0"
+          stroke="#ff7fb0"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+      </g>
+    </g>
+
+    <!-- 地球儀：地圖往旁邊轉 -->
+    <g v-else-if="art === 'globe'">
+      <ellipse cx="37" cy="106" rx="26" ry="4" fill="#2b1b5e" opacity=".14" />
+      <clipPath :id="clip"><circle cx="37" cy="44" r="29" /></clipPath>
+      <path d="M37 84V98" stroke="#e8b84c" stroke-width="7" />
+      <rect x="14" y="95" width="46" height="11" rx="5.5" fill="#a8705a" />
+      <path
+        d="M20 6A41 41 0 1 0 72 65"
+        fill="none"
+        stroke="#f0c04c"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <circle cx="37" cy="44" r="29" fill="#68b8f0" />
+      <g :clip-path="`url(#${clip})`">
+        <g class="lands" fill="#7ccc6a">
+          <path
+            v-for="x in [0, 70]"
+            :key="x"
+            :transform="`translate(${x} 0)`"
+            d="M12 28Q22 16 34 24Q38 34 28 38Q24 48 16 42Q8 36 12 28ZM42 40Q52 32 60 40Q64 52 54 60Q46 62 46 52ZM22 56Q32 52 34 62Q28 70 22 64Z"
+          />
+        </g>
+      </g>
+      <circle cx="37" cy="44" r="29" :fill="S" />
+      <circle cx="37" cy="44" r="29" :fill="D" />
+    </g>
+
+    <!-- 籃球架：寵物投籃時球會進框 -->
+    <g v-else-if="art === 'hoop'">
+      <ellipse cx="60" cy="225" rx="50" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="28" y="210" width="64" height="15" rx="7" fill="#7a86a4" />
+      <path d="M60 90V214" stroke="#a9b6c6" stroke-width="11" />
+      <rect x="8" y="6" width="104" height="76" rx="9" fill="#6898e0" />
+      <rect x="15" y="13" width="90" height="62" rx="5" fill="#fff" />
+      <rect
+        x="40"
+        y="32"
+        width="40"
+        height="30"
+        rx="3"
+        fill="none"
+        stroke="#ff8f5a"
+        stroke-width="4"
+      />
+      <path
+        d="M38 74L48 104M50 74L54 104M62 74L60 104M72 74L66 104M82 74L72 104M42 86H78M46 96H74"
+        stroke="#dfe6f2"
+        stroke-width="2.5"
+      />
+      <ellipse cx="60" cy="74" rx="25" ry="6" fill="none" stroke="#ff7a3c" stroke-width="5" />
+      <g class="ball">
+        <circle cx="22" cy="209" r="15" fill="#ff9a48" />
+        <path
+          d="M7 209H37M22 194V224M11 199Q20 209 11 219M33 199Q24 209 33 219"
+          fill="none"
+          stroke="#a8583a"
+          stroke-width="2"
+        />
+        <circle cx="22" cy="209" r="15" :fill="S" />
+      </g>
+    </g>
+
+    <!-- 爆米花機 -->
+    <g v-else-if="art === 'popcorn'">
+      <ellipse cx="55" cy="186" rx="46" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path d="M10 30Q55 -14 100 30Z" fill="#f06a6a" />
+      <circle cx="55" cy="6" r="5" fill="#ffd45c" />
+      <rect x="6" y="26" width="98" height="14" rx="6" fill="#e05252" />
+      <rect x="14" y="38" width="82" height="70" fill="#fff6dc" />
+      <path d="M55 40V54" stroke="#8a94b0" stroke-width="4" />
+      <path d="M40 52H70L66 68H44Z" fill="#a9b6c6" />
+      <g fill="#fffdf2" stroke="#ffe3a0" stroke-width="2">
+        <circle cx="26" cy="100" r="7" />
+        <circle cx="38" cy="96" r="7" />
+        <circle cx="50" cy="101" r="7" />
+        <circle cx="62" cy="96" r="7" />
+        <circle cx="74" cy="101" r="7" />
+        <circle cx="85" cy="97" r="7" />
+        <circle cx="32" cy="90" r="7" />
+        <circle cx="46" cy="88" r="7" />
+        <circle cx="58" cy="89" r="7" />
+        <circle cx="70" cy="88" r="7" />
+        <circle cx="80" cy="90" r="7" />
+        <circle cx="52" cy="80" r="7" />
+        <circle cx="64" cy="81" r="7" />
+      </g>
+      <g class="steam" fill="#fff" stroke="#ffd98a" stroke-width="2">
+        <circle cx="32" cy="62" r="6" />
+        <circle cx="80" cy="58" r="6" />
+        <circle cx="55" cy="74" r="6" />
+      </g>
+      <path d="M14 38V108M96 38V108" stroke="#e05252" stroke-width="6" />
+      <rect x="8" y="104" width="94" height="66" rx="8" fill="#f06a6a" />
+      <path d="M28 112V164M55 112V164M82 112V164" stroke="#fff4e4" stroke-width="11" />
+      <rect x="8" y="104" width="94" height="66" rx="8" :fill="D" />
+      <g fill="none" stroke="#ffd45c" stroke-width="6">
+        <circle cx="26" cy="170" r="14" />
+        <circle cx="84" cy="170" r="14" />
+      </g>
+      <circle cx="26" cy="170" r="4" fill="#f0a848" />
+      <circle cx="84" cy="170" r="4" fill="#f0a848" />
+    </g>
+
+    <!-- 冰淇淋攤 -->
+    <g v-else-if="art === 'icecream'">
+      <ellipse cx="80" cy="206" rx="74" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path d="M66 32L80 62L94 32Z" fill="#e0a860" />
+      <circle cx="70" cy="28" r="12" fill="#ff9fc4" />
+      <circle cx="90" cy="28" r="12" fill="#a8e4c0" />
+      <circle cx="80" cy="14" r="12" fill="#fff0c0" />
+      <circle cx="80" cy="3" r="4" fill="#f06a6a" />
+      <path d="M16 76V126M144 76V126" stroke="#fffaf4" stroke-width="8" />
+      <path d="M16 76V126M144 76V126" stroke="#e8d4e0" stroke-width="3" />
+      <path
+        v-for="i in 6"
+        :key="i"
+        :d="`M${22 + (i - 1) * 19.4} 52H${41.4 + (i - 1) * 19.4}L${30 + (i - 1) * 25} 84Q${17.5 + (i - 1) * 25} 98 ${5 + (i - 1) * 25} 84Z`"
+        :fill="i % 2 ? '#8fd8b0' : '#fff'"
+      />
+      <rect x="22" y="48" width="116" height="8" rx="4" fill="#6cc498" />
+      <circle cx="42" cy="120" r="12" fill="#ff9fc4" />
+      <circle cx="68" cy="120" r="12" fill="#fff0c0" />
+      <circle cx="94" cy="120" r="12" fill="#a8785c" />
+      <circle cx="120" cy="120" r="12" fill="#a8e4c0" />
+      <rect x="8" y="126" width="144" height="76" rx="9" fill="#ffb3d1" />
+      <rect x="8" y="126" width="144" height="76" rx="9" :fill="D" />
+      <rect x="2" y="120" width="156" height="14" rx="7" fill="#fffaf4" />
+      <path
+        d="M70 162H90L80 192Z"
+        fill="#e0a860"
+        stroke="#e0a860"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+      <circle cx="80" cy="156" r="12" fill="#fffaf4" />
+      <circle cx="36" cy="166" r="6" fill="#ffd9e8" />
+      <circle cx="124" cy="166" r="6" fill="#ffd9e8" />
+    </g>
+
+    <!-- 扭蛋機：旋鈕會轉 -->
+    <g v-else-if="art === 'capsule'">
+      <ellipse cx="45" cy="146" rx="36" ry="4" fill="#2b1b5e" opacity=".14" />
+      <circle cx="45" cy="46" r="36" fill="#e4f4fc" />
+      <circle cx="24" cy="66" r="9" fill="#ff8fb8" />
+      <path d="M15 66A9 9 0 0 0 33 66Z" fill="#fff" opacity=".75" />
+      <circle cx="43" cy="68" r="9" fill="#ffd45c" />
+      <path d="M34 68A9 9 0 0 0 52 68Z" fill="#fff" opacity=".75" />
+      <circle cx="62" cy="66" r="9" fill="#7ccc7a" />
+      <path d="M53 66A9 9 0 0 0 71 66Z" fill="#fff" opacity=".75" />
+      <circle cx="33" cy="52" r="9" fill="#88b8f0" />
+      <path d="M24 52A9 9 0 0 0 42 52Z" fill="#fff" opacity=".75" />
+      <circle cx="53" cy="53" r="9" fill="#c8a8f8" />
+      <path d="M44 53A9 9 0 0 0 62 53Z" fill="#fff" opacity=".75" />
+      <circle cx="70" cy="54" r="9" fill="#ff9a48" />
+      <path d="M61 54A9 9 0 0 0 79 54Z" fill="#fff" opacity=".75" />
+      <circle cx="22" cy="48" r="9" fill="#ffd45c" />
+      <path d="M13 48A9 9 0 0 0 31 48Z" fill="#fff" opacity=".75" />
+      <circle cx="43" cy="39" r="9" fill="#ff8fb8" />
+      <path d="M34 39A9 9 0 0 0 52 39Z" fill="#fff" opacity=".75" />
+      <circle cx="62" cy="40" r="9" fill="#8fd8d2" />
+      <path d="M53 40A9 9 0 0 0 71 40Z" fill="#fff" opacity=".75" />
+      <circle cx="45" cy="46" r="36" fill="#bfe6fa" opacity=".25" />
+      <path
+        d="M20 36Q25 22 38 18"
+        fill="none"
+        stroke="#fff"
+        stroke-width="5"
+        stroke-linecap="round"
+      />
+      <path d="M20 18Q45 -12 70 18Z" fill="#f06a6a" />
+      <rect x="14" y="13" width="62" height="9" rx="4.5" fill="#e05252" />
+      <path d="M12 78H78L84 138Q84 145 76 145H14Q6 145 6 138Z" fill="#6898e0" />
+      <path d="M12 78H78L84 138Q84 145 76 145H14Q6 145 6 138Z" :fill="D" />
+      <rect x="7" y="73" width="76" height="11" rx="5" fill="#88b8f0" />
+      <circle cx="45" cy="102" r="14" fill="#fff" />
+      <g class="spin">
+        <circle cx="45" cy="102" r="12" fill="none" />
+        <rect x="33" y="98.5" width="24" height="7" rx="3.5" fill="#ffd45c" />
+      </g>
+      <rect x="28" y="122" width="34" height="17" rx="6" fill="#3f4a78" />
+      <circle cx="45" cy="132" r="6.5" fill="#ff8fb8" />
+    </g>
+
     <!-- 音響：放歌時喇叭一大一小、音符飄起來 -->
     <g v-else-if="art === 'stereo'">
       <ellipse cx="65" cy="106" rx="62" ry="4" fill="#2b1b5e" opacity=".14" />
@@ -1211,6 +1617,94 @@ const boss = computed(() =>
   }
   to {
     transform: rotate(5deg);
+  }
+}
+/* 鞦韆、彈跳床：跟寵物一起動（PetRoomScene 的 sway、bounce） */
+.sway {
+  transform-origin: 100px 14px;
+}
+.active .sway {
+  animation: sway 1.2s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.active .mat {
+  animation: mat 0.45s ease-out infinite alternate;
+}
+@keyframes mat {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.flame {
+  transform-origin: 80px 140px;
+  animation: flame 0.9s ease-in-out infinite alternate;
+}
+.active .flame {
+  animation-duration: 0.35s;
+}
+@keyframes flame {
+  from {
+    transform: scale(1, 0.92);
+  }
+  to {
+    transform: scale(0.94, 1.1);
+  }
+}
+.active .lands {
+  animation: lands 2.6s linear infinite;
+}
+@keyframes lands {
+  to {
+    transform: translateX(-70px);
+  }
+}
+/* 投籃：丟上去、掉進籃框、彈回來 */
+.active .ball {
+  animation: shoot 1.9s linear infinite;
+}
+@keyframes shoot {
+  0% {
+    transform: translate(-6px, -80px);
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: translate(20px, -190px);
+    animation-timing-function: ease-in;
+  }
+  45% {
+    transform: translate(38px, -135px);
+    animation-timing-function: ease-in;
+  }
+  65% {
+    transform: translate(38px, 0);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: translate(16px, -40px);
+    animation-timing-function: ease-in;
+  }
+  92%,
+  100% {
+    transform: translate(-6px, -80px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .active .sway,
+  .active .mat,
+  .flame,
+  .active .lands,
+  .active .ball {
+    animation: none;
   }
 }
 /* 音響的喇叭 */
