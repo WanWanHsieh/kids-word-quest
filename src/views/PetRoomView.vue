@@ -295,6 +295,10 @@ function say(): void {
 
 // ── 寵物考考你 ──
 const quiz = ref<Round | null>(null)
+/** 有面板打開：寬螢幕時面板放右邊 */
+const panelOpen = computed(
+  () => !!(drawer.value || quiz.value || media.value || plotOpen.value !== null),
+)
 /** 答對了：泡泡換成「答對了」，寵物跳舞 */
 const dancing = ref(false)
 /** 剛剛說過、還沒考的字 */
@@ -416,7 +420,7 @@ onBeforeUnmount(() => {
 
     <PetHatch v-if="!pet || !kind" @done="onHatched" />
 
-    <div v-else-if="look" class="body col">
+    <div v-else-if="look" class="body col room-col" :class="{ split: panelOpen }">
       <component
         :is="use3d ? PetRoom3D : PetRoomScene"
         :key="use3d ? '3d' : look.room"
@@ -439,7 +443,7 @@ onBeforeUnmount(() => {
         @name="nameIt"
         @unsupported="use3d = false"
       />
-      <div v-if="drawer" class="drawer">
+      <div v-if="drawer" class="drawer side">
         <button
           class="round-btn close"
           type="button"
@@ -453,6 +457,7 @@ onBeforeUnmount(() => {
       </div>
       <PetQuiz
         v-else-if="quiz"
+        class="side"
         :round="quiz"
         @ask="ask"
         @wrong="onWrong"
@@ -461,6 +466,7 @@ onBeforeUnmount(() => {
       />
       <MediaPanel
         v-else-if="media"
+        class="side"
         :key="media.id"
         :kind="media.kind"
         @playing="airing = $event"
@@ -469,6 +475,7 @@ onBeforeUnmount(() => {
       />
       <GardenPanel
         v-else-if="plotOpen !== null"
+        class="side"
         :key="plotOpen"
         :plot="plotOpen === 'pond' ? null : plotOpen"
         @say="mediaSay"
@@ -685,6 +692,59 @@ onBeforeUnmount(() => {
   from {
     transform: translateY(40%);
     opacity: 0;
+  }
+}
+/* 寬螢幕：面板放右邊，房間才不會被壓扁；手機還是上下排 */
+@container (min-width: 800px) {
+  .body.split {
+    flex-direction: row;
+    align-items: center;
+    max-width: calc((100cqh - 130px) * 2.4 + 450px);
+  }
+  .body.split > .scene {
+    align-self: stretch;
+    min-width: 0;
+  }
+  .body.split > .side {
+    flex: none;
+    width: 430px;
+    max-height: 100%;
+  }
+  .body.split > .drawer {
+    height: 100%;
+  }
+  /* 電視的螢幕會撐滿面板，要給高度 */
+  .body.split > .tv {
+    height: 400px;
+  }
+}
+/* 手機橫拿：高度不夠上下排，按鈕也放右邊 */
+@container (min-width: 560px) and (max-height: 520px) {
+  .body,
+  .body.split {
+    flex-direction: row;
+    align-items: center;
+    max-width: calc((100cqh - 112px) * 2.4 + 360px);
+  }
+  .body > .scene {
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+  }
+  .body > .bottom {
+    width: 345px;
+  }
+  .body.split > .side {
+    flex: none;
+    width: 340px;
+    max-height: 100%;
+  }
+  .body.split > .drawer,
+  .body.split > .tv {
+    height: 100%;
+  }
+  .gift-box {
+    bottom: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -163,6 +163,11 @@ button:focus-visible {
   max-width: 600px;
   margin-inline: auto;
 }
+/* 寵物小屋：寬螢幕把房間拉寬，最寬到剛好看得到整間（房間寬是高的 2.4 倍）。
+   --below：房間以外的東西（標題、按鈕）一共多高 */
+.col.room-col {
+  max-width: max(600px, calc((100cqh - var(--below, 288px)) * 2.4));
+}
 
 /* 底色：粉紫／天藍 + 波卡圓點 */
 .bg-lav {
