@@ -55,10 +55,33 @@ export type OutfitShape =
   | 'wizard'
   | 'bee'
   | 'medal'
+  | 'pirate'
+  | 'firesuit'
+  | 'overalls'
+  | 'mermaid'
+  | 'icecream'
+  | 'rocket'
+  | 'dinospikes'
+  | 'bandana'
 
 /** 手繪帽子的代號（components/pet/HatArt.vue 依這個畫） */
 export type HatArtId =
-  'santa' | 'antlers' | 'chef' | 'party' | 'wizard' | 'tiara' | 'headphones' | 'helmet'
+  | 'santa'
+  | 'antlers'
+  | 'chef'
+  | 'party'
+  | 'wizard'
+  | 'tiara'
+  | 'headphones'
+  | 'helmet'
+  | 'cat-ears'
+  | 'pirate'
+  | 'beret'
+  | 'frog'
+  | 'icecream'
+  | 'beanie'
+  | 'fire'
+  | 'unicorn'
 
 interface ItemBase {
   /** 全清單唯一，存進進度 */

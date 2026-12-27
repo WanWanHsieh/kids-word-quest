@@ -16,6 +16,15 @@ const PUFFS = [
   [92, -2, 17],
   [80, 8, 20],
 ] as const
+/** 彩色巧克力米：x、y、角度、顏色 */
+const SPRINKLES = [
+  [60, 20, 30, '#6bb7e8'],
+  [74, 10, -40, '#f8e06a'],
+  [90, 16, 20, '#7cc36a'],
+  [102, 25, -30, '#6bb7e8'],
+  [82, 26, 70, '#ffffff'],
+  [68, 31, -20, '#f8e06a'],
+] as const
 const HELMET =
   'M20 112C2 60 26 14 80 14C134 14 158 60 140 112Q80 132 20 112ZM54 56Q32 56 32 78V90Q32 112 54 112H106Q128 112 128 90V78Q128 56 106 56Z'
 </script>
@@ -31,6 +40,14 @@ export const HAT_THUMB: Record<HatArtId, string> = {
   tiara: '32 -6 96 64',
   headphones: '4 8 152 104',
   helmet: '0 -10 160 140',
+  'cat-ears': '20 -8 120 72',
+  pirate: '10 -18 140 80',
+  beret: '24 -14 116 72',
+  frog: '22 -6 116 76',
+  icecream: '30 -22 100 80',
+  beanie: '26 -32 108 92',
+  fire: '12 -14 136 78',
+  unicorn: '28 -40 104 100',
 }
 </script>
 
@@ -223,6 +240,265 @@ export const HAT_THUMB: Record<HatArtId, string> = {
         <rect x="10" y="64" width="19" height="40" rx="9.5" fill="#f88fb4" />
         <rect x="10" y="64" width="19" height="40" rx="9.5" :fill="`url(#${gloss})`" />
         <path d="M18 91l-4.4-4.6a2.7 2.7 0 0 1 4.4-3a2.7 2.7 0 0 1 4.4 3Z" fill="#fff" />
+      </g>
+    </template>
+
+    <!-- 貓耳髮箍 -->
+    <template v-else-if="art === 'cat-ears'">
+      <path
+        d="M36 56Q46 34 80 34Q114 34 124 56"
+        fill="none"
+        stroke="#4a4458"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <g v-for="m in [1, -1]" :key="m" :transform="m === 1 ? undefined : 'matrix(-1 0 0 1 160 0)'">
+        <path
+          d="M36 46L39 4L70 32Z"
+          fill="#4a4458"
+          stroke="#4a4458"
+          stroke-width="9"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M43 38L44 14L62 31Z"
+          fill="#f4a6bc"
+          stroke="#f4a6bc"
+          stroke-width="4"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M34 36L37 8"
+          stroke="#fff"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          opacity=".35"
+        />
+      </g>
+    </template>
+
+    <!-- 海盜帽：兩邊翹起來，金邊、骷髏頭 -->
+    <template v-else-if="art === 'pirate'">
+      <path
+        d="M16 52Q26 28 44 26Q54 -10 80 -10Q106 -10 116 26Q134 28 144 52Q112 37 80 37Q48 37 16 52Z"
+        fill="#3d3a50"
+      />
+      <path
+        d="M16 52Q26 28 44 26Q54 -10 80 -10Q106 -10 116 26Q134 28 144 52Q112 37 80 37Q48 37 16 52Z"
+        :fill="`url(#${gloss})`"
+      />
+      <path
+        d="M17 51Q48 37 80 37Q112 37 143 51"
+        fill="none"
+        stroke="#f8d048"
+        stroke-width="4.5"
+        stroke-linecap="round"
+      />
+      <path d="M64 12L96 29M96 12L64 29" stroke="#fff" stroke-width="4.5" stroke-linecap="round" />
+      <circle cx="80" cy="14" r="11" fill="#fff" />
+      <rect x="74" y="20" width="12" height="9" rx="3" fill="#fff" />
+      <circle cx="76" cy="15" r="2.8" fill="#3d3a50" />
+      <circle cx="84" cy="15" r="2.8" fill="#3d3a50" />
+    </template>
+
+    <!-- 畫家帽：扁扁歪一邊 -->
+    <template v-else-if="art === 'beret'">
+      <path
+        d="M80 8Q84 0 82 -6"
+        fill="none"
+        stroke="#a83a50"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M36 38C24 18 54 4 86 5C124 6 142 24 128 38C122 44 104 42 80 42C56 42 42 46 36 38Z"
+        fill="#d9536b"
+      />
+      <path
+        d="M36 38C24 18 54 4 86 5C124 6 142 24 128 38C122 44 104 42 80 42C56 42 42 46 36 38Z"
+        :fill="`url(#${gloss})`"
+      />
+      <path
+        d="M44 41Q80 32 116 41"
+        fill="none"
+        stroke="#a83a50"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+    </template>
+
+    <!-- 青蛙帽：頭上兩顆大眼睛 -->
+    <template v-else-if="art === 'frog'">
+      <circle cx="54" cy="16" r="15" fill="#7cc36a" />
+      <circle cx="106" cy="16" r="15" fill="#7cc36a" />
+      <path d="M30 64Q28 16 80 16Q132 16 130 64Q108 44 80 44Q52 44 30 64Z" fill="#7cc36a" />
+      <path
+        d="M30 64Q28 16 80 16Q132 16 130 64Q108 44 80 44Q52 44 30 64Z"
+        :fill="`url(#${gloss})`"
+      />
+      <g v-for="x in [54, 106]" :key="x">
+        <circle :cx="x" cy="15" r="10" fill="#fff" />
+        <circle :cx="x" cy="17" r="5.5" fill="#3a2a4a" />
+        <circle :cx="x + 2" cy="14.500" r="2" fill="#fff" />
+      </g>
+      <path
+        d="M66 31Q80 40 94 31"
+        fill="none"
+        stroke="#3f8a44"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+      <ellipse cx="54" cy="35" rx="5" ry="3" fill="#f7a8c4" />
+      <ellipse cx="106" cy="35" rx="5" ry="3" fill="#f7a8c4" />
+    </template>
+
+    <!-- 冰淇淋帽：草莓冰淇淋、甜筒帽邊、櫻桃 -->
+    <template v-else-if="art === 'icecream'">
+      <path
+        d="M80 -8Q84 -16 92 -18"
+        fill="none"
+        stroke="#6a9a40"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
+      <path d="M38 38Q80 26 122 38L118 53Q80 42 42 53Z" fill="#d9a55c" />
+      <path
+        d="M50 35L56 49M64 32L70 45M78 31L84 44M92 32L98 46M106 34L111 49M58 34L48 50M73 31L63 46M88 31L78 44M102 33L93 45M114 36L107 48"
+        stroke="#b5803c"
+        stroke-width="1.8"
+      />
+      <path
+        d="M46 34C44 4 62 -3 80 -3C98 -3 116 4 114 34C114 42 105 42 104 35C102 42 93 41 92 34C91 44 78 44 77 34C75 40 67 40 66 35C64 44 47 44 46 34Z"
+        fill="#f7a8c4"
+      />
+      <path
+        d="M46 34C44 4 62 -3 80 -3C98 -3 116 4 114 34C114 42 105 42 104 35C102 42 93 41 92 34C91 44 78 44 77 34C75 40 67 40 66 35C64 44 47 44 46 34Z"
+        :fill="`url(#${gloss})`"
+      />
+      <rect
+        v-for="(p, i) in SPRINKLES"
+        :key="i"
+        :x="p[0] - 4"
+        :y="p[1] - 1.5"
+        width="8"
+        height="3"
+        rx="1.5"
+        :fill="p[3]"
+        :transform="`rotate(${p[2]} ${p[0]} ${p[1]})`"
+      />
+      <circle cx="80" cy="-7" r="8" fill="#e0455e" />
+      <circle cx="77" cy="-10" r="2.4" fill="#fff" opacity=".7" />
+    </template>
+
+    <!-- 毛線帽：反摺白邊、毛球 -->
+    <template v-else-if="art === 'beanie'">
+      <g fill="#fff">
+        <circle
+          v-for="(p, i) in [
+            [80, -16, 11],
+            [71, -14, 8],
+            [89, -14, 8],
+            [75, -23, 7],
+            [86, -22, 7],
+          ]"
+          :key="i"
+          :cx="p[0]"
+          :cy="p[1]"
+          :r="p[2]"
+        />
+      </g>
+      <path d="M36 46Q36 -8 80 -8Q124 -8 124 46Z" fill="#5aa7d6" />
+      <path d="M36 46Q36 -8 80 -8Q124 -8 124 46Z" :fill="`url(#${gloss})`" />
+      <path
+        d="M58 36Q58 8 72 -4M80 34V-5M102 36Q102 8 88 -4"
+        fill="none"
+        stroke="#fff"
+        stroke-width="3"
+        opacity=".45"
+        stroke-linecap="round"
+      />
+      <path d="M32 40Q80 22 128 40Q132 54 125 57Q80 40 35 57Q28 54 32 40Z" fill="#fff" />
+      <path
+        d="M44 38L46 50M56 35L57 47M68 33L69 44M80 32V43M92 33L91 44M104 35L103 47M116 38L114 50"
+        stroke="#cdd9ea"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
+    </template>
+
+    <!-- 消防帽：寬帽簷、金色徽章 -->
+    <template v-else-if="art === 'fire'">
+      <path d="M40 42Q38 -8 80 -8Q122 -8 120 42Z" fill="#de4a3c" />
+      <path d="M40 42Q38 -8 80 -8Q122 -8 120 42Z" :fill="`url(#${gloss})`" />
+      <path
+        d="M56 32Q56 6 68 -3M104 32Q104 6 92 -3"
+        fill="none"
+        stroke="#a82c22"
+        stroke-width="3"
+        stroke-linecap="round"
+        opacity=".6"
+      />
+      <path
+        d="M16 50Q24 32 80 30Q136 32 144 50Q146 57 136 55Q80 38 24 55Q14 57 16 50Z"
+        fill="#c23a2e"
+      />
+      <path
+        d="M22 47Q80 25 138 47"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity=".45"
+      />
+      <path
+        d="M80 -1Q87 5 96 4V16Q94 30 80 35Q66 30 64 16V4Q73 5 80 -1Z"
+        fill="#f8cc45"
+        stroke="#fff"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M80 8C88 15 89 19 87 23C85 28 75 28 73 23C72 20 74 17 76 15C77 18 79 16 80 8Z"
+        fill="#de4a3c"
+      />
+    </template>
+
+    <!-- 獨角獸髮箍：金色螺旋角、兩朵花 -->
+    <template v-else-if="art === 'unicorn'">
+      <path
+        d="M36 56Q46 34 80 34Q114 34 124 56"
+        fill="none"
+        stroke="#f4a6c8"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <path d="M67 36L80 -34L93 36Q80 42 67 36Z" fill="#f8d56b" />
+      <path d="M67 36L80 -34L93 36Q80 42 67 36Z" :fill="`url(#${gloss})`" />
+      <path
+        d="M69.500 25Q82 26 90 18M73 7Q82 8 87 1M76 -11Q81 -11 84 -16"
+        fill="none"
+        stroke="#fff"
+        stroke-width="3.2"
+        stroke-linecap="round"
+      />
+      <g
+        v-for="(f, i) in [
+          [56, 38, '#f48ab8'],
+          [104, 38, '#b79ae8'],
+        ]"
+        :key="i"
+        :transform="`translate(${f[0]} ${f[1]})`"
+      >
+        <circle
+          v-for="a in 5"
+          :key="a"
+          cx="0"
+          cy="-8"
+          r="6.5"
+          :fill="String(f[2])"
+          :transform="`rotate(${a * 72})`"
+        />
+        <circle r="4.6" fill="#f8e06a" />
       </g>
     </template>
 

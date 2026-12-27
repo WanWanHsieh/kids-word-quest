@@ -1,5 +1,8 @@
 import {
+  BufferGeometry,
   CatmullRomCurve3,
+  ConeGeometry,
+  Float32BufferAttribute,
   LatheGeometry,
   Shape,
   SphereGeometry,
@@ -7,7 +10,6 @@ import {
   TubeGeometry,
   Vector2,
   Vector3,
-  type BufferGeometry,
 } from 'three'
 import { starGeometry } from '@/components/three/builder'
 import type { OutfitItem, OutfitShape } from '@/types/pet'
@@ -104,6 +106,33 @@ const clothSpot = (a: number, y: number): Spot3 => {
   )
 }
 
+/** 領巾的三角布：v 0 是領口、1 是尖端 */
+const SCARF_TIP = 141
+const scarfPoint = (u: number, v: number): Vector3 =>
+  onSkin(80 + u * 36 * (1 - v), 113 + (1 - u * u) * 6 * (1 - v) + (SCARF_TIP - 113) * v, 3.6)
+function triangle(k: PetKit, c: string): void {
+  const [ROWS, COLS] = [10, 16]
+  const pos: number[] = []
+  const index: number[] = []
+  for (let j = 0; j <= ROWS; j++) {
+    for (let i = 0; i <= COLS; i++) {
+      pos.push(...scarfPoint((i / COLS) * 2 - 1, (j / ROWS) * 0.97).toArray())
+    }
+  }
+  for (let j = 0; j < ROWS; j++) {
+    for (let i = 0; i < COLS; i++) {
+      const a = j * (COLS + 1) + i
+      const b = a + COLS + 1
+      index.push(a, b, a + 1, a + 1, b, b + 1)
+    }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  k.shape(g, c, [0, 0, 0])
+}
+
 export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = {
   // ── 脖子 ──
   bowtie(k, c) {
@@ -169,7 +198,85 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
     k.rod(GOLD, f.at(0, 0, 0.012), 0.105, 0.04, [Math.PI / 2 + f.rot[0], 0, 0])
     k.shape(starGeometry(), '#fff6c8', f.at(0, 0, 0.036), [0.062, 0.062, 0.04], f.rot)
   },
+  bandana(k, c) {
+    triangle(k, c)
+    for (const s of [-1, 1]) {
+      const side = Array.from({ length: 9 }, (_, i) => scarfPoint(s, (i / 8) * 0.97))
+      k.seam(mix(c, INK, 0.12), 2, side)
+    }
+    k.ring(c, 111, 4, 1)
+    for (const [u, v] of [
+      [-0.62, 0.2],
+      [-0.2, 0.2],
+      [0.2, 0.2],
+      [0.62, 0.2],
+      [-0.5, 0.48],
+      [0, 0.48],
+      [0.5, 0.48],
+      [0, 0.76],
+    ] as const) {
+      const p = scarfPoint(u, v)
+      const f = facing(p, new Vector3(p.x, 0, p.z / 0.7).normalize())
+      k.orb(WHITE, f.at(0, 0), [0.024, 0.024, 0.01], f.rot)
+    }
+  },
   // ── 上衣 ──
+  pirate(k, c) {
+    const rows = 9
+    for (let i = 0; i < rows; i++) {
+      const y = 110 + (i * 36) / rows
+      k.cloth(i % 2 ? c : '#fbfaff', y, y + 36 / rows + 0.2)
+    }
+    // 背心：前面打開
+    const open = 0.5
+    const lift = CLOTH + 1.6
+    const ys = Array.from({ length: 11 }, (_, i) => 147 - i * 3.8)
+    k.shape(
+      new LatheGeometry(
+        ys.map((y) => new Vector2((girth(y) + lift) * S, py(y))),
+        40,
+        open,
+        TURN - open * 2,
+      ),
+      '#4a4458',
+      [0, 0, 0],
+      [1, 1, 0.84],
+    )
+    for (const s of [-1, 1]) {
+      k.seam(
+        GOLD,
+        2.8,
+        ys.map((y) => {
+          const r = (girth(y) + lift) * S
+          return new Vector3(Math.sin(s * open) * r, py(y), Math.cos(open) * r * 0.84)
+        }),
+      )
+      for (const y of [121, 131, 140]) {
+        const r = (girth(y) + lift) * S
+        const a = s * (open + 0.2)
+        k.orb(GOLD, [Math.sin(a) * r, py(y), Math.cos(a) * r * 0.84], 0.028)
+      }
+    }
+    k.ring('#4a4458', 109, 3, 1)
+  },
+  firesuit(k, c) {
+    top(k, c, mix(c, INK, 0.15), mix(c, INK, 0.2), 4.5)
+    k.cloth('#f8e27a', 124, 134, CLOTH + 0.8)
+    k.cloth('#f4f6fb', 127.5, 130.5, CLOTH + 1.3)
+    for (const s of [-1, 1]) {
+      k.line('#f8e27a', 5, CLOTH - 0.6, [
+        [80 + s * 33, 113],
+        [80 + s * 33, 119],
+        [80 + s * 32, 125],
+      ])
+    }
+    k.line('#8c2219', 1.6, CLOTH + 1, [
+      [80, 113],
+      [80, 142],
+    ])
+    const f = spotOn(80, 119, CLOTH + 1.5)
+    k.box(0.045, 0.07, 0.03, 0.012, GOLD, f.at(0, 0), f.rot)
+  },
   pajama(k, c) {
     top(k, c, mix(c, WHITE, 0.45), WHITE, 3.5)
     for (const [row, y] of [119, 128, 136].entries()) {
@@ -464,6 +571,112 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
     ])
     k.orb(GOLD, spotOn(80, 123.5, 6).at(0, 0), 0.03)
   },
+  overalls(k, c) {
+    OUTFITS.shorts(k, c)
+    const pale = mix(c, WHITE, 0.35)
+    k.patch(c, 80, 122, 27, 11, 3.4)
+    k.patch(pale, 80, 124, 12, 6.5, 6.2)
+    k.line(WHITE, 1, 6.4, [
+      [70, 121],
+      [80, 122],
+      [90, 121],
+    ])
+    for (const s of [-1, 1]) {
+      k.line(c, 6, 2, [
+        [80 + s * 22, 118],
+        [80 + s * 33, 113],
+        [80 + s * 43, 106],
+      ])
+      k.orb(GOLD, spotOn(80 + s * 21, 118.5, 5).at(0, 0), 0.034)
+    }
+    // 背後交叉的吊帶
+    for (const s of [-1, 1]) {
+      const back = [106, 110, 114, 118, 122].map((y, i) => {
+        const a = Math.PI + s * (0.75 - i * 0.3)
+        const r = (girth(y) + 3) * S
+        return new Vector3(Math.sin(a) * r, py(y), Math.cos(a) * r * 0.84)
+      })
+      k.seam(c, 6, back)
+    }
+  },
+  mermaid(k, c) {
+    const h: Hem = { top: 123, bottom: 153, flare: 7 }
+    k.frill(c, h)
+    const pale = mix(c, WHITE, 0.45)
+    // 鱗片一排一排錯開
+    for (const [row, t] of [0.34, 0.52, 0.7, 0.88].entries()) {
+      for (const b of around(20)) {
+        const f = hemSpot(h, t, b + (row % 2) * (TURN / 40), 0.2)
+        k.orb(row % 2 ? pale : mix(c, WHITE, 0.22), f.at(0, 0), [0.075, 0.06, 0.014], f.rot)
+      }
+    }
+    // 尾鰭：左右兩片
+    for (const s of [-1, 1]) {
+      const fin = new Shape()
+      fin.moveTo(0, 0.06)
+      fin.bezierCurveTo(s * 0.12, 0.1, s * 0.2, 0.2, s * 0.38, 0.2)
+      fin.bezierCurveTo(s * 0.42, 0.16, s * 0.34, 0.1, s * 0.29, 0.07)
+      fin.bezierCurveTo(s * 0.36, 0.05, s * 0.42, 0, s * 0.37, -0.04)
+      fin.bezierCurveTo(s * 0.25, -0.07, s * 0.12, -0.06, 0, -0.06)
+      k.shape(puffy(fin, 0.03), c, [s * 0.42, 0.09, 0.02])
+      for (const v of [-0.02, 0.14]) {
+        k.tube(
+          pale,
+          [
+            [s * 0.56, 0.1 + v * 0.3, 0.075],
+            [s * 0.74, 0.1 + v, 0.075],
+          ],
+          0.01,
+        )
+      }
+    }
+    belt(k, '#b79ae8')
+    // 貝殼
+    const f = spotOn(80, 124, 8)
+    for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) {
+      k.orb(
+        a % 0.9 ? '#ffe4ee' : '#ffc4da',
+        f.at(Math.sin(a) * 0.055, Math.cos(a) * 0.055 - 0.02),
+        [0.03, 0.07, 0.024],
+        [f.rot[0], f.rot[1], -a],
+      )
+    }
+    k.orb('#f08ab0', f.at(0, -0.045, 0.01), [0.045, 0.024, 0.026])
+  },
+  icecream(k, c) {
+    const h: Hem = { top: 123, bottom: 150, flare: 21, waves: 9, wave: 1.8 }
+    k.frill(c, h)
+    // 融化的下擺
+    for (const [i, a] of around(18).entries()) {
+      const p = hemPoint(h, 0.97, a)
+      k.orb(c, p.toArray(), [0.085, i % 2 ? 0.07 : 0.105, 0.07], [0, a, 0])
+    }
+    k.frill('#e0ac64', h, { to: 0.34 })
+    for (const a of around(22)) {
+      for (const d of [-0.16, 0.16]) {
+        k.seam(
+          '#b5803c',
+          1.2,
+          [0.02, 0.18, 0.34].map((t, i) => hemPoint(h, t, a + d * (i - 1), 0.3)),
+        )
+      }
+    }
+    const colors = ['#6bb7e8', '#f8e06a', '#7cc36a', WHITE]
+    for (const [row, t] of [0.52, 0.68, 0.84].entries()) {
+      for (const [i, a] of around(14).entries()) {
+        const f = hemSpot(h, t, a + row * 0.15, 0.6)
+        k.orb(
+          colors[(i + row) % 4]!,
+          f.at(0, 0),
+          [0.04, 0.014, 0.014],
+          [f.rot[0], f.rot[1], i * 1.3 + row],
+        )
+      }
+    }
+    const f = spotOn(80, 125, 9)
+    k.orb('#e0455e', f.at(0, 0), 0.065)
+    k.orb('#ff9aa8', f.at(-0.02, 0.024, 0.052), [0.016, 0.012, 0.008])
+  },
   apron(k, c) {
     const h: Hem = { top: 121, bottom: 149, flare: 8 }
     const arc = { a0: -0.95, a1: 0.95 }
@@ -522,6 +735,88 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
     }
   },
   // ── 背後 ──
+  rocket(k, c) {
+    const z = -0.34
+    k.box(0.8, 0.4, 0.16, 0.07, '#5a6a9a', [0, py(112), -0.5])
+    for (const s of [-1, 1]) {
+      const x = s * 0.62
+      const y = py(94)
+      k.rod(c, [x, y, z], 0.155, 0.52)
+      k.shape(new ConeGeometry(0.155, 0.26, 24), '#de4a3c', [x, y + 0.39, z])
+      k.orb('#de4a3c', [x, y + 0.5, z], 0.03)
+      k.rod(GOLD, [x, y - 0.2, z], 0.162, 0.05)
+      k.rod('#5a6a9a', [x, y - 0.29, z], 0.13, 0.07, undefined, 0.1)
+      // 窗戶
+      k.rod(WHITE, [x, y + 0.08, z + 0.145], 0.072, 0.03, [Math.PI / 2, 0, 0])
+      k.rod('#9fd8ff', [x, y + 0.08, z + 0.155], 0.052, 0.03, [Math.PI / 2, 0, 0])
+      // 尾翼
+      for (const a of [Math.PI / 2, 0, Math.PI]) {
+        k.orb(
+          '#de4a3c',
+          [x + s * Math.sin(a) * 0.17, y - 0.2, z + Math.cos(a) * 0.17],
+          [0.09, 0.13, 0.025],
+          [0, s * a - Math.PI / 2, 0],
+        )
+      }
+      // 火焰
+      k.orb('#f8a83c', [x, y - 0.42, z], [0.095, 0.17, 0.095])
+      k.orb('#fff0a0', [x, y - 0.39, z + 0.045], [0.055, 0.11, 0.06])
+      k.line('#5a6a9a', 7, 3.6, [
+        [80 + s * 44, 104],
+        [80 + s * 41, 118],
+        [80 + s * 33, 135],
+      ])
+      const f = spotOn(80 + s * 39, 122, 7.6)
+      k.box(0.1, 0.06, 0.03, 0.014, GOLD, f.at(0, 0), f.rot)
+    }
+  },
+  dinospikes(k, c) {
+    const horn = (p: Vector3, n: Vector3, r: number, h: number, color: string): void => {
+      const f = facing(p, n)
+      // 圓錐原本朝上，先倒向前面再轉到外面
+      k.shape(
+        new ConeGeometry(r, h, 16).rotateX(Math.PI / 2),
+        color,
+        f.at(0, 0, h * 0.38),
+        [0.55, 1, 1],
+        f.rot,
+      )
+    }
+    // 身體兩邊各一排，前面看得到
+    ;[52, 67, 83, 99, 115].forEach((y, i) => {
+      const a0 = Math.PI * 0.6
+      const r = girth(y) * S
+      for (const s of [-1, 1]) {
+        const a = s * a0
+        const up = [0.75, 0.45, 0.2, 0, -0.2][i]!
+        horn(
+          new Vector3(Math.sin(a) * r, py(y), Math.cos(a) * r * 0.84),
+          new Vector3(Math.sin(a), up, Math.cos(a)).normalize(),
+          i === 2 ? 0.14 : 0.125,
+          i === 2 ? 0.34 : 0.29,
+          i % 2 ? GOLD : c,
+        )
+      }
+    })
+    // 背後正中間一排
+    ;[56, 72, 88, 104, 120].forEach((y, i) => {
+      horn(
+        new Vector3(0, py(y), -girth(y) * S * 0.84),
+        new Vector3(0, [0.8, 0.5, 0.3, 0.1, -0.1][i]!, -1).normalize(),
+        0.14,
+        0.32,
+        i % 2 ? GOLD : c,
+      )
+    })
+    for (const s of [-1, 1]) {
+      k.line(c, 7, 3.6, [
+        [80 + s * 44, 104],
+        [80 + s * 41, 118],
+        [80 + s * 33, 135],
+      ])
+      k.orb(GOLD, spotOn(80 + s * 39, 122, 7.6).at(0, 0), 0.04)
+    }
+  },
   wizard(k, c) {
     k.seam('#f8e06a', 2.4, cape(k, c))
     // 裡布朝前面，兩邊露出來的地方也有星星
@@ -762,5 +1057,5 @@ export const OUTFITS: Record<OutfitShape, (k: PetKit, color: string) => void> = 
 export function sleeveOf(outfits: readonly OutfitItem[]): string | null {
   const o = outfits.find((i) => i.slot === 'top')
   if (!o || o.shape === 'berry') return null
-  return o.shape === 'sailor' ? '#fbfaff' : o.color
+  return o.shape === 'sailor' || o.shape === 'pirate' ? '#fbfaff' : o.color
 }
