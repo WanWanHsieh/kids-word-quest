@@ -68,7 +68,7 @@ interface ItemBase {
   zy: string
   /** 要幾顆星（3～15） */
   price: number
-  /** 只能收禮拿到（data/gifts.ts），商店不賣；收到後才會出現在商店裡，可以收起來再擺 */
+  /** 只能收禮拿到（data/gifts.ts），商店不賣；收到後在包包裡，可以收起來再擺 */
   giftOnly?: true
 }
 
