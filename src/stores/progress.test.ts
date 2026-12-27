@@ -24,6 +24,40 @@ describe('關卡狀態', () => {
   })
 })
 
+describe('今日任務', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('還沒過關只出「玩一關」；過關就完成，任務當天不會變', () => {
+    const p = useProgressStore()
+    expect(p.today().tasks).toEqual(['play'])
+    p.completeUnit('tep02', 'day-1', [])
+    expect([p.today().tasks, p.today().done]).toEqual([['play'], ['play']])
+  })
+
+  it('有要複習的字：複習、考考你、玩一關都會記到；拼字大挑戰沒全對也算', () => {
+    const setup = () => {
+      const p = useProgressStore()
+      p.data.books.tep02 = { 'day-1': { stars: 3, mistakes: ['one'], plays: 1 } }
+      p.hatch('bunny', '糖糖')
+      return p
+    }
+    const p = setup()
+    expect(p.today().tasks).toEqual(['review', 'quiz', 'play'])
+    p.completeReview('tep02', ['one'], [])
+    for (let i = 0; i < 3; i++) p.noteQuiz()
+    p.completeUnit('tep02', 'day-1', [])
+    expect(p.today().done).toEqual(['review', 'quiz', 'play'])
+    localStorage.clear()
+    setActivePinia(createPinia())
+    const q = setup()
+    q.completeChallenge('tep02', 'day-1', ['one'])
+    expect(q.today().done).toEqual(['review'])
+  })
+})
+
 describe('進度儲存', () => {
   beforeEach(() => {
     localStorage.clear()

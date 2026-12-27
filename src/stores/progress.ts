@@ -6,7 +6,9 @@ import {
   saveProgress,
   type Parcel,
   type Plot,
+  type DailyState,
   type ProgressData,
+  type TaskId,
   type UnitRecord,
 } from '@/lib/progressStorage'
 import {
@@ -22,12 +24,13 @@ import {
   type Spot,
 } from '@/lib/petRoom'
 import { buyFish, plantSeed, waterPlot } from '@/lib/garden'
+import { claimTask, noteDone, openBox, syncDaily } from '@/lib/daily'
 import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
 import { useParentStore } from './parent'
 import type { RoomId, ShopItem } from '@/types/pet'
-import { applyReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
+import { applyReview, dayKey, pendingReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
 import { keepShiny } from '@/lib/stickers'
 import { getBook, getBooks } from '@/data/books'
 import type { ReviewSchedule } from '@/lib/progressStorage'
@@ -84,6 +87,33 @@ export const useProgressStore = defineStore('progress', () => {
     return data.value.books[bookId] ?? {}
   }
 
+  /** 今日任務；換日了就出新的 */
+  function today(): DailyState {
+    const day = dayKey()
+    return syncDaily(data.value, day, () => {
+      const books = getBooks()
+      const cleared = books.some((b) => Object.values(recordsOf(b.id)).some((r) => r.stars > 0))
+      return {
+        review: books.some(
+          (b) => pendingReview(b, recordsOf(b.id), scheduleOf(b.id), day).length > 0,
+        ),
+        challenge: cleared,
+        quiz: cleared && !!data.value.pet,
+      }
+    })
+  }
+  /** 寵物考考你答對一題 */
+  function noteQuiz(): void {
+    noteDone(today(), 'quiz')
+  }
+  /** 拿任務的星星；回傳拿到幾顆 */
+  function claimDaily(t: TaskId): number {
+    return claimTask(data.value, t)
+  }
+  function openDailyBox(): number {
+    return openBox(data.value)
+  }
+
   function totalStars(bookId: string): number {
     return Object.values(recordsOf(bookId)).reduce((sum, r) => sum + r.stars, 0)
   }
@@ -93,6 +123,8 @@ export const useProgressStore = defineStore('progress', () => {
    * 錢包另外加：第一次 3 顆、重玩 1 顆。回傳這次加了幾顆。
    */
   function completeUnit(bookId: string, unitId: string, mistakes: readonly string[]): number {
+    // 先出今天的任務，再改紀錄（不然會拿改過的紀錄決定出什麼）
+    noteDone(today(), 'play')
     const book = (data.value.books[bookId] ??= {})
     const prev = book[unitId]
     const gained = clearReward(prev?.stars)
@@ -117,6 +149,7 @@ export const useProgressStore = defineStore('progress', () => {
     practiced: readonly string[],
     missed: readonly string[],
   ): ReviewOutcome {
+    noteDone(today(), 'practice')
     const out = applyReview(
       (data.value.books[bookId] ??= {}),
       practiced,
@@ -136,6 +169,7 @@ export const useProgressStore = defineStore('progress', () => {
   function completeChallenge(bookId: string, unitId: string, missed: readonly string[]): number {
     const rec = data.value.books[bookId]?.[unitId]
     if (!rec || rec.stars <= 0) return 0
+    noteDone(today(), 'practice')
     if (missed.length > 0) {
       rec.mistakes = [...new Set([...rec.mistakes, ...missed])]
       return 0
@@ -216,6 +250,10 @@ export const useProgressStore = defineStore('progress', () => {
     scheduleOf,
     shinyOf,
     totalStars,
+    today,
+    noteQuiz,
+    claimDaily,
+    openDailyBox,
     completeUnit,
     completeReview,
     completeChallenge,

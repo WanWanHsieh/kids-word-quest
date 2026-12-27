@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { FurnitureItem, RoomDef, ShopItem } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
@@ -16,6 +16,7 @@ import type { Round } from '@/games/listen-pick/rounds'
 import { gardenSpots, isGrown, isThirsty, plotIndex } from '@/lib/garden'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
+import { QUIZ_GOAL } from '@/lib/daily'
 import { sfx } from '@/lib/sfx'
 import { loadMapMode } from '@/lib/mapPref'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -41,6 +42,7 @@ const PetRoom3D = defineAsyncComponent({
   },
 })
 
+const route = useRoute()
 const router = useRouter()
 const progress = useProgressStore()
 
@@ -346,6 +348,20 @@ function startQuiz(): boolean {
   ask()
   return true
 }
+// 從「今日任務」進來：點一下寵物就出題，答對 3 題為止（平常要先聽字、聽句子才輪到考）
+const COME: DialogLine = { text: '點我！', zy: 'ㄉㄧㄢˇ ㄨㄛˇ' }
+const TASK_DONE: DialogLine = { text: '任務完成！', zy: 'ㄖㄣˋ ㄨˋ ㄨㄢˊ ㄔㄥˊ' }
+const onTask = ref(false)
+onMounted(() => {
+  onTask.value = route.query.quiz === '1' && !!pet.value && progress.today().quiz < QUIZ_GOAL
+  if (onTask.value) saying.value = COME
+})
+function taskQuiz(): boolean {
+  heard = [nextWord(), nextWord(), nextWord()].filter((w) => w !== null)
+  quizTurn = true
+  return startQuiz()
+}
+
 function onWrong(): void {
   hint.value = true
   ask()
@@ -353,6 +369,7 @@ function onWrong(): void {
 function onCorrect(): void {
   if (!quiz.value) return
   const { answer } = quiz.value
+  if (!dancing.value) progress.noteQuiz()
   dancing.value = true
   clearTimeout(timer)
   // 句子題：泡泡換成整句＋中文，多留一點時間看
@@ -369,6 +386,11 @@ function closeQuiz(): void {
   quiz.value = null
   dancing.value = false
   hush()
+  if (!onTask.value) return
+  // 還沒答完：叫小孩再點一下（要點了才能出聲）
+  onTask.value = progress.today().quiz < QUIZ_GOAL
+  if (onTask.value) saying.value = COME
+  else react(TASK_DONE, null, 2600)
 }
 
 function tapPet(): void {
@@ -376,6 +398,7 @@ function tapPet(): void {
   if (quiz.value) return ask()
   // 看電視、聽音樂、選種子：只跳一下，不說話
   if (media.value || plotOpen.value !== null) return react(null, null, 700)
+  if (onTask.value && !drawer.value && taskQuiz()) return
   const turn = taps++ % (WORDS_PER_LINE + 2)
   if (turn === WORDS_PER_LINE) {
     if (saySentence()) return
