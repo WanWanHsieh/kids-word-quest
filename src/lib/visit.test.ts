@@ -20,6 +20,11 @@ const PET: PetState = {
     living: { background: null, furniture: [{ id: 'furn-sofa', x: 30, y: 85 }] },
     kitchen: { background: null, furniture: [] },
     bathroom: { background: null, furniture: [{ id: 'furn-toilet', x: 66, y: 80 }] },
+    garden: { background: null, furniture: [{ id: 'furn-bear', x: 10, y: 90 }] },
+  },
+  garden: {
+    plots: [{ seed: 'rose', water: 2, last: '' }, null, null, null, null, null],
+    fish: ['koi', 'goldfish'],
   },
 }
 /** 改內容後重新算檢查碼：用正常的連結換掉其中一段，模擬有人自己做連結 */
@@ -49,6 +54,7 @@ describe('參觀連結', () => {
         living: { background: null, furniture: [{ id: 'furn-sofa', x: 30, y: 85 }] },
         kitchen: { background: 'bg-sky', furniture: [] },
         bathroom: { background: null, furniture: [] },
+        garden: { background: null, furniture: [] },
       },
     })
   })

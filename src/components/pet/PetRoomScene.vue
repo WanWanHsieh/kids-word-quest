@@ -4,11 +4,20 @@ import type { PetState } from '@/lib/progressStorage'
 import type { FurnitureItem, PetKind } from '@/types/pet'
 import type { Word } from '@/types/content'
 import { getRoom, FLOOR_TOP, getItem, getOutfits, PET_H, ROOM_RATIO } from '@/data/petRoom'
-import { actionFor, clampSpot, furnitureAt, petSpot, restSpot, type PetAction } from '@/lib/petRoom'
+import {
+  actionFor,
+  clampSpot,
+  furnitureAt,
+  petSpot,
+  restSpot,
+  type FurnitureSpot,
+  type PetAction,
+} from '@/lib/petRoom'
 import { sfx } from '@/lib/sfx'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import PetAvatar from './PetAvatar.vue'
 import FurnitureArt from './FurnitureArt.vue'
+import GardenArt from './garden/GardenArt.vue'
 import PetBubble from './PetBubble.vue'
 import type { PetAsk } from '@/lib/petQuiz'
 
@@ -33,8 +42,10 @@ const props = defineProps<{
   movable: readonly string[]
   /** 參觀別人的小屋：家具只能點，不能搬 */
   visiting?: boolean
-  /** 正在播放的家具（電視、音響） */
+  /** 正在播放的家具（電視、音響）、正在餵的魚池 */
   on?: string | null
+  /** 固定在這間、不能搬的東西（花園的花圃和魚池） */
+  fixtures?: readonly FurnitureSpot[]
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -92,8 +103,9 @@ const TAP_SLOP = 8
 /** 已經播過出場動畫的家具 */
 const appeared = reactive(new Set<string>())
 
-const furniture = computed<Shown[]>(() =>
-  props.look.furniture.flatMap((f) => {
+const furniture = computed<Shown[]>(() => [
+  ...(props.fixtures ?? []),
+  ...props.look.furniture.flatMap((f) => {
     const item = getItem(f.id)
     if (item?.category !== 'furniture') return []
     const d = drag.value
@@ -101,7 +113,7 @@ const furniture = computed<Shown[]>(() =>
     // 存檔的位置再限制一次：以後改了房間或家具大小，舊位置也不會跑到牆上或地板外
     return [{ item, ...clampSpot(item, f.x, f.y) }]
   }),
-)
+])
 
 /** 越下面的畫在越前面；地毯永遠貼地 */
 function depth(y: number, place: FurnitureItem['place']): number {
@@ -214,9 +226,9 @@ function onUp(e: PointerEvent, cancelled = false): void {
 }
 
 // ── 點家具的反應 ──
-/** 參觀時不能拿起來，點一下照樣有反應、念英文 */
+/** 參觀時、固定的東西不能拿起來，點一下照樣有反應、念英文 */
 function onFurnClick(item: FurnitureItem): void {
-  if (!props.visiting) return
+  if (!props.visiting && !item.fixed) return
   poke(item)
   emit('name', item)
 }
@@ -557,11 +569,12 @@ onBeforeUnmount(() => {
             [`art-${f.item.art}`]: true,
             'in-use': busyAt?.id === f.item.id,
             rug: f.item.place === 'rug',
-            fixed: visiting,
+            fixed: visiting || f.item.fixed,
+            planted: f.item.fixed,
             fresh: !appeared.has(f.item.id),
           }"
           role="img"
-          :aria-label="visiting ? f.item.name : `${f.item.name}，可以拖`"
+          :aria-label="visiting || f.item.fixed ? f.item.name : `${f.item.name}，可以拖`"
           :style="{
             left: `${f.x}%`,
             top: `${f.y}%`,
@@ -577,7 +590,13 @@ onBeforeUnmount(() => {
           @lostpointercapture="onUp($event, true)"
           @animationend="appeared.add(f.item.id)"
         >
+          <GardenArt
+            v-if="f.item.fixed"
+            :item="f.item"
+            :active="busyAt?.id === f.item.id || on === f.item.id || poked === f.item.id"
+          />
           <FurnitureArt
+            v-else
             :art="f.item.art"
             :active="busyAt?.id === f.item.id || on === f.item.id || poked === f.item.id"
           />
@@ -702,6 +721,10 @@ onBeforeUnmount(() => {
 .furn.fixed {
   touch-action: auto;
   cursor: pointer;
+}
+/* 前排花圃的空白處不能擋住後排：只有畫出來的地方點得到 */
+.furn.planted {
+  pointer-events: none;
 }
 .floor {
   position: absolute;

@@ -1,3 +1,5 @@
+import { getSeed } from '@/data/garden'
+import type { FurnitureItem } from '@/types/pet'
 import type { Book, Word } from '@/types/content'
 import type { ProgressData } from './progressStorage'
 import { dayKey, learnedWords, pendingReview } from './review'
@@ -25,6 +27,14 @@ export function petWords(
   }
   return [...shuffle(first, rng), ...shuffle(rest, rng)]
 }
+
+/** 花園的東西沒有家具圖，泡泡裡用小圖示（家具不用，會直接畫那件家具） */
+export const iconOf = (item: FurnitureItem): string =>
+  item.art === 'pond'
+    ? '🐟'
+    : item.art === 'soil'
+      ? '🌱'
+      : (getSeed(item.look?.split(' ')[0])?.icon ?? '')
 
 /** 房間、家具的名字借用單字泡泡來顯示；不是課本單字，不會拿去考 */
 export const asWord = (

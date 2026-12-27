@@ -62,6 +62,9 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   shower: 1.2,
   washer: 0.8,
   stereo: 0.6,
+  soil: 0.95,
+  plot: 0.95,
+  pond: 2.3,
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
@@ -102,12 +105,16 @@ const overlaps = (a: Foot, b: Foot, slack = 0.05): boolean =>
  * 立體的家具不能疊在一起：照順序放，撞到前面的就移到最近的空位。
  * 剛拖過的排最後（moveFurniture），所以是它自己讓開。
  * 房間太滿、有一件放不下時，改從大件開始重排一次。
+ * fixed：不能動的（花圃、魚池），大家都要讓它
  */
-export function settle(feet: readonly Foot[]): Foot[] {
-  const first = place(feet)
+export function settle(feet: readonly Foot[], fixed: readonly Foot[] = []): Foot[] {
+  const first = place(feet, fixed)
   if (first.fits) return first.placed
   const order = feet.map((_, i) => i).sort((a, b) => area(feet[b]!) - area(feet[a]!))
-  const again = place(order.map((i) => feet[i]!))
+  const again = place(
+    order.map((i) => feet[i]!),
+    fixed,
+  )
   if (!again.fits) return first.placed
   const out: Foot[] = []
   order.forEach((i, k) => (out[i] = again.placed[k]!))
@@ -115,8 +122,8 @@ export function settle(feet: readonly Foot[]): Foot[] {
 }
 const area = (f: Foot): number => f.w * f.d
 
-function place(feet: readonly Foot[]): { placed: Foot[]; fits: boolean } {
-  const placed: Foot[] = []
+function place(feet: readonly Foot[], fixed: readonly Foot[]): { placed: Foot[]; fits: boolean } {
+  const placed: Foot[] = [...fixed]
   let fits = true
   for (const raw of feet) {
     const want = clampFoot(raw)
@@ -138,7 +145,7 @@ function place(feet: readonly Foot[]): { placed: Foot[]; fits: boolean } {
     }
     placed.push(best)
   }
-  return { placed, fits }
+  return { placed: placed.slice(fixed.length), fits }
 }
 
 // ── 寵物走路：繞過家具 ──
@@ -282,6 +289,7 @@ const IN_FRONT = new Set<FurnitureArtId>([
   'tent',
   'washstand',
   'washer',
+  'plot',
 ])
 
 export interface PlaySpot {

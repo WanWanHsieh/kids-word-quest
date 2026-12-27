@@ -54,6 +54,10 @@ const VIEW: Record<FurnitureArtId, string> = {
   cabinet: '0 0 110 120',
   washer: '0 0 100 130',
   stereo: '0 0 130 110',
+  // 花園固定的東西畫在 garden/GardenArt.vue
+  soil: '0 0 110 130',
+  plot: '0 0 110 130',
+  pond: '0 0 310 150',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [

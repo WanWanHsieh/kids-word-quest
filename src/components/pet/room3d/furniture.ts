@@ -19,6 +19,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Builder, puck, starGeometry, type Triple } from '@/components/three/builder'
 import type { FurnitureArtId } from '@/types/pet'
+import { plot, pond, soil } from './garden'
 
 /*
  * 3D 家具（原創，全部用程式捏出來）：配色照平面版 FurnitureArt.vue，圓角、沒有輪廓線。
@@ -37,8 +38,10 @@ export interface Glow {
 /** 寵物在用、或剛被點時會動的零件 */
 export interface Loose {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial | MeshLambertMaterial>
-  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈；beat：跟著音樂一大一小 */
-  kind: 'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball' | 'drop' | 'spin' | 'beat'
+  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈；beat：跟著音樂一大一小；
+   *  bob：一直輕輕上下飄；swim：一直繞圈游（home 是左右半徑、高度、前後半徑） */
+  kind:
+    'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball' | 'drop' | 'spin' | 'beat' | 'bob' | 'swim'
   home: Triple
   phase: number
 }
@@ -167,7 +170,10 @@ function skirt(r: number, h: number): BufferGeometry {
   return new LatheGeometry(pts, 30)
 }
 
-const ART: Record<FurnitureArtId, (k: Kit) => void> = {
+const ART: Record<FurnitureArtId, (k: Kit, look: string) => void> = {
+  soil,
+  plot,
+  pond,
   plant(k) {
     k.rod('#f0a070', [0, 0.24, 0], 0.19, 0.48, undefined, 0.26)
     k.shape(puck(0.31, 0.42, 0.56, 0.05, 24), '#f8b888', [0, 0, 0])
@@ -1241,9 +1247,9 @@ const ART: Record<FurnitureArtId, (k: Kit) => void> = {
 }
 
 /** 做一件家具；用完要 dispose */
-export function buildFurniture(art: FurnitureArtId, paint: MeshLambertMaterial): Piece {
+export function buildFurniture(art: FurnitureArtId, paint: MeshLambertMaterial, look = ''): Piece {
   const k = new Kit()
-  ART[art](k)
+  ART[art](k, look)
   const group = new Group()
   const body = k.build(paint)
   body.castShadow = body.receiveShadow = true

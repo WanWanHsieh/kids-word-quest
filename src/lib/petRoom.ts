@@ -280,6 +280,8 @@ const FURNITURE_ACTION: Partial<Record<FurnitureItem['art'], PetAction>> = {
   washstand: 'wash',
   shower: 'shower',
   washer: 'laundry',
+  plot: 'water',
+  pond: 'fish',
 }
 export function actionFor(item: FurnitureItem): PetAction {
   return FURNITURE_ACTION[item.art] ?? 'hop'
@@ -367,6 +369,8 @@ const BESIDE: Partial<
   bear: { side: 1, gap: (hw) => hw + 4, dy: 1 },
   'xmas-tree': { side: 1, gap: (hw) => hw, dy: 3 },
   plant: { side: 1, gap: (hw) => hw + 4, dy: 1 },
+  plot: { side: 1, gap: (hw) => hw + 3, dy: 2 },
+  pond: { side: -1, gap: (hw) => hw + 3, dy: 2 },
 }
 
 /**

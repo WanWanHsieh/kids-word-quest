@@ -10,9 +10,10 @@ import { useProgressStore } from '@/stores/progress'
 import { getBooks } from '@/data/books'
 import { useSpeech } from '@/composables/useSpeech'
 import { pickSentence } from '@/lib/petSentence'
-import { asWord, petWords } from '@/lib/petWords'
+import { asWord, iconOf, petWords } from '@/lib/petWords'
 import { buildPetQuiz, buildSentenceQuiz, type PetAsk } from '@/lib/petQuiz'
 import type { Round } from '@/games/listen-pick/rounds'
+import { gardenSpots, isGrown, isThirsty, plotIndex } from '@/lib/garden'
 import { pendingGift } from '@/lib/gifts'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
@@ -26,6 +27,7 @@ import RoomTabs from '@/components/pet/RoomTabs.vue'
 import InviteCard from '@/components/pet/InviteCard.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
 import PetQuiz from '@/components/pet/PetQuiz.vue'
+import GardenPanel from '@/components/pet/garden/GardenPanel.vue'
 import MediaPanel from '@/components/pet/media/MediaPanel.vue'
 
 // 立體小屋（分開下載，選「平面」的人不用載）；裝置不支援或載不到就用平面小屋。
@@ -198,19 +200,73 @@ function mediaSay(text: string): void {
   if (text) void speech.speak(text)
   else speech.stop()
 }
+// ── 花園（2026-12-27 使用者要求）：點花圃種種子、澆水，點魚池餵魚 ──
+const fixtures = computed(() =>
+  look.value?.room === 'garden' ? gardenSpots(look.value.garden, today.value) : [],
+)
+/** 打開的面板：第幾格花圃，或魚池 */
+const plotOpen = ref<number | 'pond' | null>(null)
+const feeding = ref(false)
+/** 植物剛長好，寵物跳舞 */
+const cheering = ref(false)
+let feedTimer = 0
+let cheerTimer = 0
+function closeGarden(): void {
+  speech.stop()
+  plotOpen.value = null
+}
+function feed(): void {
+  sfx.pop()
+  feeding.value = true
+  clearTimeout(feedTimer)
+  feedTimer = window.setTimeout(() => (feeding.value = false), 3600)
+}
+const TOMORROW: DialogLine = { text: '明天再澆水', zy: 'ㄇㄧㄥˊ ㄊㄧㄢ ㄗㄞˋ ㄐㄧㄠ ㄕㄨㄟˇ' }
+const GROWN: DialogLine = { text: '長好了！', zy: 'ㄓㄤˇ ㄏㄠˇ ˙ㄌㄜ' }
+function tapGarden(item: FurnitureItem): void {
+  refreshDay()
+  void speech.speak(item.en)
+  if (item.id === 'pond') {
+    if (!drawer.value) plotOpen.value = 'pond'
+    if (pet.value?.garden?.fish.length) feed()
+    return bubble(null, item)
+  }
+  const i = plotIndex(item.id)
+  const plot = pet.value?.garden?.plots[i]
+  if (plot && !isGrown(plot)) {
+    plotOpen.value = null
+    if (!isThirsty(plot, today.value)) return bubble(TOMORROW, item)
+    const after = progress.water(i, today.value)
+    if (!after || !isGrown(after)) return bubble(null, item)
+    sfx.win()
+    cheering.value = true
+    clearTimeout(cheerTimer)
+    cheerTimer = window.setTimeout(() => (cheering.value = false), 2600)
+    return bubble(GROWN, item)
+  }
+  if (!drawer.value) plotOpen.value = plotOpen.value === i ? null : i
+  bubble(null, item)
+}
+/** 泡泡顯示一句中文，或這樣東西的名字 */
+function bubble(line: DialogLine | null, item: FurnitureItem): void {
+  sentence.value = false
+  saying.value = line
+  word.value = line ? null : asWord(item.id, item, iconOf(item))
+  clearTimeout(timer)
+  timer = window.setTimeout(hush, NAME_MS)
+}
 /** 點家具：念它的英文。寵物忙著走過去，不用跳；考考你時不念，才不會跟題目混在一起 */
 function nameIt(item: FurnitureItem): void {
   if (quiz.value) return
   if (media.value?.id === item.id) return closeMedia()
   if (airing.value) return // 正在播：不要插嘴
+  media.value = null
+  if (item.fixed) return tapGarden(item)
+  plotOpen.value = null
   if ((item.art === 'tv' || item.art === 'stereo') && !drawer.value) {
     media.value = { id: item.id, kind: item.art }
   }
-  saying.value = null
-  sentence.value = false
-  word.value = asWord(item.id, item)
-  clearTimeout(timer)
-  timer = window.setTimeout(hush, NAME_MS)
+  bubble(null, item)
   void speech.speak(item.en)
 }
 /** 用剛聽過的字說一句課本句子；沒有句子、或商店包包開著（房間變小，泡泡會擋住）回傳 false */
@@ -314,8 +370,8 @@ function closeQuiz(): void {
 function tapPet(): void {
   // 正在考試：點寵物是再聽一次題目
   if (quiz.value) return ask()
-  // 看電視、聽音樂：只跳一下，不說話
-  if (media.value) return react(null, null, 700)
+  // 看電視、聽音樂、選種子：只跳一下，不說話
+  if (media.value || plotOpen.value !== null) return react(null, null, 700)
   const turn = taps++ % (WORDS_PER_LINE + 2)
   if (turn === WORDS_PER_LINE) {
     if (saySentence()) return
@@ -334,6 +390,8 @@ function tapPet(): void {
 }
 onBeforeUnmount(() => {
   clearTimeout(timer)
+  clearTimeout(feedTimer)
+  clearTimeout(cheerTimer)
   speech.stop()
 })
 </script>
@@ -370,8 +428,9 @@ onBeforeUnmount(() => {
         :word="word"
         :asking="asking"
         :sentence="sentence"
-        :dancing="dancing || singing"
-        :on="airing ? media?.id : null"
+        :dancing="dancing || singing || cheering"
+        :on="airing ? media?.id : feeding ? 'pond' : null"
+        :fixtures="fixtures"
         :movable="movable"
         @tap-pet="tapPet"
         @hear="hearAgain"
@@ -407,6 +466,15 @@ onBeforeUnmount(() => {
         @playing="airing = $event"
         @say="mediaSay"
         @close="closeMedia"
+      />
+      <GardenPanel
+        v-else-if="plotOpen !== null"
+        :key="plotOpen"
+        :plot="plotOpen === 'pond' ? null : plotOpen"
+        @say="mediaSay"
+        @planted="closeGarden"
+        @feed="feed"
+        @close="closeGarden"
       />
       <template v-else>
         <!-- 寵物說話時先藏起來，不要擋到泡泡 -->

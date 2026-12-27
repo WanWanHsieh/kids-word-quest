@@ -68,6 +68,13 @@ export const FLOOR_TOP = 56
 /** 寵物的高度（房間高度的百分比） */
 export const PET_H = 30
 
+/** 花園的「牆」：天空、雲、小山和籬笆（SVG，左右可以一直接下去） */
+const pickets = [0, 40, 80, 120, 160, 200]
+  .map((x) => `<path d='M${x + 6} 200V154L${x + 18} 142L${x + 30} 154V200Z'/>`)
+  .join('')
+const GARDEN_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8fd6f6'/><stop offset='1' stop-color='#dcf5fd'/></linearGradient></defs><path fill='url(#s)' d='M0 0H240V200H0Z'/><g fill='#fff'><ellipse cx='62' cy='44' rx='30' ry='10'/><circle cx='54' cy='36' r='12'/><circle cx='72' cy='38' r='10'/><ellipse cx='176' cy='78' rx='24' ry='8'/><circle cx='170' cy='71' r='10'/><circle cx='184' cy='73' r='8'/></g><path fill='#bfe08a' d='M0 150Q60 96 120 150T240 150V200H0Z'/><path fill='#a9d272' d='M0 160Q60 186 120 160T240 160V200H0Z'/><g fill='#fffaf0'><path d='M0 160H240V168H0ZM0 182H240V190H0Z'/>${pickets}</g></svg>`
+const GARDEN_SKY = `url("data:image/svg+xml,${encodeURIComponent(GARDEN_SVG)}") 50% 0 / auto 100% repeat-x`
+
 /** 小屋的房間（2026-12-25 使用者要求多兩間），順序就是按鈕的順序 */
 export const ROOMS: readonly RoomDef[] = [
   {
@@ -105,6 +112,15 @@ export const ROOMS: readonly RoomDef[] = [
     icon: '🛁',
     wall: 'linear-gradient(#f4fdfd 3px, transparent 3px) 0 0 / 36px 36px, linear-gradient(90deg, #f4fdfd 3px, #c4ebee 3px) 0 0 / 36px 36px',
     floor: 'repeating-conic-gradient(#a9d6ea 0 25%, #f6fcff 0 50%) 0 0 / 36px 36px',
+  },
+  {
+    id: 'garden',
+    en: 'garden',
+    name: '花園',
+    zy: 'ㄏㄨㄚ ㄩㄢˊ',
+    icon: '🌻',
+    wall: GARDEN_SKY,
+    floor: 'repeating-linear-gradient(90deg, #a8cc58 0 30px, #9cc04c 30px 60px)',
   },
 ]
 export const getRoom = (id: RoomId): RoomDef => ROOMS.find((r) => r.id === id) ?? ROOMS[0]!

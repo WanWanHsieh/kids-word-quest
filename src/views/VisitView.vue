@@ -5,8 +5,9 @@ import type { FurnitureItem, RoomDef } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { getPet, PET_NAMES } from '@/data/petRoom'
+import { gardenSpots } from '@/lib/garden'
 import { goRoom } from '@/lib/petRoom'
-import { asWord } from '@/lib/petWords'
+import { asWord, iconOf } from '@/lib/petWords'
 import { emptyProgress } from '@/lib/progressStorage'
 import { decodeVisit } from '@/lib/visit'
 import { loadMapMode } from '@/lib/mapPref'
@@ -34,6 +35,10 @@ const data = ref({ ...emptyProgress(), pet: decodeVisit(props.code) })
 const pet = computed(() => data.value.pet)
 const kind = computed(() => getPet(pet.value?.kind))
 const nameZy = computed(() => PET_NAMES.find((n) => n.text === pet.value?.name)?.zy ?? '')
+
+const fixtures = computed(() =>
+  pet.value?.room === 'garden' ? gardenSpots(pet.value.garden, null) : [],
+)
 
 const speech = useSpeech()
 const HELLO: DialogLine = { text: '歡迎來玩！', zy: 'ㄏㄨㄢ ㄧㄥˊ ㄌㄞˊ ㄨㄢˊ' }
@@ -66,7 +71,7 @@ function enter(r: RoomDef): void {
   void speech.speak(r.en)
 }
 function nameIt(item: FurnitureItem): void {
-  show(null, asWord(item.id, item))
+  show(null, asWord(item.id, item, iconOf(item)))
   void speech.speak(item.en)
 }
 function play(): void {
@@ -108,6 +113,7 @@ onBeforeUnmount(() => {
         :sentence="false"
         :dancing="false"
         :movable="[]"
+        :fixtures="fixtures"
         visiting
         @tap-pet="tapPet"
         @name="nameIt"

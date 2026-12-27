@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { PetState } from '@/lib/progressStorage'
 import type { PetKind } from '@/types/pet'
+import { gardenSpots } from '@/lib/garden'
 import { visitUrl } from '@/lib/visit'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
@@ -75,6 +76,7 @@ function close(): void {
             :sentence="false"
             :dancing="false"
             :movable="[]"
+            :fixtures="pet.room === 'garden' ? gardenSpots(pet.garden, null) : []"
             visiting
           />
         </div>
