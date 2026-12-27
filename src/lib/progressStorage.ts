@@ -5,7 +5,7 @@ import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 13
+export const VERSION = 14
 
 export interface UnitRecord {
   stars: number
@@ -127,6 +127,10 @@ export interface ProgressData {
   daily: DailyState | null
   /** 打贏過的魔王：bosses[bookId] 是第幾隻，從 0 起算（v13 起，2026-12-27） */
   bosses: Record<string, number[]>
+  /** 練習過的日期，舊的在前，只留最近的（lib/study.ts；v14 起，2026-12-27） */
+  days: string[]
+  /** 每個字答錯過幾輪：misses[bookId][wordId]（v14 起） */
+  misses: Record<string, Record<string, number>>
 }
 
 export function emptyProgress(): ProgressData {
@@ -144,6 +148,8 @@ export function emptyProgress(): ProgressData {
     parcels: [],
     daily: null,
     bosses: {},
+    days: [],
+    misses: {},
   }
 }
 
@@ -280,7 +286,31 @@ export function migrate(raw: unknown): ProgressData {
       data.bosses[bookId] = [...new Set(ok)]
     }
   }
+  // v13 以前沒有練習日：至少今日任務那天有練過就算
+  const d = data.daily
+  data.days = Array.isArray(raw.days)
+    ? strings(raw.days).filter((x) => DAY_KEY.test(x))
+    : d && (d.done.length > 0 || d.quiz > 0)
+      ? [d.day]
+      : []
+  data.days.sort()
+  data.misses = migrateMisses(raw.misses)
   return data
+}
+
+function migrateMisses(raw: unknown): ProgressData['misses'] {
+  const out: ProgressData['misses'] = {}
+  if (!isRecord(raw)) return out
+  for (const [bookId, words] of Object.entries(raw)) {
+    if (!isRecord(words) || bookId === '__proto__') continue
+    const book: Record<string, number> = {}
+    for (const [id, v] of Object.entries(words)) {
+      const n = count(v)
+      if (n && id !== '__proto__') book[id] = n
+    }
+    out[bookId] = book
+  }
+  return out
 }
 
 function migrateDaily(raw: unknown): DailyState | null {

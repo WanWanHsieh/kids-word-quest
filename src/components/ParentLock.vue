@@ -7,6 +7,7 @@ import { forgotQuestion, LIMIT_OPTIONS, PIN_LENGTH } from '@/lib/parentLock'
 import { dayKey } from '@/lib/review'
 import { sfx } from '@/lib/sfx'
 import ZhuyinText from '@/components/ZhuyinText.vue'
+import ParentReport from '@/components/ParentReport.vue'
 import ParentGift from '@/components/ParentGift.vue'
 
 // 家長模式：先輸入（或第一次設定）4 位數密碼，才能改每天最多過幾關
@@ -159,6 +160,16 @@ function closeGift(): void {
   sending.value = false
   void nextTick(() => bodyEl.value?.querySelector<HTMLElement>('.gift-btn')?.focus())
 }
+/** 學習狀況只能看，剛設好密碼進來也可以開 */
+const reading = ref(false)
+function openReport(): void {
+  sfx.tap()
+  reading.value = true
+}
+function closeReport(): void {
+  reading.value = false
+  void nextTick(() => bodyEl.value?.querySelector<HTMLElement>('.report-btn')?.focus())
+}
 let popKey = 0
 /** 剛加或扣的數字，在星星數旁邊跳一下 */
 const starPop = ref<{ n: number; key: number } | null>(null)
@@ -197,6 +208,7 @@ const extraToday = computed(() =>
 
 <template>
   <ParentGift v-if="sending && viaPin" @back="closeGift" />
+  <ParentReport v-else-if="reading" @back="closeReport" />
   <template v-else>
     <div class="wine-bar"><ZhuyinText text="家長模式" zy="ㄐㄧㄚ ㄓㄤˇ ㄇㄛˊ ㄕˋ" /></div>
     <div ref="bodyEl" class="body">
@@ -352,6 +364,10 @@ const extraToday = computed(() =>
             </button>
           </div>
         </div>
+        <button class="btn btn-primary report-btn" @click="openReport">
+          <span aria-hidden="true">📊</span
+          ><ZhuyinText text="學習狀況" zy="ㄒㄩㄝˊ ㄒㄧˊ ㄓㄨㄤˋ ㄎㄨㄤˋ" />
+        </button>
         <button v-if="viaPin" class="btn btn-primary gift-btn" @click="openGift">
           <span aria-hidden="true">🎁</span><ZhuyinText text="送禮物" zy="ㄙㄨㄥˋ ㄌㄧˇ ㄨˋ" />
         </button>
