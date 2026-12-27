@@ -386,11 +386,21 @@ const ICON: Record<PetAction, string> = {
   potty: '🧻',
   shower: '🚿',
   laundry: '👕',
+  slide: '💨',
+  swing: '🎵',
+  bounce: '⭐',
+  warm: '🔥',
+  nap: '💤',
+  paint: '🎨',
+  globe: '🌏',
+  shoot: '🏀',
+  popcorn: '🍿',
+  icecream: '🍦',
   hop: '',
 }
 const mood = computed(() => {
   if (props.hop || jumping.value) return 'hop'
-  if (busy.value === 'sleep') return 'sleep'
+  if (busy.value === 'sleep' || busy.value === 'nap') return 'sleep'
   if (busy.value === 'roll') return 'roll'
   return busy.value ? 'happy' : 'idle'
 })
@@ -469,7 +479,7 @@ function onPetUp(e: PointerEvent): void {
   if (Math.abs(f.x - spot.x) > 1) pet.face = f.x > spot.x ? 1 : -1
   Object.assign(pet, spot)
   const act = actionFor(f.item)
-  if (act === 'sleep') pet.face = 1 // 躺下時頭朝左邊的枕頭
+  if (act === 'sleep' || act === 'slide') pet.face = 1 // 躺下時頭朝左邊的枕頭；滑道往右
   if (act === 'hop') {
     jumping.value = false
     clearTimeout(jumpTimer)
@@ -568,6 +578,8 @@ onBeforeUnmount(() => {
             poke: poked === f.item.id,
             [`art-${f.item.art}`]: true,
             'in-use': busyAt?.id === f.item.id,
+            // 球從寵物站的那一邊丟
+            flip: busy === 'shoot' && busyAt?.id === f.item.id && pet.face === -1,
             rug: f.item.place === 'rug',
             fixed: visiting || f.item.fixed,
             planted: f.item.fixed,
@@ -619,6 +631,9 @@ onBeforeUnmount(() => {
             vacuuming: busy === 'vacuum',
             riding: busy === 'ride',
             bathing: busy === 'bath',
+            sliding: busy === 'slide',
+            swinging: busy === 'swing',
+            bouncing: busy === 'bounce',
             dancing,
           }"
           :style="{
@@ -659,7 +674,7 @@ onBeforeUnmount(() => {
             @click="onPetClick"
           >
             <!-- 睡覺時整隻轉 90 度躺下，頭靠枕頭 -->
-            <div class="pose" :class="{ lying: mood === 'sleep' }">
+            <div class="pose" :class="{ lying: busy === 'sleep' }">
               <PetAvatar :pet="kind" :hat="hat" :outfits="outfits" :mood="mood" />
             </div>
           </button>
@@ -942,6 +957,56 @@ onBeforeUnmount(() => {
   to {
     translate: 12% 0;
   }
+}
+/* 溜滑梯：溜下來、停一下、跳回上面。盪鞦韆、彈跳床跟 FurnitureArt 的 sway、mat 同步 */
+@media (prefers-reduced-motion: no-preference) {
+  .walker.sliding .pet-btn {
+    animation: slide-down 3.4s linear infinite;
+  }
+  .walker.swinging .pet-btn {
+    transform-origin: 50% -11%;
+    animation: sway 1.2s ease-in-out infinite alternate;
+  }
+  .walker.bouncing .pet-btn {
+    animation: bounce 0.45s cubic-bezier(0.3, 0.7, 0.6, 1) infinite alternate;
+  }
+}
+@keyframes slide-down {
+  0%,
+  17% {
+    translate: 0 0;
+    animation-timing-function: ease-in;
+  }
+  47%,
+  65% {
+    translate: 57% 46%;
+  }
+  77% {
+    translate: 28% -8%;
+  }
+  88%,
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes bounce {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -48%;
+  }
+}
+.furn.flip :deep(svg) {
+  transform: scaleX(-1);
 }
 /* 泡澡：下半身在浴缸裡，不要畫出來；帽子可能超出上面，要留空間 */
 .walker.bathing .pose {

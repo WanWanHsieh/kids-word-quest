@@ -67,6 +67,18 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   shower: 1.2,
   washer: 0.8,
   stereo: 0.6,
+  slide: 1.1,
+  swing: 1.2,
+  trampoline: 1.6,
+  fireplace: 0.95,
+  bunk: 1.45,
+  moonlamp: 0.55,
+  easel: 0.8,
+  globe: 0.65,
+  hoop: 0.95,
+  popcorn: 0.8,
+  icecream: 0.9,
+  capsule: 0.75,
   soil: 0.95,
   plot: 0.95,
   pond: 2.3,
@@ -274,6 +286,10 @@ const SEAT: Partial<Record<FurnitureArtId, { x: number; y: number; z: number }>>
   bathtub: { x: 0, y: 0.3, z: 0 },
   toilet: { x: 0, y: 0.58, z: 0.14 },
   shower: { x: 0, y: 0.14, z: 0.1 },
+  bunk: { x: 0.35, y: 0.99, z: 0.15 },
+  slide: { x: 0.02, y: 0.86, z: 0.08 },
+  swing: { x: 0, y: 0.5, z: 0.08 },
+  trampoline: { x: 0, y: 0.52, z: 0 },
 }
 /** 站旁邊的預設站哪邊（-1 左、1 右） */
 const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
@@ -294,6 +310,11 @@ const IN_FRONT = new Set<FurnitureArtId>([
   'tent',
   'washstand',
   'washer',
+  'fireplace',
+  'hoop',
+  'popcorn',
+  'icecream',
+  'capsule',
   'plot',
 ])
 
@@ -330,6 +351,61 @@ export function playSpot(
   }
   const [a, b] = at as [Spot, Spot]
   return { floor: nearestFree(cost(b) < cost(a) - 0.05 ? b : a, others) }
+}
+
+/** 鞦韆現在盪到幾度（弧度）、吊點離座板多遠：繩子和寵物用同一個算法才會一起動 */
+export const SWING_LEN = 2
+export const swingAngle = (time: number): number => Math.sin(time * 2.5) * 0.32
+/** 彈跳床上跳多高 */
+export const bounceHeight = (time: number): number => Math.abs(Math.sin(time * 3.6)) * 0.72
+
+/** 投籃：球現在在哪裡（籃球架的座標）。丟上去 → 進框掉下來 → 彈回寵物手上 */
+export function shotAt(time: number): [number, number, number] {
+  const t = (time * 0.55) % 1
+  if (t < 0.45) {
+    const p = t / 0.45
+    return [-0.6 * (1 - p), 1 + 0.85 * p + Math.sin(p * Math.PI) * 0.65, 0.9 - 0.74 * p]
+  }
+  if (t < 0.65) {
+    const p = (t - 0.45) / 0.2
+    return [0, 1.85 - 1.68 * p * p, 0.16]
+  }
+  const p = (t - 0.65) / 0.35
+  return [-0.6 * p, 0.17 + 0.83 * p + Math.sin(p * Math.PI) * 0.35, 0.16 + 0.74 * p]
+}
+
+/**
+ * 會帶著寵物到處動的家具：從坐的位置（SEAT）移開多少、面向哪裡。
+ * time：場景的時間；since：開始玩幾秒了（剛開始慢慢動起來）
+ */
+export function playMove(
+  art: FurnitureArtId,
+  time: number,
+  since: number,
+): { x: number; y: number; z: number; yaw: number } | null {
+  const soft = 1 - Math.exp(-since * 8)
+  if (art === 'swing') {
+    const a = swingAngle(time) * soft
+    return { x: 0, y: SWING_LEN * (1 - Math.cos(a)), z: SWING_LEN * Math.sin(a), yaw: 0 }
+  }
+  if (art === 'trampoline') return { x: 0, y: bounceHeight(time) * soft, z: 0, yaw: 0 }
+  if (art !== 'slide') return null
+  // 上面坐好 → 溜下來 → 停一下 → 跳回上面
+  const end = { x: 0.98, y: -0.6 }
+  const t = since % 3.4
+  if (t < 0.6) return { x: 0, y: 0, z: 0, yaw: 0.8 }
+  if (t < 1.6) {
+    const p = (t - 0.6) ** 2
+    return { x: end.x * p, y: end.y * p, z: 0, yaw: 0.8 }
+  }
+  if (t < 2.2) return { ...end, z: 0, yaw: 0 }
+  const p = Math.min(1, (t - 2.2) / 0.8)
+  return {
+    x: end.x * (1 - p),
+    y: end.y * (1 - p) + Math.sin(p * Math.PI) * 0.5,
+    z: 0,
+    yaw: p < 1 ? -0.8 : 0.8,
+  }
 }
 
 /** 要坐上去、躺上去的家具：從左、右、前面挑走起來最近的一邊跳上去，不用繞一大圈 */
