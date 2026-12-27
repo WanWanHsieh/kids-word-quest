@@ -22,6 +22,7 @@ import {
 import type { FurnitureArtId, HatItem, OutfitItem, PetKind } from '@/types/pet'
 import { ROOM_D, ROOM_W, WALL_H } from '@/lib/room3d'
 import { buildFurniture, type Piece } from './furniture'
+import { fence } from './garden'
 import { PetModel, type Face } from './petModel'
 import { lookOf, patternTexture } from './roomLooks'
 
@@ -63,6 +64,7 @@ const RAD = Math.PI / 180
 interface Entry {
   piece: Piece
   art: FurnitureArtId
+  look?: string
 }
 
 export class RoomScene {
@@ -76,6 +78,8 @@ export class RoomScene {
   private warm = new PointLight('#ffc870', 0, 7, 1.6)
   private shell = new Group()
   private shellId: string | null | undefined
+  /** 戶外的天空（關燈時自己變暗） */
+  private skies: MeshBasicMaterial[] = []
   private entries = new Map<string, Entry>()
   private pet = new Group()
   /** 傾斜、躺下、擠壓都在這層，外層只管位置和方向 */
@@ -140,8 +144,13 @@ export class RoomScene {
     const zMid = -ROOM_D / 2 + deep / 2
     const high = WALL_H + 2
     const plane = (w: number, h: number, wall: boolean, pos: number[], rx: number, ry: number) => {
+      const sky = wall && look.fence
       const map = patternTexture(wall ? look.wall : look.floor, w, h)
-      const m = new Mesh(new PlaneGeometry(w, h), new MeshLambertMaterial({ map }))
+      // 戶外：天空不受光、三面剛好接起來，才看不出牆角
+      if (sky) map.repeat.setX(Math.round(map.repeat.x))
+      const material = sky ? new MeshBasicMaterial({ map }) : new MeshLambertMaterial({ map })
+      if (sky) this.skies.push(material as MeshBasicMaterial)
+      const m = new Mesh(new PlaneGeometry(w, h), material)
       m.position.set(pos[0]!, pos[1]!, pos[2]!)
       m.rotation.set(rx, ry, 0)
       m.receiveShadow = true
@@ -163,11 +172,16 @@ export class RoomScene {
     strip(ROOM_W, 0, -ROOM_D / 2 + 0.015, 0)
     strip(deep, -ROOM_W / 2 + 0.015, zMid, Math.PI / 2)
     strip(deep, ROOM_W / 2 - 0.015, zMid, -Math.PI / 2)
+    if (look.fence) this.shell.add(fence())
   }
 
-  /** 房間裡要有哪些家具；沒列到的收掉。回傳新出現的 id */
-  setFurniture(list: readonly { id: string; art: FurnitureArtId }[]): string[] {
-    const keep = new Set(list.map((f) => f.id))
+  /** 房間裡要有哪些家具；沒列到的收掉，樣子變了的（花長大）重做。回傳新做的 id */
+  setFurniture(list: readonly { id: string; art: FurnitureArtId; look?: string }[]): string[] {
+    const same = list.filter((f) => {
+      const e = this.entries.get(f.id)
+      return e?.art === f.art && e.look === f.look
+    })
+    const keep = new Set(same.map((f) => f.id))
     for (const [id, e] of this.entries) {
       if (keep.has(id)) continue
       e.piece.dispose()
@@ -175,12 +189,12 @@ export class RoomScene {
       this.renderer.shadowMap.needsUpdate = true
     }
     const added: string[] = []
-    for (const { id, art } of list) {
+    for (const { id, art, look } of list) {
       if (this.entries.has(id)) continue
-      const piece = buildFurniture(art, this.paint)
+      const piece = buildFurniture(art, this.paint, look)
       piece.group.userData.id = id
       this.scene.add(piece.group)
-      this.entries.set(id, { piece, art })
+      this.entries.set(id, { piece, art, look })
       added.push(id)
       this.renderer.shadowMap.needsUpdate = true
     }
@@ -243,6 +257,16 @@ export class RoomScene {
           const t = (time * 1.3 + phase) % 1
           mesh.visible = on
           mesh.position.y = y * (1 - t) + 0.16 * t
+        } else if (kind === 'bob') {
+          mesh.position.y = y + Math.sin(time * 2.6) * 0.06
+        } else if (kind === 'swim') {
+          const z = home[2]
+          const a = time * 0.32 + phase
+          const hop = on ? Math.abs(Math.sin(time * 4.2 + phase)) : 0
+          mesh.position.set(Math.cos(a) * x, y + hop * 0.34, Math.sin(a) * z)
+          // 沿著圈圈的方向游，尾巴左右擺一下
+          mesh.rotation.y =
+            Math.atan2(-Math.cos(a) * z, -Math.sin(a) * x) + Math.sin(time * 5 + phase) * 0.12
         } else if (kind === 'beat') {
           mesh.scale.setScalar(on ? 1 + Math.abs(Math.sin(time * 6.5 + phase)) * 0.16 : 1)
         } else if (kind === 'spin') {
@@ -267,6 +291,7 @@ export class RoomScene {
     this.hemi.intensity = 2.1 - 1.4 * dark
     this.sun.intensity = 1.7 - 1.35 * dark
     this.moon.intensity = 5 * dark
+    for (const m of this.skies) m.color.set('#ffffff').lerp(this.night, dark * 0.75)
     let tree: Object3D | null = null
     for (const { piece, art } of this.entries.values()) {
       if (art === 'xmas-tree') tree = piece.group
@@ -345,7 +370,10 @@ export class RoomScene {
   /** 畫面上這一點是什麼（寵物不算，牠上面有真的按鈕）；skip：正在拖的那件 */
   pick(px: number, py: number): Hit {
     const list = [...this.shell.children, ...[...this.entries.values()].map((e) => e.piece.group)]
-    const hit = this.cast(px, py).intersectObjects(list, true)[0]
+    // 還沒掉下來的水滴、熱氣看不到，也不能被點到
+    const hit = this.cast(px, py)
+      .intersectObjects(list, true)
+      .find((h) => h.object.visible)
     let o: Object3D | null = hit?.object ?? null
     if (o?.userData.surface === 'floor') return { kind: 'floor' }
     for (; o; o = o.parent) {
@@ -390,6 +418,7 @@ export class RoomScene {
   }
 
   private clearShell(): void {
+    this.skies = []
     for (const o of [...this.shell.children] as Mesh[]) {
       o.geometry.dispose()
       const m = o.material as MeshLambertMaterial

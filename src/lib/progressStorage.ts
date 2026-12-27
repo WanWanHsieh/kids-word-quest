@@ -1,10 +1,11 @@
 import { GIFT_NOTES, GIFT_SENDERS } from '@/data/gifts'
+import { getFish, getSeed, PLOTS, WATER_DAYS } from '@/data/garden'
 import { getItem } from '@/data/petRoom'
 import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 10
+export const VERSION = 11
 
 export interface UnitRecord {
   stars: number
@@ -43,6 +44,22 @@ export interface RoomContent {
   furniture: PlacedFurniture[]
 }
 
+/** 種了東西的花圃 */
+export interface Plot {
+  /** 種子 id（data/garden.ts 的 SEEDS） */
+  seed: string
+  /** 澆過幾次水，到 WATER_DAYS 就長好了 */
+  water: number
+  /** 上次澆水的日期（YYYY-MM-DD，本機日期）；還沒澆過是空字串 */
+  last: string
+}
+export interface GardenState {
+  /** 每一格花圃，順序同 data/garden.ts 的 PLOTS；沒種東西是 null */
+  plots: (Plot | null)[]
+  /** 買過的魚 id */
+  fish: string[]
+}
+
 /** 寵物小屋裡的寵物；還沒孵蛋時是 null。background、furniture 是「現在這間」的 */
 export interface PetState extends RoomContent {
   /** 寵物種類 id（data/petRoom.ts 的 PETS） */
@@ -56,6 +73,8 @@ export interface PetState extends RoomContent {
   room: RoomId
   /** 其他房間的布置；沒布置過的不會有。同一件家具只會在一間 */
   away: Partial<Record<RoomId, RoomContent>>
+  /** 花園種了什麼、養了什麼魚（v11 起，2026-12-27）；沒種過也沒買過就沒有 */
+  garden?: GardenState
 }
 
 /** 家長送的、還沒拆的禮物。同一樣東西只會有一份，所以用 itemId 認 */
@@ -168,6 +187,7 @@ function migratePet(raw: unknown): PetState | null {
     kept.forEach((f) => placed.add(f.id))
     away[id] = { background: idOrNull(r.background), furniture: kept }
   }
+  const garden = migrateGarden(raw.garden)
   return {
     kind: raw.kind,
     name,
@@ -180,7 +200,25 @@ function migratePet(raw: unknown): PetState | null {
     furniture,
     room,
     away,
+    ...(garden ? { garden } : {}),
   }
+}
+
+/** 認不得的種子和魚丟掉；整個都是空的就不存 */
+function migrateGarden(raw: unknown): GardenState | null {
+  if (!isRecord(raw)) return null
+  const list: unknown[] = Array.isArray(raw.plots) ? raw.plots : []
+  const plots = PLOTS.map((_, i): Plot | null => {
+    const p = list[i]
+    if (!isRecord(p) || typeof p.seed !== 'string' || !getSeed(p.seed)) return null
+    return {
+      seed: p.seed,
+      water: Math.min(WATER_DAYS, count(p.water) ?? 0),
+      last: typeof p.last === 'string' && DAY_KEY.test(p.last) ? p.last : '',
+    }
+  })
+  const fish = strings(raw.fish).filter((id) => getFish(id))
+  return fish.length || plots.some(Boolean) ? { plots, fish } : null
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

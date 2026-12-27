@@ -5,7 +5,7 @@ import type { FurnitureItem, PetKind } from '@/types/pet'
 import type { Word } from '@/types/content'
 import type { DialogLine } from '@/components/BoboDialog.vue'
 import { getItem, getOutfits } from '@/data/petRoom'
-import { actionFor, type PetAction } from '@/lib/petRoom'
+import { actionFor, type FurnitureSpot, type PetAction } from '@/lib/petRoom'
 import {
   clampFoot,
   findPath,
@@ -51,8 +51,10 @@ const props = defineProps<{
   movable: readonly string[]
   /** 參觀別人的小屋：家具只能點，不能搬 */
   visiting?: boolean
-  /** 正在播放的家具（電視、音響） */
+  /** 正在播放的家具（電視、音響）、正在餵的魚池 */
   on?: string | null
+  /** 固定在這間、不能搬的東西（花園的花圃和魚池） */
+  fixtures?: readonly FurnitureSpot[]
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -99,9 +101,15 @@ const placed = computed<Placed[]>(() => {
     return item?.category === 'furniture' ? [{ item, x: f.x, y: f.y }] : []
   })
   const out = new Map<string, Placed>()
+  for (const { item, x, y } of props.fixtures ?? []) {
+    const foot = { ...sizeOf(item), x: toX(x), z: toZ(y) }
+    out.set(item.id, { item, foot, at: { x: foot.x, y: 0, z: foot.z } })
+  }
+  const fixed = [...out.values()].map((p) => p.foot)
   // 手上拿著的那件先不佔位置
   const floor = list.filter((f) => f.item.place === 'floor' && f.item.id !== dragId.value)
-  settle(floor.map((f) => ({ ...sizeOf(f.item), x: toX(f.x), z: toZ(f.y) }))).forEach((foot, i) => {
+  const want = floor.map((f) => ({ ...sizeOf(f.item), x: toX(f.x), z: toZ(f.y) }))
+  settle(want, fixed).forEach((foot, i) => {
     const { item } = floor[i]!
     out.set(item.id, { item, foot, at: { x: foot.x, y: 0, z: foot.z } })
   })
@@ -128,6 +136,12 @@ const feet = computed(() =>
     .filter((p) => p.item.place === 'floor' && p.item.id !== dragId.value)
     .map((p) => p.foot),
 )
+const feetOf = (fixed: boolean): Foot[] =>
+  placed.value
+    .filter(
+      (p) => p.item.place === 'floor' && !!p.item.fixed === fixed && p.item.id !== dragId.value,
+    )
+    .map((p) => p.foot)
 const find = (id: string | null): Placed | undefined => placed.value.find((p) => p.item.id === id)
 
 /** 每件家具現在畫在哪裡、還有多少動作沒播完 */
@@ -681,7 +695,7 @@ function onDown(e: PointerEvent): void {
   const p = local(e)
   const hit = scene.pick(p.x, p.y)
   const f = hit.kind === 'furniture' ? find(hit.id) : undefined
-  if (f && (props.visiting || props.movable.includes(f.item.id)))
+  if (f && (props.visiting || f.item.fixed || props.movable.includes(f.item.id)))
     start(e, 'furniture', f.item.id, f.at, f.item)
   else start(e, 'pan')
 }
@@ -697,8 +711,8 @@ function onMove(e: PointerEvent): void {
   if (!drag.moved) {
     if (Math.hypot(p.x - drag.sx, p.y - drag.sy) < SLOP) return
     drag.moved = true
-    // 參觀時手指從家具上滑過去，就是在捲房間
-    if (drag.kind === 'furniture' && props.visiting) drag.kind = 'pan'
+    // 參觀時、或手指從花圃上滑過去，就是在捲房間
+    if (drag.kind === 'furniture' && (props.visiting || drag.item?.fixed)) drag.kind = 'pan'
     if (drag.kind === 'furniture') {
       sfx.tap()
       keepSpots()
@@ -806,7 +820,7 @@ function dropFurniture(item: FurnitureItem, at: Pose): void {
   if (item.place !== 'wall') {
     let foot: Foot = { ...sizeOf(item), x: at.x, z: at.z }
     // 撞到別的家具就放在旁邊的空位，存的也是那個位置
-    if (item.place === 'floor') foot = settle([...feet.value, foot]).pop()!
+    if (item.place === 'floor') foot = settle([...feetOf(false), foot], feetOf(true)).pop()!
     x = foot.x
     y = fromZ(foot.z)
   }
@@ -859,13 +873,17 @@ watch(
     wake()
   },
 )
+const pieces = () =>
+  placed.value.map(({ item }) => ({ id: item.id, art: item.art, look: item.look }))
 watch(placed, (list) => {
-  const fresh = new Set(scene?.setFurniture(list.map((p) => ({ id: p.item.id, art: p.item.art }))))
+  const fresh = new Set(scene?.setFurniture(pieces()))
   for (const id of live.keys()) if (!find(id)) live.delete(id)
+  const isNew = list.find(
+    (p) => fresh.has(p.item.id) && p.item.place === 'floor' && !live.has(p.item.id),
+  )
   for (const p of list) {
     if (fresh.has(p.item.id)) live.set(p.item.id, { at: { ...p.at }, lift: 0, bounce: 1, swing: 0 })
   }
-  const isNew = list.find((p) => fresh.has(p.item.id) && p.item.place === 'floor')
   if (busyAt) {
     // 家具被搬走或收起來，寵物就下來
     const f = find(busyAt.id)
@@ -931,7 +949,7 @@ onMounted(() => {
   try {
     scene = new RoomScene(canvas.value)
     scene.setRoom(shell.value)
-    scene.setFurniture(placed.value.map((p) => ({ id: p.item.id, art: p.item.art })))
+    scene.setFurniture(pieces())
     scene.setPet(props.kind, hat.value, outfits.value)
   } catch {
     scene?.dispose()

@@ -15,6 +15,8 @@ export interface RoomLook {
   floor: Pattern
   /** 踢腳板 */
   trim: string
+  /** 戶外：牆邊有籬笆 */
+  fence?: true
 }
 /** 花紋畫布的邊長 */
 const PX = 256
@@ -100,6 +102,58 @@ const LOOKS: Record<string, RoomLook> = {
       },
     },
     trim: '#ffffff',
+  },
+  'room-garden': {
+    wall: {
+      size: [6, 5.7],
+      draw(x) {
+        const g = x.createLinearGradient(0, 0, 0, PX)
+        g.addColorStop(0, '#8fd6f6')
+        g.addColorStop(1, '#dcf5fd')
+        x.fillStyle = g
+        x.fillRect(0, 0, PX, PX)
+        for (const [a, b, s] of [
+          [60, 112, 1],
+          [186, 138, 0.8],
+        ] as const) {
+          dot(x, '#ffffff', a, b, 32 * s, 9 * s)
+          dot(x, '#ffffff', a - 10 * s, b - 8 * s, 12 * s)
+          dot(x, '#ffffff', a + 10 * s, b - 6 * s, 10 * s)
+        }
+        const hills = (color: string, y: number, high: number, turn: number): void => {
+          x.fillStyle = color
+          x.beginPath()
+          x.moveTo(0, PX)
+          for (let i = 0; i <= PX; i += 4) {
+            x.lineTo(i, y - Math.sin((i / PX) * Math.PI * 4 + turn) * high)
+          }
+          x.lineTo(PX, PX)
+          x.fill()
+        }
+        hills('#bfe08a', 196, 12, 0)
+        hills('#a9d272', 212, 8, 2)
+      },
+    },
+    floor: {
+      size: [2, 2],
+      draw(x) {
+        fill(x, '#a8cc58')
+        x.strokeStyle = '#bcdc72'
+        x.lineWidth = 5
+        x.lineCap = 'round'
+        for (let i = 0; i < 9; i++) {
+          const a = (i * 83 + 20) % 236
+          const b = (i * 57 + 30) % 226
+          x.beginPath()
+          x.moveTo(a, b)
+          x.lineTo(a + 7, b + 14)
+          x.lineTo(a + 14, b)
+          x.stroke()
+        }
+      },
+    },
+    trim: '#9cc04c',
+    fence: true,
   },
   'bg-grass': {
     wall: { size: [1.1, 1.1], draw: dots('#dcefb0', '#eaf7cc') },

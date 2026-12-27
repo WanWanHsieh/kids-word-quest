@@ -7,6 +7,7 @@ import WordPicture from '@/components/WordPicture.vue'
 import type { PetAsk } from '@/lib/petQuiz'
 import { markWord } from '@/lib/petSentence'
 import { getItem } from '@/data/petRoom'
+import { plotIndex } from '@/lib/garden'
 import FurnitureArt from './FurnitureArt.vue'
 
 // 寵物頭上的說話泡泡：一句中文、一個英文單字、一句課本句子、或考考你的題目（同時只會有一個）。
@@ -25,6 +26,8 @@ const furniture = computed(() => {
   const it = getItem(props.word?.id ?? null)
   return it?.category === 'furniture' ? it : null
 })
+/** 花園的東西：名字也很短 */
+const garden = computed(() => plotIndex(props.word?.id ?? '') >= 0 || props.word?.id === 'pond')
 /** 給外面量寬度，靠近畫面邊邊時往中間移 */
 const el = ref<HTMLElement>()
 defineExpose({ el })
@@ -58,7 +61,7 @@ defineExpose({ el })
     ref="el"
     :key="word.id"
     class="bubble word"
-    :class="{ thing: furniture }"
+    :class="{ thing: furniture || garden }"
     aria-live="polite"
   >
     <span class="wpic" aria-hidden="true"

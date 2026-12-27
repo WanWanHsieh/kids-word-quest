@@ -5,6 +5,7 @@ import {
   loadProgress,
   saveProgress,
   type Parcel,
+  type Plot,
   type ProgressData,
   type UnitRecord,
 } from '@/lib/progressStorage'
@@ -20,6 +21,7 @@ import {
   type BuyResult,
   type Spot,
 } from '@/lib/petRoom'
+import { buyFish, plantSeed, waterPlot } from '@/lib/garden'
 import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
@@ -181,6 +183,18 @@ export const useProgressStore = defineStore('progress', () => {
     return goRoom(data.value, to)
   }
 
+  /** 花園：付星星種下去 */
+  function plant(index: number, seedId: string): BuyResult {
+    return plantSeed(data.value, index, seedId)
+  }
+  /** 澆水；今天不能澆回傳 null */
+  function water(index: number, today: string): Plot | null {
+    return waterPlot(data.value, index, today)
+  }
+  function addFish(id: string): BuyResult {
+    return buyFish(data.value, id)
+  }
+
   /** 拖曳家具放到新位置 */
   function placeFurniture(id: string, x: number, y: number): void {
     moveFurniture(data.value, id, x, y)
@@ -213,6 +227,9 @@ export const useProgressStore = defineStore('progress', () => {
     sendGift,
     takeBackGift,
     enterRoom,
+    plant,
+    water,
+    addFish,
     placeFurniture,
     toggleMuted,
     restore,
