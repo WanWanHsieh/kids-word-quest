@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
       <span v-if="pet" class="tag"><ZhuyinText text="參觀中" zy="ㄘㄢ ㄍㄨㄢ ㄓㄨㄥ" /></span>
     </header>
 
-    <div v-if="pet && kind" class="body col">
+    <div v-if="pet && kind" class="body col room-col">
       <component
         :is="use3d ? PetRoom3D : PetRoomScene"
         :key="use3d ? '3d' : pet.room"
@@ -119,10 +119,12 @@ onBeforeUnmount(() => {
         @name="nameIt"
         @unsupported="use3d = false"
       />
-      <div class="tabs"><RoomTabs :room="pet.room" @enter="enter" /></div>
-      <button class="btn btn-primary go" type="button" @click="play">
-        <ZhuyinText text="去玩單字冒險島" zy="ㄑㄩˋ ㄨㄢˊ ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ" />
-      </button>
+      <div class="bottom">
+        <div class="tabs"><RoomTabs :room="pet.room" @enter="enter" /></div>
+        <button class="btn btn-primary go" type="button" @click="play">
+          <ZhuyinText text="去玩單字冒險島" zy="ㄑㄩˋ ㄨㄢˊ ㄉㄢ ㄗˋ ㄇㄠˋ ㄒㄧㄢˇ ㄉㄠˇ" />
+        </button>
+      </div>
     </div>
 
     <div v-else class="body col lost">
@@ -177,13 +179,21 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 200px;
 }
+.bottom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .tabs {
   display: flex;
   justify-content: center;
 }
 .go {
   flex: none;
+  align-self: center;
   width: 100%;
+  max-width: 572px;
   min-height: 66px;
   font-size: 22px;
 }
@@ -199,5 +209,24 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 12px 20px;
   font-size: 24px;
+}
+/* 手機橫拿：高度不夠上下排，按鈕放右邊 */
+@container (min-width: 560px) and (max-height: 520px) {
+  .body.room-col {
+    flex-direction: row;
+    align-items: center;
+    max-width: calc((100cqh - 112px) * 2.4 + 360px);
+  }
+  .scene {
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+  }
+  .bottom {
+    width: 345px;
+  }
+  .bottom .go {
+    font-size: 18px;
+  }
 }
 </style>
