@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { MapThemeId, Unit } from '@/types/content'
-import { spotAt } from '@/lib/islandLayout'
+import { bossSpot, spotAt } from '@/lib/islandLayout'
+import type { MapBoss } from '@/lib/boss'
+import BossSpot from '@/components/boss/BossSpot.vue'
 import { toFramePx, useFrame } from '@/composables/useFrame'
 import { prefersReducedMotion } from '@/composables/useBurst'
 import { MAP_LOOKS } from '@/lib/mapThemes'
@@ -23,8 +25,13 @@ const props = defineProps<{
   shaking: number
   popIndex: number
   rest: boolean
+  bosses: readonly MapBoss[]
 }>()
-const emit = defineEmits<{ tap: [i: number, ev: Event]; unsupported: [] }>()
+const emit = defineEmits<{
+  tap: [i: number, ev: Event]
+  boss: [rank: number, ev: Event]
+  unsupported: []
+}>()
 
 const look = computed(() => MAP_LOOKS[props.theme])
 /** 天空裡的雪花、泡泡、星星：位置固定，每次都一樣 */
@@ -40,6 +47,7 @@ const root = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const mascot = ref<HTMLElement | null>(null)
 const nodes = ref<HTMLElement[]>([])
+const foes = ref<HTMLElement[]>([])
 
 const WALK_MS = 1600
 const SHAKE_MS = 450
@@ -109,6 +117,10 @@ function draw(dt: number): boolean {
 
   scene.render(cam)
   for (let i = 0; i < props.units.length; i++) place(nodes.value[i], scene.padSpot(i))
+  props.bosses.forEach((b, i) => {
+    const p = bossSpot(scene!.spots, b.after)
+    place(foes.value[i], scene!.project(p.angle, p.r, p.y))
+  })
   // 站在底座後面，數字才不會被擋住
   const s = spotAt(scene.spots, pet)
   place(mascot.value, scene.project(s.angle, s.r - 0.8, s.y + hop))
@@ -226,6 +238,7 @@ watch(
     wake()
   },
 )
+watch(() => props.bosses, wake, { flush: 'post' })
 watch(
   () => props.mascotAt,
   (to) => {
@@ -335,6 +348,15 @@ onBeforeUnmount(() => {
       >
       <span v-else-if="rest" class="moon" aria-hidden="true">🌙</span>
     </button>
+    <div v-for="b in bosses" :key="`boss-${b.rank}`" ref="foes" class="foe">
+      <BossSpot
+        :theme="theme"
+        :rank="b.rank"
+        :beaten="b.beaten"
+        @click="emit('boss', b.rank, $event)"
+        @focus="($event.target as HTMLElement).matches(':focus-visible') && focusOn(b.after, true)"
+      />
+    </div>
     <div ref="mascot" class="walker"><slot /></div>
   </div>
 </template>
@@ -360,6 +382,7 @@ canvas {
   height: 100%;
 }
 .node,
+.foe,
 .walker {
   position: absolute;
   left: 0;
@@ -369,6 +392,7 @@ canvas {
   transition: opacity 0.2s;
 }
 .node.away,
+.foe.away,
 .walker.away {
   opacity: 0;
   pointer-events: none;
@@ -432,6 +456,17 @@ canvas {
 }
 .walker {
   z-index: 1;
+  pointer-events: none;
+}
+/* 魔王站在路的外側，比寵物小一點 */
+.foe .boss-spot {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--u) * 1.25);
+  height: calc(var(--u) * 1.33);
+  margin-left: calc(var(--u) * -0.625);
+}
+.foe.away .boss-spot {
   pointer-events: none;
 }
 /* 目前這關疊在寵物前面，才不會點到寵物 */

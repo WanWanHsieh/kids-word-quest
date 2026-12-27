@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GIFT_NOTES, GIFT_SENDERS, GIFTS, type Gift } from '@/data/gifts'
+import { getBooks } from '@/data/books'
 import { getItem, SHOP } from '@/data/petRoom'
+import { bookDollId } from './boss'
 import { claimGift, parcelGift, pendingGift, sendParcel, sendState, takeBackParcel } from './gifts'
 import { hatchPet } from './petRoom'
 import { emptyProgress, migrate, type ProgressData } from './progressStorage'
@@ -158,8 +160,8 @@ describe('禮物清單', () => {
     }
   })
 
-  it('只送不賣的東西，都真的有一份禮物會送', () => {
+  it('只送不賣的東西，都真的有禮物或魔王會送', () => {
     for (const i of SHOP.filter((s) => s.giftOnly))
-      expect(GIFTS.some((g) => g.itemId === i.id)).toBe(true)
+      expect([...GIFTS.map((g) => g.itemId), ...getBooks().map(bookDollId)]).toContain(i.id)
   })
 })

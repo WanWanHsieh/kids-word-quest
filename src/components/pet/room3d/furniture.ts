@@ -19,6 +19,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Builder, puck, starGeometry, type Triple } from '@/components/three/builder'
 import type { FurnitureArtId } from '@/types/pet'
+import { bossDoll } from './bossDoll'
 import { plot, pond, soil } from './garden'
 
 /*
@@ -174,6 +175,11 @@ const ART: Record<FurnitureArtId, (k: Kit, look: string) => void> = {
   soil,
   plot,
   pond,
+  'boss-meadow': bossDoll('meadow'),
+  'boss-ocean': bossDoll('ocean'),
+  'boss-snow': bossDoll('snow'),
+  'boss-candy': bossDoll('candy'),
+  'boss-space': bossDoll('space'),
   plant(k) {
     k.rod('#f0a070', [0, 0.24, 0], 0.19, 0.48, undefined, 0.26)
     k.shape(puck(0.31, 0.42, 0.56, 0.05, 24), '#f8b888', [0, 0, 0])
@@ -1252,6 +1258,8 @@ export function buildFurniture(art: FurnitureArtId, paint: MeshLambertMaterial, 
   ART[art](k, look)
   const group = new Group()
   const body = k.build(paint)
+  // 魔王娃娃照大一點的尺寸捏，縮小成跟熊熊差不多
+  if (art.startsWith('boss-')) body.scale.setScalar(0.78)
   body.castShadow = body.receiveShadow = true
   group.add(body)
   for (const g of k.glows) {

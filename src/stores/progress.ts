@@ -25,6 +25,8 @@ import {
 } from '@/lib/petRoom'
 import { buyFish, plantSeed, waterPlot } from '@/lib/garden'
 import { claimTask, noteDone, openBox, syncDaily } from '@/lib/daily'
+import { bookDollId, BOSS_STARS, bossCount, bossReady, bossUnits } from '@/lib/boss'
+import { getItem } from '@/data/petRoom'
 import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
@@ -180,6 +182,35 @@ export const useProgressStore = defineStore('progress', () => {
     return CHALLENGE_STARS
   }
 
+  /**
+   * 打贏第 n 隻魔王。第一次給 BOSS_STARS 顆星；整本書的魔王都打贏就送娃娃（放進包包）。
+   * 答錯的字進錯字清單。回傳這次拿到什麼
+   */
+  function beatBoss(
+    bookId: string,
+    n: number,
+    missed: readonly string[],
+  ): { stars: number; doll: ShopItem | null } {
+    const none = { stars: 0, doll: null }
+    const b = getBook(bookId)
+    if (!b || !bossReady(b, recordsOf(bookId), n)) return none
+    noteDone(today(), 'play')
+    for (const u of bossUnits(b, n)) {
+      const rec = data.value.books[bookId]![u.id]!
+      const wrong = u.words.filter((w) => missed.includes(w.id)).map((w) => w.id)
+      rec.mistakes = [...new Set([...rec.mistakes, ...wrong])]
+    }
+    const beaten = (data.value.bosses[bookId] ??= [])
+    if (beaten.includes(n)) return none
+    beaten.push(n)
+    addStars(data.value, BOSS_STARS)
+    const doll = getItem(bookDollId(b))
+    if (!doll || beaten.length < bossCount(b) || data.value.owned.includes(doll.id))
+      return { stars: BOSS_STARS, doll: null }
+    data.value.owned.push(doll.id)
+    return { stars: BOSS_STARS, doll }
+  }
+
   /** 家長模式加減星星；回傳實際變了幾顆 */
   function adjustWallet(n: number): number {
     return adjustStars(data.value, n)
@@ -257,6 +288,7 @@ export const useProgressStore = defineStore('progress', () => {
     completeUnit,
     completeReview,
     completeChallenge,
+    beatBoss,
     adjustWallet,
     buy,
     hatch,
