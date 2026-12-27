@@ -36,8 +36,6 @@ export function smoothPath(points: readonly Point[]): string {
   return `${d} L${last.x} ${last.y}`
 }
 
-const DECOS = ['🌷', '🌳', '🍄', '🦋', '🌻', '🐝', '🌈', '⭐', '🎈', '🍭', '🍩', '🪁']
-
 export interface Deco {
   char: string
   leftPct: number
@@ -46,13 +44,13 @@ export interface Deco {
 }
 
 /** 路兩旁的裝飾；固定種子，每次重畫位置都一樣 */
-export function decorations(height: number): Deco[] {
+export function decorations(height: number, chars: readonly string[]): Deco[] {
   const rng = createSeededRng(7)
   const out: Deco[] = []
   for (let k = 0, y = height - 90; y > 40; k++, y -= 88) {
     const left = k % 2 === 0
     out.push({
-      char: DECOS[(k * 5) % DECOS.length]!,
+      char: chars[(k * 5) % chars.length]!,
       leftPct: left ? 3 + rng() * 8 : 80 + rng() * 8,
       top: y,
       delay: -rng() * 3,

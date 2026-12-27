@@ -12,6 +12,7 @@ const tep04: Book = {
   id: 'tep04',
   title: 'TEP/TEPI 04',
   cover: '📙',
+  map: 'snow',
   units: [
     day(1, [
       w('rug', 'rʌg', '小地毯', 'ㄒㄧㄠˇ ㄉㄧˋ ㄊㄢˇ', 'I have a rug in my room.', art('rug')),

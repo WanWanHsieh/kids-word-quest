@@ -1,8 +1,5 @@
 import {
-  type BufferGeometry,
   CanvasTexture,
-  ConeGeometry,
-  CylinderGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -12,17 +9,16 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
-  SphereGeometry,
   SRGBColorSpace,
-  TorusGeometry,
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { Builder, puck, starGeometry, type Triple } from '@/components/three/builder'
+import { Builder, puck, type Triple } from '@/components/three/builder'
 import { facingGap, islandLayout, spotAt, TIERS, type Spot } from '@/lib/islandLayout'
+import { ball, type IslandLook, stand } from './islandLooks'
 
 /*
- * 3D 小島（只負責畫）：島、樹、關卡底座、鏡頭。
+ * 3D 小島（只負責畫）：島、樹、關卡底座、鏡頭。島的長相（主題）在 islandLooks.ts。
  * 數字以外的東西（星星、皇冠、寵物、按鈕）是疊在上面的一般網頁元素，位置由 project() 換算。
  * 所有不會動的東西合併成一個模型，平板才跑得動。
  */
@@ -81,10 +77,13 @@ export class IslandScene {
   spots: Spot[] = []
 
   /** 裝置不支援 3D 時會丟出錯誤，由外面改用 2D 地圖 */
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    private look: IslandLook,
+  ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.shadowMap.enabled = true
-    this.scene.add(this.world, new HemisphereLight('#ffffff', '#c9a8ff', 2))
+    this.scene.add(this.world, new HemisphereLight('#ffffff', look.glow, 2))
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(1024, 1024)
     this.sun.shadow.bias = -0.0006
@@ -246,6 +245,7 @@ export class IslandScene {
       m.removeFromParent()
       m.geometry.dispose()
     })
+    const look = this.look
     const b = new Builder()
     const o: Triple = [0, 0, 0]
     const [low, mid, top] = TIERS as [
@@ -253,19 +253,16 @@ export class IslandScene {
       (typeof TIERS)[number],
       (typeof TIERS)[number],
     ]
-    b.add(puck(10, -1.6, -0.25, 0.6, 72), '#88e0f8', o)
-    b.add(puck(8.65, -0.5, -0.17, 0.06, 72), '#c9f3fd', o)
-    b.add(puck(8.1, -0.4, 0.18, 0.28, 72), '#fbe3b0', o)
-    b.add(puck(low.outer, 0, low.y, 0.28, 72), '#b8d858', o)
-    b.add(puck(mid.outer, 0.5, mid.y, 0.28, 64), '#a5cf4e', o)
-    b.add(puck(top.outer, 1.5, top.y, 0.28, 56), '#c6e070', o)
+    b.add(puck(10, -1.6, -0.25, 0.6, 72), look.sea, o)
+    b.add(puck(8.65, -0.5, -0.17, 0.06, 72), look.shallow, o)
+    b.add(puck(8.1, -0.4, 0.18, 0.28, 72), look.beach, o)
+    b.add(puck(low.outer, 0, low.y, 0.28, 72), look.tiers[0], o)
+    b.add(puck(mid.outer, 0.5, mid.y, 0.28, 64), look.tiers[1], o)
+    b.add(puck(top.outer, 1.5, top.y, 0.28, 56), look.tiers[2], o)
 
-    const ball = new SphereGeometry(1, 14, 10)
-    const trunk = new CylinderGeometry(0.1, 0.14, 0.5, 8)
-    const star = starGeometry()
     const step = puck(0.42, 0, 1, 0.08, 20)
 
-    // 山路的白石頭；換層的地方放階梯
+    // 山路的石頭；換層的地方放階梯
     for (let i = 0; i < this.spots.length - 1; i++) {
       const a = this.spots[i]!
       const c = this.spots[i + 1]!
@@ -274,44 +271,27 @@ export class IslandScene {
         const mid2 = (a.angle + c.angle) / 2
         for (let k = 0; k < 3; k++) {
           const h = ((c.y - a.y) * (k + 1)) / 3
-          b.add(step, '#fff4d6', at(mid2, edge + 0.62 - k * 0.34, a.y - 0.02), [1, h, 1])
+          b.add(step, look.stone, at(mid2, edge + 0.62 - k * 0.34, a.y - 0.02), [1, h, 1])
         }
         continue
       }
       for (let k = 2; k <= 5; k++) {
         const s = spotAt(this.spots, i + k / 7)
-        b.add(ball, '#fff4d6', at(s.angle, s.r, s.y + 0.01), [0.13, 0.05, 0.13])
+        b.add(ball, look.stone, at(s.angle, s.r, s.y + 0.01), [0.13, 0.05, 0.13])
       }
     }
 
-    const tree = (angle: number, r: number, s: number, leaf: string): void => {
-      const y = groundAt(r)
-      const put = (geo: BufferGeometry, color: string, p: Triple, q: Triple) => {
-        const [x, , z] = at(angle, r, 0)
-        const cos = Math.cos(angle)
-        const sin = Math.sin(angle)
-        b.add(
-          geo,
-          color,
-          [x + (p[0] * cos + p[2] * sin) * s, y + p[1] * s, z + (p[2] * cos - p[0] * sin) * s],
-          [q[0] * s, q[1] * s, q[2] * s],
-        )
-      }
-      put(trunk, '#b98556', [0, 0.22, 0], [1, 1, 1])
-      put(ball, leaf, [0, 0.82, 0], [0.46, 0.44, 0.46])
-      put(ball, leaf, [0.2, 1.12, 0.05], [0.3, 0.28, 0.3])
-      put(ball, leaf, [-0.2, 1.05, -0.05], [0.28, 0.26, 0.28])
-    }
-    const LEAF = ['#6fc46a', '#ffb3cf', '#8fd27a', '#5fb767', '#ffc6db']
-    const FLOWER = ['#ff8fb8', '#ffffff', '#f8e028', '#c8a8f8']
-    // 樹種在兩關中間，才不會擋到數字
+    const plant = (angle: number, r: number, s: number, i: number) =>
+      look.plant(stand(b, angle, r, groundAt(r), s), i)
+    const bit = (i: number) => look.bits[i % look.bits.length]!
+    // 種在兩關中間，才不會擋到數字
     this.spots.forEach((s, i) => {
       const next = this.spots[i + 1]
       if (!next || next.tier !== s.tier || s.tier === 2) return
       const m = (s.angle + next.angle) / 2
-      tree(m, s.r - 0.72, 0.72 + (i % 3) * 0.08, LEAF[i % LEAF.length]!)
-      b.add(ball, FLOWER[i % 4]!, at(m + 0.09, s.r + 0.72, s.y + 0.06), [0.09, 0.08, 0.09])
-      b.add(ball, FLOWER[(i + 1) % 4]!, at(m - 0.1, s.r + 0.6, s.y + 0.05), [0.07, 0.06, 0.07])
+      plant(m, s.r - 0.72, 0.72 + (i % 3) * 0.08, i)
+      b.add(ball, bit(i), at(m + 0.09, s.r + 0.72, s.y + 0.06), [0.09, 0.08, 0.09])
+      b.add(ball, bit(i + 1), at(m - 0.1, s.r + 0.6, s.y + 0.05), [0.07, 0.06, 0.07])
     })
     // 每層沒有關卡的那一段種成小樹林
     TIERS.slice(0, 2).forEach((t, k) => {
@@ -319,29 +299,23 @@ export class IslandScene {
       const from = on.length ? on[on.length - 1]!.angle + (k === 0 ? 1.1 : 1.3) : 0
       const to = (on.length ? on[0]!.angle : 0) + Math.PI * 2 - 0.45
       for (let a = from, j = 0; a < to; a += 1.15 / t.road + 0.03, j++) {
-        tree(a, t.road + (j % 2 ? 0.42 : -0.4), 0.85 + (j % 3) * 0.1, LEAF[(j + k) % LEAF.length]!)
+        plant(a, t.road + (j % 2 ? 0.42 : -0.4), 0.85 + (j % 3) * 0.1, j + k)
       }
     })
-    ;['#ff8f7a', '#ffffff', '#ffd0a0', '#ff8f7a', '#ffffff'].forEach((c, i) => {
-      const a = 0.3 + i * 1.27
-      b.add(star, c, at(a, 7.66, 0.22), [0.18, 0.18, 0.18], [-Math.PI / 2, 0, a])
-    })
-    // 山頂的小屋和星星
-    b.add(new CylinderGeometry(0.42, 0.5, 1, 20), '#fff6e6', [0, top.y + 0.5, 0])
-    b.add(new ConeGeometry(0.68, 0.8, 20), '#ff8fb8', [0, top.y + 1.38, 0])
-    b.add(new CylinderGeometry(0.03, 0.03, 0.7, 6), '#b98556', [0, top.y + 2.05, 0])
+    for (let i = 0; i < 5; i++) {
+      look.shore(stand(b, 0.3 + i * 1.27, 7.66, 0.18, 1), i)
+      look.offshore?.(stand(b, 0.85 + i * 1.27, 9.1, -0.25, 1), i)
+    }
     const island = b.build(this.paint)
-    island.castShadow = island.receiveShadow = true
     this.world.add(island)
 
-    // 彩虹和山頂星星不跟著島轉，永遠面向鏡頭
-    const colors = ['#ff8f8f', '#ffc27a', '#ffe97a', '#a9e08a', '#8fd8f5', '#c8a8f8']
-    colors.forEach((c, i) => {
-      b.add(new TorusGeometry(6 - i * 0.24, 0.125, 8, 48, Math.PI), c, [0, 0.4, -3])
-    })
-    b.add(star, '#ffd93d', [0, top.y + 2.55, 0], [0.34, 0.34, 0.34])
+    // 山頂和背景不跟著島轉，永遠面向鏡頭
+    look.peak(stand(b, 0, 0, top.y, 1))
+    const peak = b.build(this.paint)
+    look.backdrop(stand(b, 0, 0, 0, 1))
     const sky = b.build(this.paint)
-    this.scene.add(sky)
-    this.statics = [island, sky]
+    this.scene.add(peak, sky)
+    for (const m of [island, peak]) m.castShadow = m.receiveShadow = true
+    this.statics = [island, peak, sky]
   }
 }

@@ -12,6 +12,7 @@ const tep05: Book = {
   id: 'tep05',
   title: 'TEP/TEPI 05',
   cover: '📕',
+  map: 'candy',
   units: [
     day(1, [
       w('idea', 'aɪˈdiə', '主意', 'ㄓㄨˇ ㄧˋ', "That's a good idea.", emoji('💡')),

@@ -13,6 +13,7 @@ const tep06: Book = {
   id: 'tep06',
   title: 'TEP/TEPI 06',
   cover: '📓',
+  map: 'space',
   units: [
     day(1, [
       w(

@@ -12,6 +12,7 @@ const tep02: Book = {
   id: 'tep02',
   title: 'TEP/TEPI 02',
   cover: '📗',
+  map: 'meadow',
   units: [
     day(1, [
       w('one', 'wʌn', '一', 'ㄧ', "He's one.", count(1)),
