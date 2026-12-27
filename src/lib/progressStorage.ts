@@ -5,7 +5,7 @@ import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 14
+export const VERSION = 15
 
 export interface UnitRecord {
   stars: number
@@ -14,6 +14,8 @@ export interface UnitRecord {
   plays: number
   /** 這關的困難拼字挑戰全部拼對過（v6，2026-12-23）；沒有就是還沒拿到 */
   crown?: true
+  /** 這關的翻牌配對完成過（v15，2026-12-27）；星星只給一次 */
+  paired?: true
 }
 
 /**
@@ -381,6 +383,7 @@ function migrateBooks(books: unknown, data: ProgressData): void {
         plays: Math.max(1, count(rec.plays) ?? 1),
       }
       if (rec.crown === true) out[unitId].crown = true
+      if (rec.paired === true) out[unitId].paired = true
     }
     data.books[bookId] = out
   }

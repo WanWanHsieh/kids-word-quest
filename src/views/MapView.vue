@@ -374,7 +374,7 @@ async function tapNode(i: number, ev: Event): Promise<void> {
   }
   sfx.pop()
   burstFrom(ev.currentTarget as Element, 10)
-  // 過關的格子：問要再玩一次還是拼字大挑戰
+  // 過關的格子：問要再玩一次、拼字大挑戰還是翻牌配對
   if (states.value[i] === 'done') {
     choiceFrom = ev.currentTarget as HTMLElement
     choiceAt.value = i
@@ -387,6 +387,9 @@ async function tapNode(i: number, ev: Event): Promise<void> {
 /** 過關格子跳出的選單：第幾關（-1 是沒打開） */
 const choiceAt = ref(-1)
 const choiceUnit = computed(() => units.value[choiceAt.value])
+const pairedAt = computed(
+  () => !!book.value && !!progress.recordsOf(book.value.id)[choiceUnit.value?.id ?? '']?.paired,
+)
 const choiceEl = ref<HTMLElement | null>(null)
 /** 關掉選單時焦點回到點的那一格 */
 let choiceFrom: HTMLElement | null = null
@@ -403,13 +406,13 @@ async function replay(): Promise<void> {
   closeChoice()
   await startUnit(i)
 }
-function goChallenge(): void {
+function goExtra(name: 'challenge' | 'pairs'): void {
   const u = choiceUnit.value
   const b = book.value
   if (!u || !b) return
   sfx.pop()
   closeChoice()
-  void router.push({ name: 'challenge', params: { bookId: b.id, unitId: u.id } })
+  void router.push({ name, params: { bookId: b.id, unitId: u.id } })
 }
 
 async function startUnit(i: number): Promise<void> {
@@ -529,7 +532,7 @@ async function startUnit(i: number): Promise<void> {
       </p>
     </Transition>
 
-    <!-- 過關的格子：再玩一次，或拼字大挑戰（全部拼對多拿 1 顆星） -->
+    <!-- 過關的格子：再玩一次、拼字大挑戰（全部拼對多拿 1 顆星）、翻牌配對（第一次多拿 1 顆星） -->
     <Transition name="hint">
       <div
         v-if="choiceUnit"
@@ -553,10 +556,15 @@ async function startUnit(i: number): Promise<void> {
               <span aria-hidden="true">🔁</span>
               <ZhuyinText text="再玩一次" zy="ㄗㄞˋ ㄨㄢˊ ㄧˊ ㄘˋ" />
             </button>
-            <button class="btn btn-primary choice-btn" @click="goChallenge">
+            <button class="btn btn-primary choice-btn" @click="goExtra('challenge')">
               <span aria-hidden="true">🔥</span>
               <ZhuyinText text="拼字大挑戰" zy="ㄆㄧㄣ ㄗˋ ㄉㄚˋ ㄊㄧㄠˇ ㄓㄢˋ" />
               <b v-if="!crowned[choiceAt]" class="plus1" aria-label="多拿 1 顆星">⭐+1</b>
+            </button>
+            <button class="btn choice-btn" @click="goExtra('pairs')">
+              <span aria-hidden="true">🃏</span>
+              <ZhuyinText text="翻牌配對" zy="ㄈㄢ ㄆㄞˊ ㄆㄟˋ ㄉㄨㄟˋ" />
+              <b v-if="!pairedAt" class="plus1" aria-label="多拿 1 顆星">⭐+1</b>
             </button>
           </div>
           <button class="round-btn choice-close" aria-label="關掉" @click="cancelChoice">✕</button>
@@ -839,7 +847,7 @@ async function startUnit(i: number): Promise<void> {
   min-height: 64px;
   padding: 0 12px;
   gap: 6px;
-  font-size: 24px;
+  font-size: min(24px, 5.3cqw);
   --zy-size: 0.45em;
 }
 .choice-btn:not(.btn-primary) {

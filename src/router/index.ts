@@ -53,6 +53,12 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/book/:bookId/:unitId/pairs',
+      name: 'pairs',
+      component: () => import('@/views/PairsView.vue'),
+      props: true,
+    },
+    {
       // 魔王關：n 是第幾隻（從 1 起算）
       path: '/book/:bookId/boss/:n',
       name: 'boss',
