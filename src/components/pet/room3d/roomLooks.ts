@@ -81,6 +81,26 @@ const LOOKS: Record<string, RoomLook> = {
     },
     trim: '#ffffff',
   },
+  'room-bathroom': {
+    wall: {
+      size: [1.2, 1.2],
+      draw(x) {
+        fill(x, '#f4fdfd')
+        x.fillStyle = '#c4ebee'
+        for (const a of [6, 134]) for (const b of [6, 134]) x.fillRect(a, b, 116, 116)
+      },
+    },
+    floor: {
+      size: [1.2, 1.2],
+      draw(x) {
+        fill(x, '#f6fcff')
+        x.fillStyle = '#a9d6ea'
+        x.fillRect(0, 0, 128, 128)
+        x.fillRect(128, 128, 128, 128)
+      },
+    },
+    trim: '#ffffff',
+  },
   'bg-grass': {
     wall: { size: [1.1, 1.1], draw: dots('#dcefb0', '#eaf7cc') },
     floor: {

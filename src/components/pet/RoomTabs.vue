@@ -28,7 +28,8 @@ const emit = defineEmits<{ enter: [room: RoomDef] }>()
 <style scoped>
 .rooms {
   flex: 1;
-  max-width: 300px;
+  width: 100%;
+  max-width: 420px;
   display: flex;
   gap: 4px;
   padding: 5px;

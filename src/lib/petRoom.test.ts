@@ -472,6 +472,11 @@ describe('寵物跟家具玩', () => {
     expect(actionFor(furn('furn-tent').item)).toBe('camp')
     expect(actionFor(furn('furn-horse').item)).toBe('ride')
     expect(actionFor(furn('furn-oven').item)).toBe('bake')
+    expect(actionFor(furn('furn-bathtub').item)).toBe('bath')
+    expect(actionFor(furn('furn-toilet').item)).toBe('potty')
+    expect(actionFor(furn('furn-washstand').item)).toBe('wash')
+    expect(actionFor(furn('furn-shower').item)).toBe('shower')
+    expect(actionFor(furn('furn-washer').item)).toBe('laundry')
   })
 
   it('手指底下的家具：疊在一起拿前面那件，地毯在最後', () => {
@@ -553,7 +558,7 @@ describe('家長加減星星', () => {
   })
 })
 
-describe('三間房間', () => {
+describe('小屋的房間', () => {
   const start = () => {
     const d = emptyProgress()
     hatchPet(d, 'cat', '咪咪')

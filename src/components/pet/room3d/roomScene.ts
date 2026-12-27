@@ -239,6 +239,12 @@ export class RoomScene {
         } else if (kind === 'pen') {
           mesh.position.x = x + (on ? Math.sin(time * 9) * 0.06 : 0)
           mesh.rotation.z = on ? Math.sin(time * 18) * 0.08 : 0
+        } else if (kind === 'drop') {
+          const t = (time * 1.3 + phase) % 1
+          mesh.visible = on
+          mesh.position.y = y * (1 - t) + 0.16 * t
+        } else if (kind === 'spin') {
+          if (on) mesh.rotation.z = time * 5
         } else if (kind === 'door') {
           mesh.rotation.y += ((on ? phase : 0) - mesh.rotation.y) * ease
         } else if (kind === 'lid') {

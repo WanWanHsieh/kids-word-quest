@@ -19,6 +19,7 @@ const PET: PetState = {
   away: {
     living: { background: null, furniture: [{ id: 'furn-sofa', x: 30, y: 85 }] },
     kitchen: { background: null, furniture: [] },
+    bathroom: { background: null, furniture: [{ id: 'furn-toilet', x: 66, y: 80 }] },
   },
 }
 /** 改內容後重新算檢查碼：用正常的連結換掉其中一段，模擬有人自己做連結 */
@@ -29,8 +30,27 @@ function forge(change: (p: PetState) => void): PetState | null {
 }
 
 describe('參觀連結', () => {
-  it('轉成網址再轉回來，三間房間都一樣', () => {
+  it('轉成網址再轉回來，每間房間都一樣', () => {
     expect(decodeVisit(encodeVisit(PET, true))).toEqual(PET)
+  })
+
+  it('以前只有三間房間時傳出去的連結，還是看得懂；後來才有的房間是空的', () => {
+    const old =
+      '1ZbunnyZe5b08fe88ab1Zhat-crownZoutfit-scarfZbedroomZYfurn-sofaX300X850Zbg-starsYfurn-bedX405X900Zbg-skyZ1b39bb3'
+    expect(decodeVisit(old)).toEqual({
+      kind: 'bunny',
+      name: '小花',
+      hat: 'hat-crown',
+      outfits: ['outfit-scarf'],
+      background: 'bg-stars',
+      furniture: [{ id: 'furn-bed', x: 40.5, y: 90 }],
+      room: 'bedroom',
+      away: {
+        living: { background: null, furniture: [{ id: 'furn-sofa', x: 30, y: 85 }] },
+        kitchen: { background: 'bg-sky', furniture: [] },
+        bathroom: { background: null, furniture: [] },
+      },
+    })
   })
 
   it('不寫名字：連結裡沒有名字，其他一樣', () => {
@@ -42,7 +62,7 @@ describe('參觀連結', () => {
       const back = decodeVisit(encodeVisit({ ...PET, room, away: {} }, true))
       expect(back?.room).toBe(room)
       expect(back?.furniture).toEqual(PET.furniture)
-      expect(Object.keys(back!.away)).toHaveLength(2)
+      expect(Object.keys(back!.away)).toHaveLength(ROOM_IDS.length - 1)
     }
   })
 
