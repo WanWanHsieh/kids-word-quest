@@ -120,6 +120,7 @@ export type FurnitureArtId =
   | 'towels'
   | 'cabinet'
   | 'washer'
+  | 'stereo'
 
 /** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
 export type FurniturePlace = 'wall' | 'floor' | 'rug'

@@ -26,6 +26,7 @@ import RoomTabs from '@/components/pet/RoomTabs.vue'
 import InviteCard from '@/components/pet/InviteCard.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
 import PetQuiz from '@/components/pet/PetQuiz.vue'
+import MediaPanel from '@/components/pet/media/MediaPanel.vue'
 
 // 立體小屋（分開下載，選「平面」的人不用載）；裝置不支援或載不到就用平面小屋。
 // 要不要立體跟地圖用同一個設定
@@ -180,9 +181,31 @@ function enter(r: RoomDef): void {
   react(null, asWord(`room-${r.id}`, r, r.icon), NAME_MS)
   void speech.speak(r.en)
 }
+// ── 電視放卡通、音響放歌（2026-12-27 使用者要求）：點一下打開面板，再點一次關掉 ──
+const media = ref<{ id: string; kind: 'tv' | 'stereo' } | null>(null)
+/** 卡通或歌正在播 */
+const airing = ref(false)
+const singing = computed(() => airing.value && media.value?.kind === 'stereo')
+function closeMedia(): void {
+  speech.stop()
+  media.value = null
+  airing.value = false
+}
+function mediaSay(text: string): void {
+  // 不要跟寵物的泡泡混在一起
+  clearTimeout(timer)
+  hush()
+  if (text) void speech.speak(text)
+  else speech.stop()
+}
 /** 點家具：念它的英文。寵物忙著走過去，不用跳；考考你時不念，才不會跟題目混在一起 */
 function nameIt(item: FurnitureItem): void {
   if (quiz.value) return
+  if (media.value?.id === item.id) return closeMedia()
+  if (airing.value) return // 正在播：不要插嘴
+  if ((item.art === 'tv' || item.art === 'stereo') && !drawer.value) {
+    media.value = { id: item.id, kind: item.art }
+  }
   saying.value = null
   sentence.value = false
   word.value = asWord(item.id, item)
@@ -291,6 +314,8 @@ function closeQuiz(): void {
 function tapPet(): void {
   // 正在考試：點寵物是再聽一次題目
   if (quiz.value) return ask()
+  // 看電視、聽音樂：只跳一下，不說話
+  if (media.value) return react(null, null, 700)
   const turn = taps++ % (WORDS_PER_LINE + 2)
   if (turn === WORDS_PER_LINE) {
     if (saySentence()) return
@@ -345,7 +370,8 @@ onBeforeUnmount(() => {
         :word="word"
         :asking="asking"
         :sentence="sentence"
-        :dancing="dancing"
+        :dancing="dancing || singing"
+        :on="airing ? media?.id : null"
         :movable="movable"
         @tap-pet="tapPet"
         @hear="hearAgain"
@@ -373,6 +399,14 @@ onBeforeUnmount(() => {
         @wrong="onWrong"
         @correct="onCorrect"
         @close="closeQuiz"
+      />
+      <MediaPanel
+        v-else-if="media"
+        :key="media.id"
+        :kind="media.kind"
+        @playing="airing = $event"
+        @say="mediaSay"
+        @close="closeMedia"
       />
       <template v-else>
         <!-- 寵物說話時先藏起來，不要擋到泡泡 -->

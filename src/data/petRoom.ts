@@ -955,6 +955,20 @@ export const SHOP: readonly ShopItem[] = [
     x: 34,
     y: 80,
   },
+  {
+    id: 'furn-stereo',
+    category: 'furniture',
+    name: '音響',
+    zy: 'ㄧㄣ ㄒㄧㄤˇ',
+    en: 'stereo',
+    price: 12,
+    art: 'stereo',
+    place: 'floor',
+    w: 26,
+    h: 22,
+    x: 34,
+    y: 78,
+  },
   // 浴室（2026-12-27）
   {
     id: 'furn-towels',

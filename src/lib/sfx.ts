@@ -7,6 +7,7 @@ let muted = false
 export function setMuted(value: boolean): void {
   muted = value
 }
+export const isMuted = (): boolean => muted
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } }
 
@@ -26,7 +27,7 @@ export function preferPlayback(
   }
 }
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null
   ctx ??= new AudioContext()
   // iOS 念完英文後，音效可能停在 interrupted（不只 suspended），一律叫醒

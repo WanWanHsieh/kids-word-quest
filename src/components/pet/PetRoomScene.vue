@@ -33,6 +33,8 @@ const props = defineProps<{
   movable: readonly string[]
   /** 參觀別人的小屋：家具只能點，不能搬 */
   visiting?: boolean
+  /** 正在播放的家具（電視、音響） */
+  on?: string | null
 }>()
 /** 泡泡是整句英文，會碰到左右箭頭：先把箭頭藏起來 */
 const wide = computed(
@@ -577,7 +579,7 @@ onBeforeUnmount(() => {
         >
           <FurnitureArt
             :art="f.item.art"
-            :active="busyAt?.id === f.item.id || poked === f.item.id"
+            :active="busyAt?.id === f.item.id || on === f.item.id || poked === f.item.id"
           />
           <span
             v-if="poked === f.item.id && f.item.art === 'window'"

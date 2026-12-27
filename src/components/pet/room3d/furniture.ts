@@ -37,8 +37,8 @@ export interface Glow {
 /** 寵物在用、或剛被點時會動的零件 */
 export interface Loose {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial | MeshLambertMaterial>
-  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈 */
-  kind: 'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball' | 'drop' | 'spin'
+  /** door：繞著門軸（原點）打開，phase 是轉幾度（弧度）；lid：往後掀；ball：跳出來的球；drop：往下掉的水；spin：轉圈；beat：跟著音樂一大一小 */
+  kind: 'steam' | 'pen' | 'cloud' | 'door' | 'lid' | 'ball' | 'drop' | 'spin' | 'beat'
   home: Triple
   phase: number
 }
@@ -1190,6 +1190,53 @@ const ART: Record<FurnitureArtId, (k: Kit) => void> = {
     k.orb('#ff9fc4', [-0.24, 1.56, 0], [0.16, 0.09, 0.14])
     k.orb('#fff3c0', [-0.04, 1.56, -0.02], [0.16, 0.08, 0.15])
     k.puffs(5, 0.07, (i) => [-0.3 + i * 0.15, 1.1, 0.46])
+  },
+  stereo(k) {
+    // 中間的主機
+    k.box(0.56, 0.56, 0.44, 0.08, '#8fd8d2', [0, 0.34, 0])
+    k.box(0.44, 0.17, 0.03, 0.02, '#3f3a5c', [0, 0.46, 0.22])
+    for (let i = 0; i < 5; i++) {
+      const h = [0.05, 0.1, 0.07, 0.11, 0.06][i]!
+      k.box(0.045, h, 0.02, 0.008, ['#ffe07a', '#ff9fc4', '#8ff0c0'][i % 3]!, [
+        -0.14 + i * 0.07,
+        0.39 + h / 2,
+        0.24,
+      ])
+    }
+    k.rod('#ff8fb8', [-0.14, 0.24, 0.24], 0.06, 0.06, [HALF, 0, 0])
+    k.rod('#ffe07a', [0.02, 0.24, 0.24], 0.04, 0.05, [HALF, 0, 0])
+    k.rod('#ffffff', [0.14, 0.24, 0.24], 0.04, 0.05, [HALF, 0, 0])
+    // 上面放唱盤
+    k.box(0.52, 0.07, 0.42, 0.03, '#fffaf4', [0, 0.65, 0])
+    k.rod('#4a4468', [0, 0.7, 0], 0.19, 0.03)
+    k.rod('#ff9fc4', [0, 0.72, 0], 0.07, 0.02)
+    // 左右兩個大喇叭
+    for (const s of [-1, 1]) {
+      k.box(0.44, 1.06, 0.48, 0.1, '#b99af0', [s * 0.5, 0.59, 0])
+      k.box(0.36, 0.96, 0.03, 0.07, '#d9c6fa', [s * 0.5, 0.59, 0.235])
+      for (const z of [-0.14, 0.14]) k.rod('#7a5fb8', [s * 0.5, 0.03, z], 0.05, 0.06)
+      for (const [y, r] of [
+        [0.4, 0.155],
+        [0.85, 0.095],
+      ] as const) {
+        k.shape(new TorusGeometry(r, 0.022, 10, 32), '#fffaf4', [s * 0.5, y, 0.26])
+        const cone = new CylinderGeometry(r * 0.9, r * 0.9, 0.04, 28).rotateX(HALF)
+        k.free(cone, new MeshLambertMaterial({ color: '#4a4468' }), [s * 0.5, y, 0.255], 'beat', y)
+        const cap = new SphereGeometry(r * 0.38, 16, 10).scale(1, 1, 0.5)
+        k.free(cap, new MeshLambertMaterial({ color: '#ff9fc4' }), [s * 0.5, y, 0.28], 'beat', y)
+      }
+    }
+    // 飄起來的音符
+    const notes = ['#ff7fb0', '#ffb82e', '#4fc4bb', '#8f6fe0', '#ff8f5a', '#5aa8f0']
+    notes.forEach((color, i) => {
+      const home: Triple = [-0.6 + i * 0.24, 1.02, i % 2 ? 0.16 : 0]
+      const ink = () => new MeshBasicMaterial({ color, transparent: true, depthWrite: false })
+      const head = new SphereGeometry(0.06, 12, 8).scale(1.2, 0.85, 0.6)
+      const stem = new RoundedBoxGeometry(0.022, 0.2, 0.022, 2, 0.01).translate(0.058, 0.1, 0)
+      const flag = new RoundedBoxGeometry(0.09, 0.035, 0.022, 2, 0.01)
+      flag.rotateZ(-0.5).translate(0.095, 0.185, 0)
+      for (const g of [head, stem, flag]) k.free(g, ink(), home, 'steam', i / notes.length)
+    })
   },
 }
 

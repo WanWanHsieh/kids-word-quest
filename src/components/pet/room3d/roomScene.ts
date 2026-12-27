@@ -243,6 +243,8 @@ export class RoomScene {
           const t = (time * 1.3 + phase) % 1
           mesh.visible = on
           mesh.position.y = y * (1 - t) + 0.16 * t
+        } else if (kind === 'beat') {
+          mesh.scale.setScalar(on ? 1 + Math.abs(Math.sin(time * 6.5 + phase)) * 0.16 : 1)
         } else if (kind === 'spin') {
           if (on) mesh.rotation.z = time * 5
         } else if (kind === 'door') {
