@@ -5,7 +5,7 @@ import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 11
+export const VERSION = 12
 
 export interface UnitRecord {
   stars: number
@@ -86,6 +86,23 @@ export interface Parcel {
   from: string | null
 }
 
+/** 今日任務：練舊的字（複習島或拼字大挑戰）、寵物考考你、玩一關 */
+export const TASK_IDS = ['review', 'challenge', 'quiz', 'play'] as const
+export type TaskId = (typeof TASK_IDS)[number]
+export interface DailyState {
+  /** 哪一天的任務（YYYY-MM-DD，本機日期） */
+  day: string
+  tasks: TaskId[]
+  /** 做完的 */
+  done: TaskId[]
+  /** 拿過星星的 */
+  got: TaskId[]
+  /** 今天考考你答對幾題 */
+  quiz: number
+  /** 集點卡有幾個章（換日不會歸零） */
+  stamps: number
+}
+
 export interface ProgressData {
   version: typeof VERSION
   /** books[bookId][unitId] */
@@ -106,6 +123,8 @@ export interface ProgressData {
   shiny: Record<string, string[]>
   /** 家長送的、還沒拆的禮物，先送的先拆（v10 起，2026-12-26） */
   parcels: Parcel[]
+  /** 今日任務和集點卡（v12 起，2026-12-27）；還沒出過任務是 null */
+  daily: DailyState | null
 }
 
 export function emptyProgress(): ProgressData {
@@ -121,6 +140,7 @@ export function emptyProgress(): ProgressData {
     gifts: [],
     shiny: {},
     parcels: [],
+    daily: null,
   }
 }
 
@@ -249,7 +269,24 @@ export function migrate(raw: unknown): ProgressData {
     }
   }
   data.parcels = migrateParcels(raw.parcels)
+  data.daily = migrateDaily(raw.daily)
   return data
+}
+
+function migrateDaily(raw: unknown): DailyState | null {
+  if (!isRecord(raw) || typeof raw.day !== 'string' || !DAY_KEY.test(raw.day)) return null
+  const pick = (v: unknown, from: readonly TaskId[]) => from.filter((t) => strings(v).includes(t))
+  const tasks = pick(raw.tasks, TASK_IDS)
+  if (!tasks.length) return null
+  const done = pick(raw.done, tasks)
+  return {
+    day: raw.day,
+    tasks,
+    done,
+    got: pick(raw.got, done),
+    quiz: Math.min(3, count(raw.quiz) ?? 0),
+    stamps: count(raw.stamps) ?? 0,
+  }
 }
 
 /** 商品不在了的丟掉；卡片文字認不得就用預設的 */

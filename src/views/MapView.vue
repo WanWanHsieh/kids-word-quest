@@ -30,6 +30,9 @@ import { stickerPages } from '@/lib/stickers'
 import { newStickers as findNewStickers } from '@/lib/stickerSeen'
 import { loadMapMode, saveMapMode, type MapMode } from '@/lib/mapPref'
 import SettingsPanel from '@/components/SettingsPanel.vue'
+import DailyPanel from '@/components/DailyPanel.vue'
+import { boxReady, canClaim } from '@/lib/daily'
+import type { TaskId } from '@/lib/progressStorage'
 
 /** 3D 小島另外載入（three.js 比較大）；載入失敗或裝置不支援就用原本的平面地圖 */
 const loadMap3D = () => import('@/components/map/Map3D.vue')
@@ -109,6 +112,7 @@ const settingsBtn = ref<HTMLButtonElement | null>(null)
 function closeSettings(): void {
   settingsOpen.value = false
   refreshBackup()
+  progress.today()
   // 可能剛還原了紀錄：吉祥物和捲動位置跟著新的目前關卡
   mascotAt.value = currentIndex.value
   void nextTick(() => focus(currentIndex.value, false))
@@ -118,7 +122,7 @@ function closeSettings(): void {
 /** 沒有要複習的字時，按鈕上方冒一個小提示 */
 const reviewHint = ref(false)
 let hintTimer = 0
-async function goReview(ev: Event): Promise<void> {
+async function goReview(ev?: Event): Promise<void> {
   const b = book.value
   const today = dayKey()
   const unit = b && buildReviewUnit(b, progress.recordsOf(b.id), progress.scheduleOf(b.id), today)
@@ -132,7 +136,7 @@ async function goReview(ev: Event): Promise<void> {
     return
   }
   sfx.pop()
-  burstFrom(ev.currentTarget as Element, 10)
+  if (ev) burstFrom(ev.currentTarget as Element, 10)
   await speech.ready()
   const games = gamesForUnit(unit, { speechAvailable: speech.status.value === 'available' })
   session.start(
@@ -146,6 +150,50 @@ async function goReview(ev: Event): Promise<void> {
       350,
     ),
   )
+}
+
+// 今日任務：進地圖、換日、還原備份時出今天的任務（computed 裡不能改資料）
+const dailyOpen = ref(false)
+watch(todayKey, () => progress.today(), { immediate: true })
+const dailyDone = computed(() => progress.data.daily?.done.length ?? 0)
+/** 有星星或寶箱可以拿 */
+const dailyPrize = computed(() => {
+  const d = progress.data.daily
+  return !!d && (boxReady(d) || d.tasks.some((t) => canClaim(d, t)))
+})
+const dailyBtn = ref<HTMLButtonElement | null>(null)
+function openDaily(): void {
+  sfx.pop()
+  todayKey.value = dayKey()
+  progress.today()
+  dailyOpen.value = true
+}
+function closeDaily(): void {
+  dailyOpen.value = false
+  dailyBtn.value?.focus()
+}
+/** 點還沒做的任務：直接帶去玩 */
+function goTask(task: TaskId): void {
+  dailyOpen.value = false
+  if (task === 'quiz') {
+    sfx.pop()
+    void router.push({ name: 'pet', query: { quiz: '1' } })
+    return
+  }
+  if (task === 'review' && reviewCount.value > 0) {
+    void goReview()
+    return
+  }
+  sfx.pop()
+  // 這本書沒有要複習的字：拼字大挑戰也算。打開最近過的那一關讓小孩選
+  const done = states.value.lastIndexOf('done')
+  const current = states.value.indexOf('current')
+  const at = task === 'play' && current >= 0 && parent.canStartNew() ? current : done
+  // 這本書還沒過關，要複習的字在別本：去書架（那裡會標「待複習」）
+  if (at < 0) return void router.push({ name: 'shelf' })
+  focus(at, true)
+  if (states.value[at] === 'done') choiceAt.value = at
+  else void startUnit(at)
 }
 
 // 貼紙簿紅點：有還沒看過的貼紙（新拿到的、剛變閃亮的）；打開貼紙簿就消失
@@ -419,6 +467,19 @@ async function startUnit(i: number): Promise<void> {
       <ZhuyinText text="複習島" zy="ㄈㄨˋ ㄒㄧˊ ㄉㄠˇ" />
       <b v-if="reviewCount > 0" class="count" aria-hidden="true">{{ reviewCount }}</b>
     </button>
+    <!-- 今日任務：在貼紙簿上面，只放圖示才不會蓋到關卡；有星星可以拿時亮紅點 -->
+    <button
+      v-if="progress.data.daily"
+      ref="dailyBtn"
+      class="review-btn daily-btn"
+      :aria-label="`今日任務，做完 ${dailyDone} 件，一共 ${progress.data.daily.tasks.length} 件${dailyPrize ? '，有星星可以拿' : ''}`"
+      @click="openDaily"
+    >
+      <span class="isle" aria-hidden="true">📅</span>
+      <b class="tally" aria-hidden="true">{{ dailyDone }}/{{ progress.data.daily.tasks.length }}</b>
+      <i v-if="dailyPrize" class="new-dot" aria-hidden="true" />
+    </button>
+    <DailyPanel v-if="dailyOpen" @close="closeDaily" @go="goTask" />
     <!-- 貼紙簿：浮在地圖右下角；只放圖示，手機上才不會蓋到複習島 -->
     <button
       class="review-btn sticker-btn"
@@ -647,6 +708,32 @@ async function startUnit(i: number): Promise<void> {
   color: var(--text);
   transition: transform 0.15s var(--ease-pop);
 }
+/* 今日任務：黃色圓鈕，下緣掛著做了幾件 */
+.daily-btn {
+  left: auto;
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom) / var(--s, 1) + 112px);
+  width: 64px;
+  min-height: 64px;
+  padding: 0 0 8px;
+  justify-content: center;
+  background: var(--sun);
+}
+.daily-btn .isle {
+  font-size: 30px;
+}
+.tally {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--menu-violet-deep);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+}
 .sticker-btn {
   left: auto;
   right: 14px;
@@ -829,6 +916,14 @@ async function startUnit(i: number): Promise<void> {
 }
 .caret {
   font-size: 18px;
+}
+/* 很窄的手機：複習島的數字不要被貼紙簿蓋住 */
+@container (max-width: 340px) {
+  .review-btn {
+    padding-right: 8px;
+    gap: 4px;
+    font-size: 19px;
+  }
 }
 @container (max-width: 420px) {
   .hdr {
