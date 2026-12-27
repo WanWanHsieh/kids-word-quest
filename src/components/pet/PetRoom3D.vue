@@ -209,6 +209,10 @@ const ICON: Record<PetAction, string> = {
   camp: '⭐',
   ride: '🎠',
   bake: '🍞',
+  bath: '🛁',
+  potty: '🧻',
+  shower: '🚿',
+  laundry: '👕',
   hop: '',
 }
 /** 身體要轉向哪裡（弧度）；0 是面對鏡頭 */
@@ -218,7 +222,7 @@ const toward = (dx: number, dz: number): number =>
   Math.max(-1, Math.min(1, Math.atan2(dx, Math.abs(dz))))
 
 /** 在家具上面，不是站旁邊 */
-const SIT = new Set<PetAction>(['sleep', 'sit', 'roll', 'ride'])
+const SIT = new Set<PetAction>(['sleep', 'sit', 'roll', 'ride', 'bath', 'potty', 'shower'])
 /** 搖搖馬現在歪幾度，寵物跟著一起 */
 const rocking = (): number => (reduced ? 0 : Math.sin(time * 2.6) * 0.11)
 function rest(): void {

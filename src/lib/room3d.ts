@@ -56,6 +56,11 @@ const DEPTH: Partial<Record<FurnitureArtId, number>> = {
   tent: 1.55,
   horse: 0.65,
   oven: 0.8,
+  bathtub: 1.35,
+  toilet: 0.95,
+  washstand: 0.75,
+  shower: 1.2,
+  washer: 0.8,
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
@@ -95,9 +100,23 @@ const overlaps = (a: Foot, b: Foot, slack = 0.05): boolean =>
 /**
  * 立體的家具不能疊在一起：照順序放，撞到前面的就移到最近的空位。
  * 剛拖過的排最後（moveFurniture），所以是它自己讓開。
+ * 房間太滿、有一件放不下時，改從大件開始重排一次。
  */
 export function settle(feet: readonly Foot[]): Foot[] {
+  const first = place(feet)
+  if (first.fits) return first.placed
+  const order = feet.map((_, i) => i).sort((a, b) => area(feet[b]!) - area(feet[a]!))
+  const again = place(order.map((i) => feet[i]!))
+  if (!again.fits) return first.placed
+  const out: Foot[] = []
+  order.forEach((i, k) => (out[i] = again.placed[k]!))
+  return out
+}
+const area = (f: Foot): number => f.w * f.d
+
+function place(feet: readonly Foot[]): { placed: Foot[]; fits: boolean } {
   const placed: Foot[] = []
+  let fits = true
   for (const raw of feet) {
     const want = clampFoot(raw)
     let best = want
@@ -114,10 +133,11 @@ export function settle(feet: readonly Foot[]): Foot[] {
           }
         }
       }
+      if (near === Infinity) fits = false
     }
     placed.push(best)
   }
-  return placed
+  return { placed, fits }
 }
 
 // ── 寵物走路：繞過家具 ──
@@ -238,6 +258,9 @@ const SEAT: Partial<Record<FurnitureArtId, { x: number; y: number; z: number }>>
   chair: { x: 0, y: 0.55, z: 0.2 },
   rug: { x: 0, y: 0.05, z: 0.1 },
   horse: { x: -0.12, y: 0.66, z: 0.04 },
+  bathtub: { x: 0, y: 0.3, z: 0 },
+  toilet: { x: 0, y: 0.58, z: 0.14 },
+  shower: { x: 0, y: 0.14, z: 0.1 },
 }
 /** 站旁邊的預設站哪邊（-1 左、1 右） */
 const SIDE: Partial<Record<FurnitureArtId, -1 | 1>> = {
@@ -256,6 +279,8 @@ const IN_FRONT = new Set<FurnitureArtId>([
   'piano',
   'oven',
   'tent',
+  'washstand',
+  'washer',
 ])
 
 export interface PlaySpot {

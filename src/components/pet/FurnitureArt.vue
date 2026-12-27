@@ -46,6 +46,13 @@ const VIEW: Record<FurnitureArtId, string> = {
   tent: '0 0 170 170',
   horse: '0 0 150 130',
   oven: '0 0 95 120',
+  bathtub: '0 0 190 120',
+  toilet: '0 0 90 130',
+  washstand: '0 0 110 140',
+  shower: '0 0 130 260',
+  towels: '0 0 120 100',
+  cabinet: '0 0 110 120',
+  washer: '0 0 100 130',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [
@@ -843,6 +850,216 @@ const view = computed(() => VIEW[props.art])
         <circle cx="62" cy="1" r="7" />
       </g>
     </g>
+
+    <!-- 浴缸：上緣在 y=50，寵物泡進來時從這裡以下藏起來（PetRoomScene 的 bathing） -->
+    <g v-else-if="art === 'bathtub'">
+      <ellipse cx="95" cy="115" rx="84" ry="4" fill="#2b1b5e" opacity=".14" />
+      <circle cx="42" cy="108" r="9" fill="#f8c860" />
+      <circle cx="148" cy="108" r="9" fill="#f8c860" />
+      <path
+        d="M168 50V28Q168 18 158 18H150Q142 18 142 27"
+        fill="none"
+        stroke="#a9b6c6"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <circle cx="168" cy="16" r="6" fill="#f08aa8" />
+      <g fill="#fff">
+        <circle cx="28" cy="46" r="12" />
+        <circle cx="48" cy="40" r="14" />
+        <circle cx="70" cy="44" r="12" />
+        <circle cx="92" cy="40" r="13" />
+        <circle cx="114" cy="44" r="13" />
+        <circle cx="136" cy="42" r="12" />
+        <circle cx="156" cy="46" r="10" />
+      </g>
+      <g>
+        <ellipse cx="40" cy="30" rx="13" ry="9" fill="#ffd93d" />
+        <circle cx="47" cy="19" r="8" fill="#ffd93d" />
+        <path d="M54 17L62 20L54 23Z" fill="#ff9a3d" />
+        <circle cx="49" cy="17" r="1.6" fill="#3a2a4a" />
+      </g>
+      <path d="M10 54H180Q178 108 142 108H48Q12 108 10 54Z" fill="#ffc2d9" />
+      <path d="M10 54H180Q178 108 142 108H48Q12 108 10 54Z" :fill="S" />
+      <path d="M10 54H180Q178 108 142 108H48Q12 108 10 54Z" :fill="D" />
+      <rect x="2" y="48" width="186" height="14" rx="7" fill="#fff5f9" />
+      <g class="steam" fill="#fff" stroke="#a8dcf4" stroke-width="1.5">
+        <circle cx="24" cy="32" r="7" />
+        <circle cx="72" cy="22" r="6" />
+        <circle cx="124" cy="24" r="8" />
+        <circle cx="146" cy="8" r="5" />
+      </g>
+    </g>
+
+    <!-- 馬桶 -->
+    <g v-else-if="art === 'toilet'">
+      <ellipse cx="45" cy="126" rx="34" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="10" y="12" width="70" height="56" rx="10" fill="#fbfdff" />
+      <rect x="10" y="12" width="70" height="56" rx="10" :fill="D" />
+      <rect x="6" y="6" width="78" height="12" rx="6" fill="#a5e0dc" />
+      <rect x="37" y="1" width="16" height="7" rx="3.5" fill="#a9b6c6" />
+      <ellipse cx="45" cy="48" rx="30" ry="28" fill="#c4efec" />
+      <path d="M45 56Q32 47 37 41Q42 37 45 43Q48 37 53 41Q58 47 45 56Z" fill="#ff8fb8" />
+      <path d="M28 88H62L68 122Q68 126 62 126H28Q22 126 22 122Z" fill="#e8f0f8" />
+      <path d="M8 74H82Q80 106 45 106T8 74Z" fill="#fbfdff" />
+      <path d="M8 74H82Q80 106 45 106T8 74Z" :fill="D" />
+      <ellipse cx="45" cy="74" rx="38" ry="9" fill="#a5e0dc" />
+      <ellipse cx="45" cy="74" rx="25" ry="5" fill="#8fcbe4" />
+    </g>
+
+    <!-- 洗手台 -->
+    <g v-else-if="art === 'washstand'">
+      <ellipse cx="55" cy="136" rx="34" ry="4" fill="#2b1b5e" opacity=".14" />
+      <path d="M42 80H68L74 130Q74 136 68 136H42Q36 136 36 130Z" fill="#eef4fa" />
+      <path d="M42 80H68L74 130Q74 136 68 136H42Q36 136 36 130Z" :fill="D" />
+      <path
+        d="M42 50V26Q42 14 55 14Q68 14 68 26V32"
+        fill="none"
+        stroke="#a9b6c6"
+        stroke-width="8"
+        stroke-linecap="round"
+      />
+      <circle cx="30" cy="44" r="5.5" fill="#f08aa8" />
+      <rect x="82" y="28" width="15" height="24" rx="5" fill="#ffb3d1" />
+      <path
+        d="M89 28V20H82"
+        fill="none"
+        stroke="#fff"
+        stroke-width="4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path d="M4 56H106Q102 92 55 92T4 56Z" fill="#fbfdff" />
+      <path d="M4 56H106Q102 92 55 92T4 56Z" :fill="S" />
+      <path d="M4 56H106Q102 92 55 92T4 56Z" :fill="D" />
+      <ellipse cx="55" cy="54" rx="54" ry="10" fill="#fff" />
+      <ellipse cx="55" cy="55" rx="42" ry="6" fill="#a8dcf4" />
+      <g class="steam" fill="#fff" stroke="#a8dcf4" stroke-width="1.5">
+        <circle cx="40" cy="48" r="8" />
+        <circle cx="56" cy="44" r="10" />
+        <circle cx="72" cy="49" r="8" />
+        <circle cx="62" cy="28" r="5" />
+      </g>
+    </g>
+
+    <!-- 淋浴 -->
+    <g v-else-if="art === 'shower'">
+      <ellipse cx="65" cy="256" rx="62" ry="4" fill="#2b1b5e" opacity=".14" />
+      <rect x="4" y="6" width="122" height="242" rx="8" fill="#fbfdff" />
+      <g v-for="r in 6" :key="r">
+        <rect
+          v-for="c in 3"
+          :key="c"
+          :x="c * 38 - 28"
+          :y="r * 38 - 26"
+          width="35"
+          height="35"
+          rx="4"
+          :fill="(r + c) % 2 ? '#a5dfe4' : '#c9eef0'"
+        />
+      </g>
+      <path
+        d="M104 190V40Q104 26 90 26H78Q66 26 66 36"
+        fill="none"
+        stroke="#a9b6c6"
+        stroke-width="7"
+        stroke-linecap="round"
+      />
+      <path d="M52 36H80L90 52H42Z" fill="#c4d0de" />
+      <circle cx="104" cy="150" r="8" fill="#f08aa8" />
+      <circle cx="104" cy="172" r="8" fill="#88b8f0" />
+      <g class="rain" stroke="#8fd4f4" stroke-width="3.5" stroke-linecap="round">
+        <path d="M48 62V74M58 70V82M68 60V72M78 72V84" />
+        <path d="M46 98V110M57 106V118M69 96V108M81 108V120" />
+        <path d="M44 134V146M56 142V154M70 132V144M84 144V156" />
+      </g>
+      <rect x="0" y="4" width="34" height="7" rx="3.5" fill="#f8c860" />
+      <path d="M2 10H32Q26 60 30 120T30 226Q24 232 18 226T4 226Q0 120 2 10Z" fill="#ffb3d1" />
+      <path
+        d="M11 14Q9 120 12 222M22 14Q19 120 22 222"
+        fill="none"
+        stroke="#ffd3e2"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <rect x="0" y="238" width="130" height="16" rx="8" fill="#eef5fb" />
+      <rect x="0" y="238" width="130" height="16" rx="8" :fill="D" />
+    </g>
+
+    <!-- 毛巾架 -->
+    <g v-else-if="art === 'towels'">
+      <rect x="2" y="4" width="12" height="20" rx="5" fill="#d9a878" />
+      <rect x="106" y="4" width="12" height="20" rx="5" fill="#d9a878" />
+      <rect x="4" y="9" width="112" height="9" rx="4.5" fill="#f0c89a" />
+      <rect x="18" y="6" width="42" height="88" rx="7" fill="#ff9fc4" />
+      <rect x="18" y="74" width="42" height="7" fill="#ffd3e2" />
+      <rect x="18" y="6" width="42" height="88" rx="7" :fill="D" />
+      <rect x="66" y="6" width="36" height="66" rx="7" fill="#8fd8d2" />
+      <rect x="66" y="53" width="36" height="7" fill="#d2f2ef" />
+      <rect x="66" y="6" width="36" height="66" rx="7" :fill="D" />
+    </g>
+
+    <!-- 鏡櫃 -->
+    <g v-else-if="art === 'cabinet'">
+      <rect x="2" y="2" width="106" height="116" rx="8" fill="#fffaf4" />
+      <rect x="9" y="9" width="92" height="102" rx="4" fill="#e2f3f6" />
+      <rect x="9" y="58" width="92" height="5" fill="#c9dfe6" />
+      <path d="M26 40L22 18M31 40L36 18" stroke="#ff8fb8" stroke-width="4" stroke-linecap="round" />
+      <rect x="20" y="36" width="18" height="22" rx="4" fill="#88c8f0" />
+      <rect x="54" y="28" width="13" height="30" rx="4" fill="#c8a8f8" />
+      <rect x="78" y="36" width="15" height="22" rx="4" fill="#ffe07a" />
+      <rect x="18" y="98" width="28" height="13" rx="6" fill="#ffc2d9" />
+      <rect x="68" y="86" width="18" height="25" rx="5" fill="#8fd8d2" />
+      <g class="door left">
+        <rect x="5" y="5" width="49" height="110" rx="6" fill="#f8c8a0" />
+        <rect x="11" y="11" width="37" height="98" rx="4" fill="#d8f0fc" />
+        <path d="M18 48L38 22M20 62L42 34" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+        <circle cx="50" cy="62" r="3" fill="#fff4d8" />
+      </g>
+      <g class="door right">
+        <rect x="56" y="5" width="49" height="110" rx="6" fill="#f8c8a0" />
+        <rect x="62" y="11" width="37" height="98" rx="4" fill="#d8f0fc" />
+        <path d="M69 48L89 22M71 62L93 34" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+        <circle cx="60" cy="62" r="3" fill="#fff4d8" />
+      </g>
+    </g>
+
+    <!-- 洗衣機 -->
+    <g v-else-if="art === 'washer'">
+      <ellipse cx="50" cy="126" rx="44" ry="4" fill="#2b1b5e" opacity=".14" />
+      <ellipse cx="32" cy="10" rx="14" ry="8" fill="#ff9fc4" />
+      <ellipse cx="48" cy="10" rx="14" ry="7" fill="#fff3c0" />
+      <path d="M14 11H66L60 28H20Z" fill="#f0c89a" />
+      <rect x="4" y="24" width="92" height="100" rx="10" fill="#fbfdff" />
+      <rect x="4" y="24" width="92" height="100" rx="10" :fill="D" />
+      <rect x="10" y="30" width="80" height="17" rx="6" fill="#c9e8f8" />
+      <rect x="15" y="34" width="24" height="9" rx="4" fill="#fff" />
+      <circle cx="54" cy="38.5" r="3" fill="#8fd47a" />
+      <circle cx="64" cy="38.5" r="3" fill="#f8c860" />
+      <circle cx="80" cy="38.5" r="6" fill="#ff8fb8" />
+      <circle cx="50" cy="84" r="32" fill="#88b8f0" />
+      <circle cx="50" cy="84" r="25" fill="#5a78b0" />
+      <g class="spin">
+        <circle cx="50" cy="84" r="25" fill="none" />
+        <ellipse cx="61" cy="77" rx="11" ry="8" fill="#ff9fc4" />
+        <ellipse cx="42" cy="73" rx="10" ry="7" fill="#ffe07a" />
+        <ellipse cx="40" cy="92" rx="11" ry="8" fill="#8fd8d2" />
+        <ellipse cx="59" cy="95" rx="10" ry="7" fill="#c8a8f8" />
+      </g>
+      <path
+        d="M34 74Q38 66 46 63"
+        fill="none"
+        stroke="#fff"
+        stroke-width="4"
+        stroke-linecap="round"
+        opacity=".7"
+      />
+      <g class="steam" fill="#fff" stroke="#a8dcf4" stroke-width="1.5">
+        <circle cx="20" cy="56" r="6" />
+        <circle cx="82" cy="60" r="7" />
+        <circle cx="74" cy="46" r="5" />
+      </g>
+    </g>
   </svg>
 </template>
 
@@ -933,6 +1150,31 @@ const view = computed(() => VIEW[props.art])
   }
   to {
     transform: rotate(5deg);
+  }
+}
+/* 洗衣機裡的衣服轉圈、水龍頭的水往下掉 */
+.spin {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.active .spin {
+  animation: spin 1.4s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rain {
+  opacity: 0;
+}
+.active .rain {
+  opacity: 1;
+  animation: rain 0.5s linear infinite;
+}
+@keyframes rain {
+  to {
+    transform: translateY(36px);
   }
 }
 .active .pen {

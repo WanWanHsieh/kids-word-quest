@@ -113,6 +113,13 @@ export type FurnitureArtId =
   | 'tent'
   | 'horse'
   | 'oven'
+  | 'bathtub'
+  | 'toilet'
+  | 'washstand'
+  | 'shower'
+  | 'towels'
+  | 'cabinet'
+  | 'washer'
 
 /** 家具放哪裡：牆上、地板、地毯（地毯貼地，永遠在最下層） */
 export type FurniturePlace = 'wall' | 'floor' | 'rug'
@@ -144,8 +151,8 @@ export interface BackgroundItem extends ItemBase {
 
 export type ShopItem = HatItem | OutfitItem | FurnitureItem | BackgroundItem
 
-/** 小屋的房間。id 會存進進度，不要改 */
-export const ROOM_IDS = ['living', 'bedroom', 'kitchen'] as const
+/** 小屋的房間。id 會存進進度，不要改；參觀連結照這個順序寫，新房間只能加在最後面 */
+export const ROOM_IDS = ['living', 'bedroom', 'kitchen', 'bathroom'] as const
 export type RoomId = (typeof ROOM_IDS)[number]
 export const isRoomId = (v: unknown): v is RoomId => ROOM_IDS.some((id) => id === v)
 

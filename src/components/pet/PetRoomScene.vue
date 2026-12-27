@@ -368,6 +368,10 @@ const ICON: Record<PetAction, string> = {
   camp: '⭐',
   ride: '🎠',
   bake: '🍞',
+  bath: '🛁',
+  potty: '🧻',
+  shower: '🚿',
+  laundry: '👕',
   hop: '',
 }
 const mood = computed(() => {
@@ -593,6 +597,7 @@ onBeforeUnmount(() => {
             carried: carrying?.moved,
             vacuuming: busy === 'vacuum',
             riding: busy === 'ride',
+            bathing: busy === 'bath',
             dancing,
           }"
           :style="{
@@ -912,6 +917,10 @@ onBeforeUnmount(() => {
   to {
     translate: 12% 0;
   }
+}
+/* 泡澡：下半身在浴缸裡，不要畫出來；帽子可能超出上面，要留空間 */
+.walker.bathing .pose {
+  clip-path: inset(-60% -40% 38%);
 }
 .pose.lying {
   transform: translate(4%, 40%) rotate(-90deg) scale(0.82);
