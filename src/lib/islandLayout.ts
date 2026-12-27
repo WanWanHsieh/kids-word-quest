@@ -79,6 +79,14 @@ export function spotAt(spots: readonly Spot[], p: number): Spot {
   }
 }
 
+/** 立體地圖上魔王站的地方：第 after 關和下一關中間、靠外側；最後一關就站在旁邊 */
+export function bossSpot(spots: readonly Spot[], after: number): Spot {
+  const a = spots[after] ?? spotAt(spots, after)
+  const next = spots[after + 1]
+  const angle = next && next.tier === a.tier ? (a.angle + next.angle) / 2 : a.angle + 1.6 / a.r
+  return { ...a, angle, r: a.r + 0.62 }
+}
+
 /** 兩個角度差多少（0～π）：太大就是在山的背面，看不到 */
 export function facingGap(a: number, b: number): number {
   const d = Math.abs(a - b) % (Math.PI * 2)

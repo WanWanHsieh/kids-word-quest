@@ -18,7 +18,7 @@ import { useSpeech } from '@/composables/useSpeech'
 import { burstFrom } from '@/composables/useBurst'
 import { sfx } from '@/lib/sfx'
 import { MAP_LOOKS, themeOf } from '@/lib/mapThemes'
-import { decorations, mapHeight, nodePoint, smoothPath } from '@/lib/mapLayout'
+import { bossPoint, decorations, mapHeight, nodePoint, smoothPath } from '@/lib/mapLayout'
 import BoboMascot from '@/components/BoboMascot.vue'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
@@ -30,6 +30,8 @@ import { stickerPages } from '@/lib/stickers'
 import { newStickers as findNewStickers } from '@/lib/stickerSeen'
 import { loadMapMode, saveMapMode, type MapMode } from '@/lib/mapPref'
 import SettingsPanel from '@/components/SettingsPanel.vue'
+import BossSpot from '@/components/boss/BossSpot.vue'
+import { mapBosses } from '@/lib/boss'
 import DailyPanel from '@/components/DailyPanel.vue'
 import { boxReady, canClaim } from '@/lib/daily'
 import type { TaskId } from '@/lib/progressStorage'
@@ -236,7 +238,28 @@ const roadDone = computed(() =>
 /** 每本書的地圖主題不一樣 */
 const theme = computed(() => themeOf(book.value))
 const look = computed(() => MAP_LOOKS[theme.value])
-const decos = computed(() => decorations(height.value, look.value.decos))
+const bosses = computed(() =>
+  book.value
+    ? mapBosses(book.value, progress.recordsOf(book.value.id), progress.data.bosses[book.value.id])
+    : [],
+)
+const bossPoints = computed(() =>
+  bosses.value.map((b) => bossPoint(b.after, width.value, units.value.length)),
+)
+/** 魔王站的地方不放裝飾 */
+const decos = computed(() =>
+  decorations(height.value, look.value.decos).filter(
+    (d) =>
+      !bossPoints.value.some(
+        (p) => Math.abs(p.y - d.top - 20) < 80 && p.x < width.value / 2 === d.leftPct < 50,
+      ),
+  ),
+)
+function goBoss(rank: number, ev: Event): void {
+  sfx.pop()
+  burstFrom(ev.currentTarget as Element | null, 10)
+  void router.push({ name: 'boss', params: { bookId: props.bookId, n: String(rank + 1) } })
+}
 
 // 吉祥物位置；剛過關時從上一關走過來
 const walkFrom = Number(route.query.walk)
@@ -554,7 +577,9 @@ async function startUnit(i: number): Promise<void> {
       :shaking="shaking"
       :pop-index="popIndex"
       :rest="restToday"
+      :bosses="bosses"
       @tap="tapNode"
+      @boss="goBoss"
       @unsupported="use3d = false"
     >
       <button
@@ -640,6 +665,16 @@ async function startUnit(i: number): Promise<void> {
           </template>
         </button>
 
+        <BossSpot
+          v-for="(b, k) in bosses"
+          :key="`boss-${b.rank}`"
+          class="flat-boss"
+          :theme="theme"
+          :rank="b.rank"
+          :beaten="b.beaten"
+          :style="{ left: `${bossPoints[k]!.x}px`, top: `${bossPoints[k]!.y}px` }"
+          @click="goBoss(b.rank, $event)"
+        />
         <button
           v-if="myPet"
           class="map-mascot map-pet"
@@ -1102,6 +1137,13 @@ async function startUnit(i: number): Promise<void> {
   font-size: 18px;
   line-height: 1.4;
   color: var(--text);
+}
+.flat-boss {
+  position: absolute;
+  z-index: 5;
+  width: 88px;
+  height: 94px;
+  margin: -47px 0 0 -44px;
 }
 .map-mascot {
   position: absolute;

@@ -22,6 +22,13 @@ export function nodePoint(i: number, width: number, count: number): Point {
   }
 }
 
+/** 平面地圖上魔王的中心：第 after 關和下一關中間，路的另一邊；最後一關就站在旁邊 */
+export function bossPoint(after: number, width: number, count: number): Point {
+  const a = nodePoint(after, width, count)
+  const b = after + 1 < count ? nodePoint(after + 1, width, count) : a
+  return { x: (a.x + b.x) / 2 < width / 2 ? width - 60 : 60, y: (a.y + b.y) / 2 }
+}
+
 /** 通過各點的平滑曲線（SVG path） */
 export function smoothPath(points: readonly Point[]): string {
   const first = points[0]

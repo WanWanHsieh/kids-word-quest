@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { getBooks } from '@/data/books'
-import { facingGap, islandLayout, MAX_SPAN, splitTiers, spotAt, TIERS } from './islandLayout'
+import {
+  bossSpot,
+  facingGap,
+  islandLayout,
+  MAX_SPAN,
+  splitTiers,
+  spotAt,
+  TIERS,
+} from './islandLayout'
 
 const PAD = 0.62
 const xz = (s: { angle: number; r: number }) => [Math.sin(s.angle) * s.r, Math.cos(s.angle) * s.r]
@@ -52,5 +60,25 @@ describe('islandLayout', () => {
   it('角度差：繞一圈等於沒差', () => {
     expect(facingGap(0.2, 0.2 + Math.PI * 2)).toBeCloseTo(0)
     expect(facingGap(0, Math.PI * 1.5)).toBeCloseTo(Math.PI / 2)
+  })
+})
+
+describe('魔王站的地方', () => {
+  it('在同一層的島上，不會蓋到任何關卡', () => {
+    const spots = islandLayout(20)
+    const xy = (s: { angle: number; r: number }) =>
+      [Math.sin(s.angle) * s.r, Math.cos(s.angle) * s.r] as const
+    for (const after of [4, 9, 14, 19]) {
+      const b = bossSpot(spots, after)
+      expect(b.y).toBe(spots[after]!.y)
+      expect(b.r).toBeLessThan(TIERS[b.tier]!.outer)
+      const [x, z] = xy(b)
+      const near = Math.min(
+        ...spots
+          .filter((s) => s.tier === b.tier)
+          .map((s) => Math.hypot(xy(s)[0] - x, xy(s)[1] - z)),
+      )
+      expect(near).toBeGreaterThan(1)
+    }
   })
 })

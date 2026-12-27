@@ -68,7 +68,7 @@ interface ItemBase {
   zy: string
   /** 要幾顆星（3～15） */
   price: number
-  /** 只能收禮拿到（data/gifts.ts），商店不賣；收到後在包包裡，可以收起來再擺 */
+  /** 只能收禮拿到（data/gifts.ts），或打贏魔王拿到，商店不賣；收到後在包包裡，可以收起來再擺 */
   giftOnly?: true
 }
 
@@ -121,6 +121,12 @@ export type FurnitureArtId =
   | 'cabinet'
   | 'washer'
   | 'stereo'
+  // 打贏魔王送的娃娃：一個地圖主題一隻
+  | 'boss-meadow'
+  | 'boss-ocean'
+  | 'boss-snow'
+  | 'boss-candy'
+  | 'boss-space'
   // 花園固定的東西（data/garden.ts）：空的花圃、種了東西的花圃、魚池
   | 'soil'
   | 'plot'

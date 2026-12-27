@@ -2,4 +2,4 @@
  * 畫面上的版本（書架左上角、設定標題右邊），用來分辨看到的是不是新版。
  * 每次上線前：no 加 1、date 改成當天。
  */
-export const VERSION = { no: 26, date: '2026-12-27' }
+export const VERSION = { no: 27, date: '2026-12-27' }

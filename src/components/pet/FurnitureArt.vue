@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import type { FurnitureArtId } from '@/types/pet'
+import type { MapThemeId } from '@/types/content'
+import { DOLL_RANK } from '@/data/bosses'
+import BossBody from '@/components/boss/BossBody.vue'
 
 // 家具（原創手寫 SVG）：跟寵物同一套畫法——圓角、沒有輪廓線，
 // 用亮面（shine）＋暗面（shade）兩層漸層做立體感。viewBox 的寬高比要跟清單檔的 w:h 一樣
@@ -58,6 +61,11 @@ const VIEW: Record<FurnitureArtId, string> = {
   soil: '0 0 110 130',
   plot: '0 0 110 130',
   pond: '0 0 310 150',
+  'boss-meadow': '0 0 160 170',
+  'boss-ocean': '0 0 160 170',
+  'boss-snow': '0 0 160 170',
+  'boss-candy': '0 0 160 170',
+  'boss-space': '0 0 160 170',
 }
 /** 聖誕樹的彩色燈泡：位置、顏色；三組輪流亮 */
 const BULBS = [
@@ -83,6 +91,10 @@ const NOTES = [
   [108, 0, '#8f6fe0'],
 ] as const
 const view = computed(() => VIEW[props.art])
+/** 魔王娃娃：boss- 後面是地圖主題 */
+const boss = computed(() =>
+  props.art.startsWith('boss-') ? (props.art.slice(5) as MapThemeId) : null,
+)
 </script>
 
 <template>
@@ -126,6 +138,7 @@ const view = computed(() => VIEW[props.art])
     </g>
 
     <!-- 熊熊 -->
+    <BossBody v-else-if="boss" :theme="boss" :rank="DOLL_RANK" :mood="active ? 'happy' : 'idle'" />
     <g v-else-if="art === 'bear'">
       <ellipse cx="45" cy="92" rx="34" ry="4" fill="#2b1b5e" opacity=".14" />
       <circle cx="22" cy="18" r="12" fill="#d09060" />

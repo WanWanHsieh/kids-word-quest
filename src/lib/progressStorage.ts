@@ -5,7 +5,7 @@ import { isRoomId, ROOM_IDS, type RoomId } from '@/types/pet'
 
 /** 存在瀏覽器的進度。改欄位時把 VERSION 加一，並在 migrate 裡把舊資料轉過來 */
 export const STORAGE_KEY = 'kids-word-quest:progress'
-export const VERSION = 12
+export const VERSION = 13
 
 export interface UnitRecord {
   stars: number
@@ -125,6 +125,8 @@ export interface ProgressData {
   parcels: Parcel[]
   /** 今日任務和集點卡（v12 起，2026-12-27）；還沒出過任務是 null */
   daily: DailyState | null
+  /** 打贏過的魔王：bosses[bookId] 是第幾隻，從 0 起算（v13 起，2026-12-27） */
+  bosses: Record<string, number[]>
 }
 
 export function emptyProgress(): ProgressData {
@@ -141,6 +143,7 @@ export function emptyProgress(): ProgressData {
     shiny: {},
     parcels: [],
     daily: null,
+    bosses: {},
   }
 }
 
@@ -270,6 +273,13 @@ export function migrate(raw: unknown): ProgressData {
   }
   data.parcels = migrateParcels(raw.parcels)
   data.daily = migrateDaily(raw.daily)
+  if (isRecord(raw.bosses)) {
+    for (const [bookId, list] of Object.entries(raw.bosses)) {
+      if (bookId === '__proto__' || !Array.isArray(list)) continue
+      const ok = list.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 100)
+      data.bosses[bookId] = [...new Set(ok)]
+    }
+  }
   return data
 }
 
