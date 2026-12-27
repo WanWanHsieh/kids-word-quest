@@ -6,6 +6,7 @@ import { useProgressStore } from '@/stores/progress'
 import { dayKey, reviewCount } from '@/lib/review'
 import BoboMascot from '@/components/BoboMascot.vue'
 import FullscreenButton from '@/components/FullscreenButton.vue'
+import { VERSION } from '@/data/version'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 
 const books = getBooks()
@@ -34,6 +35,10 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
 
 <template>
   <section class="screen shelf bg-lav">
+    <p class="version">
+      <b>v{{ VERSION.no }}</b
+      ><br />{{ VERSION.date }}
+    </p>
     <div class="corner"><FullscreenButton /></div>
     <div class="hello"><BoboMascot size="big" /></div>
     <div class="books" :class="{ many: books.length > 4 }">
@@ -158,5 +163,17 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
   .isle {
     display: none;
   }
+}
+/* 版本：給大人看的小字，一打開就看得到 */
+.version {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) / var(--s, 1) + 12px);
+  left: 14px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.version b {
+  font-size: 20px;
 }
 </style>

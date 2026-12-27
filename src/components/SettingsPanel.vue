@@ -17,6 +17,7 @@ import {
 import { sfx } from '@/lib/sfx'
 import type { MapMode } from '@/lib/mapPref'
 import { useSpeech } from '@/composables/useSpeech'
+import { VERSION } from '@/data/version'
 import ZhuyinText from '@/components/ZhuyinText.vue'
 import ParentLock from '@/components/ParentLock.vue'
 
@@ -232,7 +233,10 @@ onBeforeUnmount(() => {
 
       <!-- 設定 -->
       <template v-else>
-        <div class="wine-bar"><ZhuyinText text="設定" zy="ㄕㄜˋ ㄉㄧㄥˋ" /></div>
+        <div class="wine-bar title">
+          <ZhuyinText text="設定" zy="ㄕㄜˋ ㄉㄧㄥˋ" />
+          <span class="version">v{{ VERSION.no }}</span>
+        </div>
         <div class="body">
           <button
             class="btn btn-secondary"
@@ -354,19 +358,30 @@ onBeforeUnmount(() => {
   /* 欄寬不讓內容撐開：標題太長也不會超出畫面 */
   grid-template-columns: minmax(0, 400px);
   justify-content: center;
-  align-content: center;
   padding: calc(env(safe-area-inset-top) / var(--s, 1) + 16px) 18px
     calc(env(safe-area-inset-bottom) / var(--s, 1) + 16px);
   background: rgba(58, 42, 74, 0.45);
   overflow-y: auto;
 }
 .panel {
+  /* 上下置中；比畫面高時從頂端開始，標題才捲得到 */
+  margin-block: auto;
   min-width: 0;
   outline: none;
 }
 .panel > .wine-bar {
   font-size: 24px;
   padding: 0 12px;
+}
+.title {
+  position: relative;
+}
+.version {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
 }
 .body {
   display: flex;
