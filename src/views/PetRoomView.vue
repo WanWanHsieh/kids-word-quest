@@ -21,6 +21,7 @@ import ZhuyinText from '@/components/ZhuyinText.vue'
 import PetHatch from '@/components/pet/PetHatch.vue'
 import PetRoomScene from '@/components/pet/PetRoomScene.vue'
 import PetShop from '@/components/pet/PetShop.vue'
+import PetBag from '@/components/pet/PetBag.vue'
 import RoomTabs from '@/components/pet/RoomTabs.vue'
 import InviteCard from '@/components/pet/InviteCard.vue'
 import GiftCard from '@/components/pet/GiftCard.vue'
@@ -67,9 +68,9 @@ function onPlace(id: string, x: number, y: number): void {
   else trySpot.value = { id, x, y }
 }
 
-// 商店平常收起來，房間才大；點「商店」從下面滑上來
-const shopOpen = ref(false)
-function openShop(): void {
+// 商店和包包平常收起來，房間才大；點按鈕從下面滑上來
+const drawer = ref<'shop' | 'bag' | null>(null)
+function openDrawer(which: 'shop' | 'bag'): void {
   sfx.tap()
   // 房間會變矮，句子泡泡太大會擋住
   if (sentence.value) {
@@ -77,11 +78,11 @@ function openShop(): void {
     speech.stop()
     hush()
   }
-  shopOpen.value = true
+  drawer.value = which
 }
-function closeShop(): void {
+function closeDrawer(): void {
   sfx.tap()
-  shopOpen.value = false
+  drawer.value = null
   selected.value = undefined
 }
 
@@ -189,9 +190,9 @@ function nameIt(item: FurnitureItem): void {
   timer = window.setTimeout(hush, NAME_MS)
   void speech.speak(item.en)
 }
-/** 用剛聽過的字說一句課本句子；沒有句子、或商店開著（房間變小，泡泡會擋住）回傳 false */
+/** 用剛聽過的字說一句課本句子；沒有句子、或商店包包開著（房間變小，泡泡會擋住）回傳 false */
 function saySentence(): boolean {
-  const w = shopOpen.value ? null : pickSentence(heard)
+  const w = drawer.value ? null : pickSentence(heard)
   if (!w) return false
   saidId = w.id
   react(null, w, SENTENCE_MS)
@@ -241,11 +242,11 @@ function ask(): void {
   const { en, ex } = quiz.value.answer
   void speech.speak(bySentence.value ? ex : `Can you find ${en}?`)
 }
-/** 輪到出題就出一題；這次出不了題（字不夠、商店開著）回傳 false */
+/** 輪到出題就出一題；這次出不了題（字不夠、商店或包包開著）回傳 false */
 function startQuiz(): boolean {
   const words = heard
   heard = []
-  if (!quizTurn || shopOpen.value) {
+  if (!quizTurn || drawer.value) {
     quizTurn = true
     return false
   }
@@ -353,11 +354,17 @@ onBeforeUnmount(() => {
         @name="nameIt"
         @unsupported="use3d = false"
       />
-      <div v-if="shopOpen" class="drawer">
-        <button class="round-btn close" type="button" aria-label="收起商店" @click="closeShop">
+      <div v-if="drawer" class="drawer">
+        <button
+          class="round-btn close"
+          type="button"
+          :aria-label="drawer === 'shop' ? '關掉商店' : '關掉包包'"
+          @click="closeDrawer"
+        >
           ✕
         </button>
-        <PetShop v-model:selected="selected" class="shop-panel" :at="at" />
+        <PetBag v-if="drawer === 'bag'" class="shop-panel" :at="at" />
+        <PetShop v-else v-model:selected="selected" class="shop-panel" :at="at" />
       </div>
       <PetQuiz
         v-else-if="quiz"
@@ -398,10 +405,15 @@ onBeforeUnmount(() => {
           <span class="gift-tag"><ZhuyinText text="禮物" zy="ㄌㄧˇ ㄨˋ" /></span>
         </button>
         <div class="bottom">
+          <div class="things">
+            <button class="btn btn-secondary shop-btn" type="button" @click="openDrawer('bag')">
+              <span aria-hidden="true">🎒</span><ZhuyinText text="包包" zy="ㄅㄠ ㄅㄠ" />
+            </button>
+            <button class="btn btn-primary shop-btn" type="button" @click="openDrawer('shop')">
+              <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
+            </button>
+          </div>
           <RoomTabs :room="look.room" @enter="enter" />
-          <button class="btn btn-primary shop-btn" type="button" @click="openShop">
-            <span aria-hidden="true">🛍️</span><ZhuyinText text="商店" zy="ㄕㄤ ㄉㄧㄢˋ" />
-          </button>
         </div>
       </template>
     </div>
@@ -473,7 +485,7 @@ onBeforeUnmount(() => {
 .gift-box {
   position: absolute;
   left: 26px;
-  bottom: 104px;
+  bottom: 172px;
   z-index: 4;
   width: 104px;
   animation: gift-shake 2.2s ease-in-out infinite;
@@ -548,18 +560,24 @@ onBeforeUnmount(() => {
   font-size: 22px;
 }
 .shop-btn {
-  flex: none;
-  min-height: 72px;
+  flex: 1;
+  min-height: 60px;
   padding: 0 12px;
-  gap: 4px;
-  font-size: 20px;
+  gap: 6px;
+  font-size: 22px;
 }
 .bottom {
   flex: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
+}
+.things {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
 }
 @keyframes drawer-up {
   from {

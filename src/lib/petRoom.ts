@@ -1,6 +1,12 @@
 import type { PetState, PlacedFurniture, ProgressData } from './progressStorage'
-import { ROOM_IDS, type FurnitureItem, type RoomId, type ShopItem } from '@/types/pet'
-import { FLOOR_TOP, getItem, PET_H, ROOM_RATIO } from '@/data/petRoom'
+import {
+  ROOM_IDS,
+  type FurnitureItem,
+  type ItemCategory,
+  type RoomId,
+  type ShopItem,
+} from '@/types/pet'
+import { FLOOR_TOP, getItem, PET_H, ROOM_RATIO, SHOP } from '@/data/petRoom'
 
 /** 過關拿幾顆星：第一次 3 顆，重玩已經過關的單元 1 顆 */
 export function clearReward(prevStars: number | undefined): number {
@@ -60,6 +66,16 @@ export function buyItem(data: ProgressData, item: ShopItem): BuyResult {
   data.wallet -= item.price
   data.owned.push(item.id)
   return 'bought'
+}
+
+/** 商店的一個分類：只有還沒買、而且有在賣的 */
+export function shopItems(data: ProgressData, category: ItemCategory): ShopItem[] {
+  return SHOP.filter((i) => i.category === category && !i.giftOnly && !data.owned.includes(i.id))
+}
+
+/** 包包的一個分類：已經有的，買的和收到的禮物都在 */
+export function bagItems(data: ProgressData, category: ItemCategory): ShopItem[] {
+  return SHOP.filter((i) => i.category === category && data.owned.includes(i.id))
 }
 
 /** 孵蛋：決定寵物和名字；送的禮物直接擁有並穿上 */

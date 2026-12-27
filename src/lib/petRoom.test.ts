@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProgress, migrate, starsFromRecords, VERSION } from './progressStorage'
 import {
+  bagItems,
+  shopItems,
   actionFor,
   furnitureAt,
   petSpot,
@@ -95,6 +97,24 @@ describe('星星商店', () => {
     buyItem(d, item('furn-plant'))
     expect(buyItem(d, item('furn-plant'))).toBe('owned')
     expect(d.wallet).toBe(17)
+  })
+
+  it('買到的從商店移到包包；只送不賣的收到才在包包，商店永遠沒有', () => {
+    const ids = (list: { id: string }[]) => list.map((i) => i.id)
+    const d = emptyProgress()
+    addStars(d, 20)
+    expect(ids(shopItems(d, 'furniture'))).toContain('furn-plant')
+    expect(bagItems(d, 'furniture')).toEqual([])
+
+    buyItem(d, item('furn-plant'))
+    expect(ids(shopItems(d, 'furniture'))).not.toContain('furn-plant')
+    expect(ids(bagItems(d, 'furniture'))).toEqual(['furn-plant'])
+    expect(bagItems(d, 'hat')).toEqual([])
+
+    expect(ids(shopItems(d, 'furniture'))).not.toContain('furn-xmas-tree')
+    d.owned.push('furn-xmas-tree')
+    expect(ids(shopItems(d, 'furniture'))).not.toContain('furn-xmas-tree')
+    expect(ids(bagItems(d, 'furniture'))).toContain('furn-xmas-tree')
   })
 })
 
