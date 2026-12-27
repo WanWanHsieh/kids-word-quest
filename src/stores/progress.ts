@@ -31,6 +31,7 @@ import { getItem } from '@/data/petRoom'
 import { claimGift, sendParcel, takeBackParcel } from '@/lib/gifts'
 import type { Gift } from '@/data/gifts'
 import { CHALLENGE_STARS } from '@/lib/challenge'
+import { PAIR_STARS } from '@/lib/pairs'
 import { useParentStore } from './parent'
 import type { RoomId, ShopItem } from '@/types/pet'
 import { applyReview, dayKey, pendingReview, seedSchedule, type ReviewOutcome } from '@/lib/review'
@@ -143,6 +144,7 @@ export const useProgressStore = defineStore('progress', () => {
       plays: (prev?.plays ?? 0) + 1,
       // 重玩不能把 👑 洗掉（不然可以一直重刷挑戰的星星）
       ...(prev?.crown ? { crown: true as const } : {}),
+      ...(prev?.paired ? { paired: true as const } : {}),
     }
     addStars(data.value, gained)
     // 第一次過這關：算進家長模式的「今天過了幾關」
@@ -189,6 +191,17 @@ export const useProgressStore = defineStore('progress', () => {
     rec.crown = true
     addStars(data.value, CHALLENGE_STARS)
     return CHALLENGE_STARS
+  }
+
+  /** 翻牌配對全部找到。這關第一次完成才給星星；回傳這次加了幾顆 */
+  function completePairs(bookId: string, unitId: string): number {
+    const rec = data.value.books[bookId]?.[unitId]
+    if (!rec || rec.stars <= 0) return 0
+    did('play')
+    if (rec.paired) return 0
+    rec.paired = true
+    addStars(data.value, PAIR_STARS)
+    return PAIR_STARS
   }
 
   /**
@@ -298,6 +311,7 @@ export const useProgressStore = defineStore('progress', () => {
     completeUnit,
     completeReview,
     completeChallenge,
+    completePairs,
     beatBoss,
     adjustWallet,
     buy,
