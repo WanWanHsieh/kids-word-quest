@@ -1,7 +1,7 @@
 import type { SentenceZh } from './helpers'
 
 /*
- * TEP/TEPI 03 例句的中文翻譯（課本沒有印，我們補的；中文 2026-12-25 由家長核對）。
+ * TEP/TEPI 03 例句的中文翻譯（我們補的；中文 2026-12-25 由家長核對）。
  * 寫法和注意事項同 tep02.zh.ts。
  */
 export const tep03Zh: SentenceZh = {

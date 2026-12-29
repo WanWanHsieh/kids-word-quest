@@ -1,8 +1,8 @@
 import type { SentenceZh } from './helpers'
 
 /*
- * TEP/TEPI 04 例句的中文翻譯（課本沒有印，我們補的；中文 2026-12-25 由家長核對）。
- * 寫法和注意事項同 tep02.zh.ts。課本單字的「一起」「一個」標原調，這裡照 02、03 標變調後的唸法。
+ * TEP/TEPI 04 例句的中文翻譯（我們補的；中文 2026-12-25 由家長核對）。
+ * 寫法和注意事項同 tep02.zh.ts。單字的「一起」「一個」標原調，這裡照 02、03 標變調後的唸法。
  */
 export const tep04Zh: SentenceZh = {
   'I have a rug in my room.': [

@@ -129,9 +129,9 @@ npm run preview      # 在 localhost 跑打包後的版本，可測離線（等�
 書的資料在登記時會自動檢查（id 重複、缺欄位、注音組數和漢字數不符），有問題的書不會上架。
 
 ## 資料核對
-- 英文、中文、例句照課本 TEP/TEPI 02、03、04（各 20 關、100 字；課本沒有 Day 11）。
-- KK 音標課本沒有印，是另外補的。
-- 注音：02 的 Day 3 已由家長核對，其餘（含 03、04 全部）照課本照片標，待核對。
+- 目前核對範圍：TEP/TEPI 02、03、04（各 20 關、100 字；沒有 Day 11）。
+- KK 音標是另外補的。
+- 注音：02 的 Day 3 已由家長核對，其餘（含 03、04 全部）待核對。
 
 ## 技術
 Vue 3、TypeScript、Vite、Pinia、vue-router、Three.js（3D 地圖、寵物小屋）、vite-plugin-pwa、Vitest。發音用瀏覽器 Web Speech API，音效用 Web Audio 合成。

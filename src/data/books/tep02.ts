@@ -3,9 +3,9 @@ import { color, count, day, emoji, PLURAL, w, weekday, withSentenceZh } from './
 import { tep02Zh } from './tep02.zh'
 
 /*
- * TEP/TEPI 02 單字書（100 字，Day 1～21，書上沒有 Day 11）。
- * 英文、中文、例句照課本；KK 由我們補（課本沒有印）。
- * 注音照課本照片標；Day 3 已由家長核對，其餘待核對（見 README「資料核對」）。
+ * TEP/TEPI 02 單字書（100 字，Day 1～21，沒有 Day 11）。
+ * KK 由我們補。
+ * 注音：Day 3 已由家長核對，其餘待核對（見 README「資料核對」）。
  */
 
 const tep02: Book = {
