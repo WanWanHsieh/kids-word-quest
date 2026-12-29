@@ -3,8 +3,8 @@ import { art, day, emoji, flag, month, ordinal, PLURAL, w, withSentenceZh } from
 import { tep03Zh } from './tep03.zh'
 
 /*
- * TEP/TEPI 03 單字書（100 字，Day 1～21，書上沒有 Day 11）。
- * 英文、中文、注音、例句照課本照片；KK 由我們補（課本沒有印）。
+ * TEP/TEPI 03 單字書（100 字，Day 1～21，沒有 Day 11）。
+ * KK 由我們補。
  */
 const tep03: Book = {
   id: 'tep03',
@@ -145,7 +145,7 @@ const tep03: Book = {
       ),
       w('fifth', 'fɪfθ', '第五', 'ㄉㄧˋ ㄨˇ', "It's on the fifth of August.", ordinal(5)),
     ]),
-    // 課本的中文是「＿＿杯茶」，空格是要填幾杯
+    // 中文是「＿＿杯茶」，空格是要填幾杯
     day(15, [
       w('ball', 'bɔl', '球', 'ㄑㄧㄡˊ', "It's my ball!", emoji('⚽')),
       w(

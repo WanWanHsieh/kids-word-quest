@@ -1,7 +1,7 @@
 import type { SentenceZh } from './helpers'
 
 /*
- * TEP/TEPI 06 例句的中文翻譯（課本沒有印，我們補的；中文 2026-12-26 由家長核對）。
+ * TEP/TEPI 06 例句的中文翻譯（我們補的；中文 2026-12-26 由家長核對）。
  * 寫法和注意事項同 tep02.zh.ts；「一座」「一天」標變調後的唸法。
  */
 export const tep06Zh: SentenceZh = {

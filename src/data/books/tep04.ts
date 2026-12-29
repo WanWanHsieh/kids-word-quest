@@ -3,8 +3,8 @@ import { art, day, emoji, PLURAL, w, withSentenceZh } from './helpers'
 import { tep04Zh } from './tep04.zh'
 
 /*
- * TEP/TEPI 04 單字書（100 字，Day 1～21，書上沒有 Day 11）。
- * 英文、中文、注音、例句照課本照片；KK 由我們補（課本沒有印）。
+ * TEP/TEPI 04 單字書（100 字，Day 1～21，沒有 Day 11）。
+ * KK 由我們補。
  */
 const UK_US = '英式／美式用法'
 
