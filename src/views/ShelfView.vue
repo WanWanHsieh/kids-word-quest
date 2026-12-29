@@ -66,6 +66,22 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
         </span>
       </RouterLink>
     </div>
+    <!-- 給大人看的說明，不加注音 -->
+    <details class="about">
+      <summary>給家長：關於這個網站</summary>
+      <p>
+        這是家長為了陪孩子學英文而做的非營利網站，沒有廣告，也不收費，不是出版社或學校的官方網站。
+      </p>
+      <p>
+        單字、中文與例句取自孩子使用的英文教材 TEP/TEPI，著作權屬原權利人所有。權利人如有疑慮，請到
+        <a
+          href="https://github.com/WanWanHsieh/kids-word-quest/issues"
+          target="_blank"
+          rel="noopener"
+          >GitHub 留言</a
+        >，我會立即移除。
+      </p>
+    </details>
   </section>
 </template>
 
@@ -163,6 +179,27 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDa
   .isle {
     display: none;
   }
+}
+/* 說明：給大人看的小字，用系統字型，不必為它增加字型檔 */
+.about {
+  flex-shrink: 0;
+  width: 100%;
+  margin-top: auto;
+  padding: 4px 22px calc(env(safe-area-inset-bottom) / var(--s, 1) + 14px);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.about summary {
+  padding: 10px 0;
+  text-align: center;
+  cursor: pointer;
+}
+.about p {
+  margin: 0 0 8px;
+}
+.about a {
+  color: inherit;
 }
 /* 版本：給大人看的小字，一打開就看得到 */
 .version {
